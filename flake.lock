@@ -77,11 +77,11 @@
     "claude-plugin-compound-engineering": {
       "flake": false,
       "locked": {
-        "lastModified": 1795722817,
-        "narHash": "sha256-B16y6xtwWiKaIT9KrRA18h/YoOUQ4C9P87p4jjnEcUo=",
+        "lastModified": 1795937467,
+        "narHash": "sha256-B58cACmly13FGkwyH/C3ViXdbLFp9BZnACeiHrqGmL8=",
         "owner": "EveryInc",
         "repo": "compound-engineering-plugin",
-        "rev": "ee3695a24ae1ccb205e4334b79799cb25c060247",
+        "rev": "bea80fcea450cae35de947d0e35494c80a62d81d",
         "type": "github"
       },
       "original": {
@@ -93,11 +93,11 @@
     "claude-plugin-ha-skills": {
       "flake": false,
       "locked": {
-        "lastModified": 1795730755,
-        "narHash": "sha256-G2ggOptlzNVv4x6rPl4E2U94ZrOCnCi+477TECUpNC8=",
+        "lastModified": 1795947460,
+        "narHash": "sha256-NIIt0mP/7y9A/T/LShrU/uQF8AYCc354NCk4cSTuM3I=",
         "owner": "homeassistant-ai",
         "repo": "skills",
-        "rev": "5fd2fd37fe12c92bf5ee1a77106dfd1aa5dd0ae1",
+        "rev": "4e37ae34d241312849f4773a2b1d3b449a6556ef",
         "type": "github"
       },
       "original": {
@@ -137,11 +137,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1795874030,
-        "narHash": "sha256-Y4QMjiP0bsSojVRmDo+1jRLkP1+PfoSAti8b0nHdYkU=",
+        "lastModified": 1795907817,
+        "narHash": "sha256-PDH1ADQEJ09Zb7yffUr3cLOas5wZKZ0KLp3FRed6aLk=",
         "owner": "abl030",
         "repo": "cratedigger",
-        "rev": "5e2b524c832e092bc6415b3c8492f0df0f3d9683",
+        "rev": "95b29681d14f3605d2c87314e8bc65d930223659",
         "type": "github"
       },
       "original": {
@@ -326,11 +326,11 @@
         "uv2nix": "uv2nix"
       },
       "locked": {
-        "lastModified": 1795876781,
-        "narHash": "sha256-m1sLp0U17DRArgiACHpBKgXj/xdky0pIHJnFRWT/JCo=",
+        "lastModified": 1795960438,
+        "narHash": "sha256-tyclj6eHpZ84xCTCt14urTwg/f9b2itySIVvolBNHQg=",
         "owner": "nousresearch",
         "repo": "hermes-agent",
-        "rev": "c13419ca582de55ba66591103d6b3d254b4ae10e",
+        "rev": "4b8866474cc77db7ae114af514ef0f7bf4fac236",
         "type": "github"
       },
       "original": {
@@ -497,11 +497,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1795690694,
-        "narHash": "sha256-9QjYnidlKg7EtcPkr07D3epP7I1WuVBfA5nk47+I5dc=",
+        "lastModified": 1795958226,
+        "narHash": "sha256-cwreYPsXjb0jPbE1BJAugOc+xXi4UfH6U3WLJJ3NBdU=",
         "owner": "NixOS",
         "repo": "nixos-hardware",
-        "rev": "ec39df522f291a1da3bee80d3ff67d99c57a17b0",
+        "rev": "ea392e95934155edf72f1caece1d6ba4d05cbcbb",
         "type": "github"
       },
       "original": {
@@ -582,11 +582,11 @@
     },
     "nixpkgs_2": {
       "locked": {
-        "lastModified": 1795371335,
-        "narHash": "sha256-oa2P5WZer1A4wuhatl92JyHHEjrrOdIyuvTuI5LUi9Q=",
+        "lastModified": 1795897506,
+        "narHash": "sha256-8omOVUM/+vAkYC4l6/ahB3tEN8S4+nAvGnVrnP8Dw+Q=",
         "owner": "NixOS",
         "repo": "nixpkgs",
-        "rev": "619c39f6eac5d1ed6b8f073a9414baf7034b2356",
+        "rev": "9de57ddbd4f8f6001f08020a2db0187e2e499888",
         "type": "github"
       },
       "original": {
@@ -812,11 +812,11 @@
         "systems": "systems_5"
       },
       "locked": {
-        "lastModified": 1795350154,
-        "narHash": "sha256-ehnFBWuqh6wzu7CtBlKBZJt/qxWugEFLNSu2tNPjC3c=",
+        "lastModified": 1795957637,
+        "narHash": "sha256-2AroVpW5jNnBG9Skn4EkVDOzjWXpvCBQ1M9ViRSzabE=",
         "owner": "Gerg-L",
         "repo": "spicetify-nix",
-        "rev": "5bbd2930ff14300a9d90008003d37fe5baa4dd4d",
+        "rev": "3cb852d34b623d347406e221ea0ca22d34548495",
         "type": "github"
       },
       "original": {
@@ -933,11 +933,11 @@
     "trackerslist": {
       "flake": false,
       "locked": {
-        "lastModified": 1795820966,
-        "narHash": "sha256-IBZiP7qnug+TfCDATLa/ZWLePETDxthJOXMn0APggzs=",
+        "lastModified": 1795907365,
+        "narHash": "sha256-pmk6dxtNEKqGHFwi9K+cuE97MxpInyyGqVWoBzTGp6s=",
         "owner": "ngosang",
         "repo": "trackerslist",
-        "rev": "aaef2930b37d18578a7da001325f69bd6d2f8c74",
+        "rev": "e77acd2647c92a79f1c2b5dccb43d25d6e7a7cde",
         "type": "github"
       },
       "original": {
