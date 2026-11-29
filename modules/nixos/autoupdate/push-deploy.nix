@@ -145,6 +145,11 @@ in {
       # let activation kill its own activator.
       restartIfChanged = false;
       stopIfChanged = false;
+      # Each concurrent Nix substituter transfer carries a nar buffer. The fleet
+      # default of 25 connections let a cold 10.4 GiB closure pull reach 1.8 GiB
+      # RSS and OOM inside caddy's 2 GiB LXC before activation began. Bound this
+      # receiver-only fetch without slowing builds on doc1.
+      environment.NIX_CONFIG = "http-connections = 4";
       # Do not tie to network-online here — the trigger only fires after doc1 has
       # already reached us, and the cache is on the LAN.
       serviceConfig = {
