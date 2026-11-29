@@ -88,6 +88,23 @@ in {
     Install.WantedBy = ["default.target"];
   };
 
+  # Cullen staff MCP gateway (test phase on doc1; moves to the on-site VM).
+  # Runs straight from ~/cullen-gateway like brain; tokens + data stay outside
+  # git. Proxy (tailnet-only, device allow list) in configuration.nix.
+  # Docs: ~/cullen-gateway/README.md.
+  systemd.user.services.cullen-gateway = {
+    Unit.Description = "Cullen staff MCP gateway (cullen-mcp.ablz.au)";
+    Service = {
+      WorkingDirectory = "%h/cullen-gateway";
+      ExecStart = "${pkgs.python3.withPackages (p: [p.mcp p.openpyxl])}/bin/python3 -m gateway.server --port=8872";
+      # The import scripts it runs need the user's normal tools (nix, ssh, git, python3 + openpyxl, duckdb).
+      Environment = ["PATH=/run/wrappers/bin:/etc/profiles/per-user/abl030/bin:/run/current-system/sw/bin"];
+      Restart = "always";
+      RestartSec = "5s";
+    };
+    Install.WantedBy = ["default.target"];
+  };
+
   systemd.user.services.fleet-notes-sync = {
     Unit = {
       Description = "Commit and push uncommitted fleet-notes changes";

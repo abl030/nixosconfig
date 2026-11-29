@@ -65,8 +65,24 @@
       port = 8870;
       tailscaleOnly = true;
     }
+    # Cullen staff MCP gateway (home.nix user unit). Uploads up to 50 MB.
+    {
+      host = "cullen-mcp.ablz.au";
+      port = 8872;
+      tailscaleOnly = true;
+      maxBodySize = "60m";
+      proxyTimeout = "120s";
+    }
   ];
-  # The Cullen laptop's doc1:443 grant exists for brain only. voice.ablz.au is
+  # Outer fence for the gateway: only known devices reach it at all. The app
+  # binds each user's token to their own addresses (roles.json in the
+  # cullen-gateway repo); keep this list in step with it.
+  services.nginx.virtualHosts."cullen-mcp.ablz.au".locations."/".extraConfig = lib.mkAfter ''
+    allow 100.75.246.114;
+    allow fd7a:115c:a1e0::1a33:f672;
+    deny all;
+  '';
+  # The Cullen laptop's doc1:443 grant exists for brain and cullen-mcp only. voice.ablz.au is
   # the other tailnet-bound vhost and is unauthenticated, so fence it off here.
   # Keep in sync with host:cullen / host:cullen-v6 in tailscale/acl.hujson.
   services.nginx.virtualHosts."voice.ablz.au".locations."/".extraConfig = ''
