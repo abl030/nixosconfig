@@ -105,6 +105,28 @@ in {
     Install.WantedBy = ["default.target"];
   };
 
+  # Weekly check that the Cullen staff knowledge base still matches the
+  # processes it summarises; puts one card on brain if anything is stale.
+  # Docs: cullen-assistant knowledge/systems/cullen-gateway.md.
+  systemd.user.services.kb-drift = {
+    Unit.Description = "Cullen staff knowledge base drift check";
+    Service = {
+      Type = "oneshot";
+      WorkingDirectory = "%h/cullen-assistant";
+      ExecStart = "%h/cullen-assistant/scripts/kb-drift --brain --quiet";
+      Environment = ["PATH=/run/wrappers/bin:/etc/profiles/per-user/abl030/bin:/run/current-system/sw/bin"];
+      SuccessExitStatus = [0 1];
+    };
+  };
+  systemd.user.timers.kb-drift = {
+    Unit.Description = "Weekly Cullen staff knowledge base drift check";
+    Timer = {
+      OnCalendar = "Mon *-*-* 06:30:00";
+      Persistent = true;
+    };
+    Install.WantedBy = ["timers.target"];
+  };
+
   systemd.user.services.fleet-notes-sync = {
     Unit = {
       Description = "Commit and push uncommitted fleet-notes changes";
