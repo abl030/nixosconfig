@@ -73,6 +73,17 @@
       maxBodySize = "60m";
       proxyTimeout = "120s";
     }
+    # Same gateway for one staff LAN PC, relayed by the Cullen
+    # laptop until the gateway moves on site: laptop :8443 (firewalled to
+    # that PC only) forwards TLS here. Name = device, so the gateway can bind
+    # the PC's token to its LAN address.
+    {
+      host = "cullen-mcp-pc002.ablz.au";
+      port = 8874; # the gateway's relay listener (--extra-port)
+      tailscaleOnly = true;
+      maxBodySize = "60m";
+      proxyTimeout = "120s";
+    }
   ];
   # Outer fence for the gateway: only known devices reach it at all. The app
   # binds each user's token to their own addresses (roles.json in the
@@ -81,6 +92,15 @@
     allow 100.75.246.114;
     allow fd7a:115c:a1e0::1a33:f672;
     deny all;
+    proxy_set_header X-Cullen-Lan-Client "";
+  '';
+  # Per-device relay vhost: only the laptop may connect; every request is
+  # tagged with the one LAN device the laptop's firewall lets through.
+  services.nginx.virtualHosts."cullen-mcp-pc002.ablz.au".locations."/".extraConfig = lib.mkAfter ''
+    allow 100.75.246.114;
+    allow fd7a:115c:a1e0::1a33:f672;
+    deny all;
+    proxy_set_header X-Cullen-Lan-Client 192.168.100.148;
   '';
   # The Cullen laptop's doc1:443 grant exists for brain and cullen-mcp only. voice.ablz.au is
   # the other tailnet-bound vhost and is unauthenticated, so fence it off here.
