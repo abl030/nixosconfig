@@ -1,7 +1,7 @@
 ---
 name: alert-rca
 description: "Use when homelab alerts need RCA. Diagnose read-only."
-version: 1.0.6
+version: 1.0.9
 metadata:
   hermes:
     tags: [homelab, alerting, rca, nixosconfig, pr]
@@ -106,8 +106,9 @@ alerts. Reproduce parsing and sandbox behavior with scratch fixtures instead.
 For service-specific failure recipes (systemd sandbox/namespace failures,
 timer-driven oneshots, memory-cgroup OOMs, long initial-sync heartbeat gaps,
 boot-time crash notifiers, kernel panics with missing kdump, Alloy
-startup/config failures, MariaDB connection stalls, Cratedigger upstream-tip
-canaries and live-world integrity failures, HTTP 404/421, Tailscale share peers,
+startup/config failures, MariaDB connection stalls, Cratedigger daily unstable
+gates, upstream-tip canaries, and live-world integrity failures, HTTP 404/421,
+Tailscale share peers,
 and missing Kuma heartbeats), load
 [`references/service-failure-recipes.md`](references/service-failure-recipes.md).
 
@@ -122,12 +123,13 @@ commits, and check whether a config change caused the alert:
 - `git log --oneline -20 -- <relevant file>`
 - `git diff HEAD~5 -- <relevant file>` (recent changes)
 
-### 5. Diagnose rolling flake-update build failures
+### 5. Diagnose rolling flake-update failures
 
-For rolling update alerts, load
+For every rolling update alert—including failures outside an input group where
+no build artifact exists—load
 [`references/rolling-update-failures.md`](references/rolling-update-failures.md)
-and follow its ownership tests and operational labels before classifying the
-incident or proposing a PR.
+and follow its build-versus-deploy split, ownership tests, and operational labels
+before classifying the incident or proposing a PR.
 
 ### 6. Determine root cause
 
@@ -160,7 +162,10 @@ operator-disposition preflight:
    its state, head/base, current head SHA, and mergeability. Do not create another
    branch or PR; report the existing fix as awaiting merge/deployment. Repeated
    alerts before deployment are the same incident unless new evidence changes
-   the diagnosis.
+   the diagnosis. Treat a failed candidate validation as materially new evidence:
+   do not call the PR applicable merely because its title and intent match. Report
+   that the existing PR needs revision, preserve its URL as context, and do not
+   open a duplicate.
 5. Reconsider a closed disposition only when materially new evidence exists:
    upstream changed, the runtime (not merely an atomic upgrade attempt) is
    unhealthy, or the operator explicitly requests the previously rejected
