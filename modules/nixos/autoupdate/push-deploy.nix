@@ -145,6 +145,15 @@ in {
       # let activation kill its own activator.
       restartIfChanged = false;
       stopIfChanged = false;
+      # Bound the in-process substituter. With the fleet defaults (16 jobs,
+      # 256 MiB download buffer) a cold closure pull was OOM-killed in a 2 GiB
+      # container before activation began. The job count and the buffer have
+      # to come down together; http-connections does nothing over HTTP/2.
+      # Measurements: docs/wiki/infrastructure/push-deploy.md (Gotchas).
+      environment.NIX_CONFIG = ''
+        max-substitution-jobs = 4
+        download-buffer-size = 1048576
+      '';
       # Do not tie to network-online here — the trigger only fires after doc1 has
       # already reached us, and the cache is on the LAN.
       serviceConfig = {
