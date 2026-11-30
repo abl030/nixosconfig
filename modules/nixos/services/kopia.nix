@@ -556,9 +556,20 @@ in {
                 inherit (inst) sources sourceExcludes snapshotScheduleHour snapshotScheduleMinute;
               })
             ];
+            # A restarted daemon can take minutes to answer (a large repository
+            # opening), far longer than the script's 90 s wait, and a longer
+            # wait would hold up the deploy. Retry in the background instead:
+            # systemd fails the start job after the first attempt, so
+            # activation proceeds, then keeps retrying until the daemon is up.
+            # Twelve attempts, about 30 minutes, before the unit stays failed.
+            # See docs/wiki/services/kopia-lxc.md (Gotchas).
+            startLimitIntervalSec = 3600;
+            startLimitBurst = 12;
             serviceConfig = {
               Type = "oneshot";
               RemainAfterExit = true;
+              Restart = "on-failure";
+              RestartSec = 60;
               # Backstop: per-curl --max-time bounds the reconcile, but never
               # let a busy daemon (mid-upload, API stalled) hang a deploy
               # forever — fail the oneshot so switch-to-configuration proceeds.
