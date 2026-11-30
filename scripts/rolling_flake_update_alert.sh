@@ -50,10 +50,26 @@ else
   since="heartbeat unreadable at ${RFU_HEARTBEAT_URL}"
 fi
 
+# The failed run's journal, and only that run's. An unscoped tail borrows status
+# lines from the previous night whenever this run logged fewer than the tail
+# takes: on 2026-11-29 the page showed the night before's "all hosts activated"
+# above the real failure. systemd hands the failed run's invocation id to an
+# OnFailure= handler; fall back to the unit's last invocation, then to the
+# unscoped read.
+run_journal() {
+  local invocation
+  invocation="${MONITOR_INVOCATION_ID:-$(systemctl show -p InvocationID --value rolling-flake-update.service 2>/dev/null || true)}"
+  if [ -n "$invocation" ]; then
+    journalctl "_SYSTEMD_INVOCATION_ID=$invocation" -n 2000 -o cat --no-pager 2>/dev/null
+  else
+    journalctl -u rolling-flake-update.service -n 2000 -o cat --no-pager 2>/dev/null
+  fi
+}
+
 case "$mode" in
   failure)
     result="$(systemctl show -p Result --value rolling-flake-update.service 2>/dev/null || echo unknown)"
-    lines="$(journalctl -u rolling-flake-update.service -n 2000 -o cat --no-pager 2>/dev/null |
+    lines="$(run_journal |
       grep -F '[nix-rolling]' | sed 's/^\[nix-rolling\] //' | grep -E '^(✅|❌|➖)' | tail -n 12 || true)"
     # A fresh heartbeat means this run pushed: some groups landed and only
     # the failed ones wait. Not an outage, so reset the streak and page low.
@@ -71,7 +87,7 @@ case "$mode" in
     echo "$streak" >"$streak_file"
     priority=8
     [ "$streak" -ge 2 ] && priority=10
-    lines="$(journalctl -u rolling-flake-update.service -n 2000 -o cat --no-pager 2>/dev/null |
+    lines="$(run_journal |
       grep -F '[nix-rolling]' | tail -n 12 | sed 's/^\[nix-rolling\] //' || true)"
     # shellcheck disable=SC2016  # literal Markdown code fence
     message="$(printf '**%s failed run(s) in a row** (result: %s); %s.\n\nHosts are not getting package updates until a run completes. A Hermes RCA may follow.\n\n```\n%s\n```' \
