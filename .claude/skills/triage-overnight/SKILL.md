@@ -32,7 +32,7 @@ This keeps the chat conversational while the user is deciding (often while drivi
 Four things to check every morning:
 
 1. **`rolling-flake-update.service`** on `proxmox-vm` (doc1) at 23:00 AWST (15:00 UTC). Updates flake inputs, builds, pushes if green. On failure → raw log excerpts + artifact paths → Hermes RCA (one Gotify RCA, fix PR when mechanical); the in-run claude triage runs only if the Hermes webhook is down. **A fully green run sends no Gotify at all** (`scripts/rolling_flake_update.sh`: it pings only on a failed group or a hold change), so a missing ping does not mean it didn't run. Always state in the summary whether last night's run happened and what it landed, from Step 1 query C.
-2. **`nixos-upgrade.service`** on every NixOS host between 01:00 and 02:00 local. Pulls the latest flake and rebuilds. On failure → `nixos-upgrade-diagnose.service` ships the raw context to Hermes RCA; claude -p → Gotify only if Hermes is unreachable.
+2. **`nixos-upgrade.service`** on every NixOS host that rebuilds itself, between 01:00 and 02:00 local (doc2: 04:00 to 05:00). Pulls the latest flake and rebuilds. On failure → `nixos-upgrade-diagnose.service` ships the raw context to Hermes RCA; claude -p → Gotify only if Hermes is unreachable. The push-deploy hosts (servarr, igpu, caddy, musicbrainz, discogs, kopia) log no `nixos-upgrade` run: the rolling update activates them, so their result is the `[push-deploy] [<host>]` lines in query C.
 3. **Gotify pings** on doc2. Picks up the long tail — watchdogs, alert-bridge, Grafana alerts, Domain-Monitor, Kuma — that isn't a nightly job but did wake the phone overnight.
 4. **Auto-generated RCA fix PRs** on Forgejo. When an overnight alert's root cause has a mechanical fix, the RCA pipeline opens a PR with the patch (see Step 1c). These are candidate fixes already written for you — your job is to **review each and recommend merge / hold / changes**, then (on the user's go) merge and deploy.
 
@@ -40,7 +40,7 @@ The nightly-job diagnoses land in journal as plain text and ship to Loki. Gotify
 
 ## Step 1: Query Loki for failures, last 12h, all hosts
 
-Run all three queries in parallel. Time format: RFC3339, anchor 12h before now.
+Run all four queries in parallel. Time format: RFC3339, anchor 12h before now.
 
 The 12h window covers the rolling-flake-update at 23:00 AWST and every host's nixos-upgrade run between 01:00–02:00 local with a little slack on either side, without bleeding into the *previous* night's run (a 24h window run in the morning will overlap both nights and you cannot tell them apart from log content alone). If you're triaging late in the day, widen the window deliberately.
 
@@ -72,7 +72,20 @@ curl -sG 'https://loki.ablz.au/loki/api/v1/query_range' \
   --data-urlencode "start=$START" --data-urlencode "end=$END" \
   --data-urlencode 'limit=2000' --data-urlencode 'direction=forward' \
   | jq -r '.data.result[].values[] | "[\((.[0]|tonumber)/1e9|todate)] \(.[1])"'
+
+# D. Which hosts ran nixos-upgrade, and how each run ended. Keep the filter: a
+#    run logs thousands of lines, so an unfiltered query stops at the line limit
+#    and silently drops every host that ran later (2026-11-30: two of four).
+curl -sG 'https://loki.ablz.au/loki/api/v1/query_range' \
+  --data-urlencode 'query={unit="nixos-upgrade.service"} |~ "SmartUpdate"' \
+  --data-urlencode "start=$START" --data-urlencode "end=$END" \
+  --data-urlencode 'limit=1000' --data-urlencode 'direction=forward' \
+  | jq -r '.data.result[] | .stream.host as $h | .values[] | "[\((.[0]|tonumber)/1e9|todate)] \($h): \(.[1])"' | sort
 ```
+
+Query D ends each host's run with `--- UPDATE SUCCESS ---`, plus an `ACTION:` line
+when it rebooted for a kernel change. After a reboot, check `systemctl --failed`
+on that host. A host with no lines did not run (asleep, or a push-deploy host).
 
 For any host that shows up in query B but not A, fetch the full unit log for context:
 
@@ -238,7 +251,21 @@ Verify **five** things before recommending merge:
    the fix adds; the Kuma window math (`intervalSecs + maxretries * retryInterval`,
    defaults `retryInterval=60`/`maxretries=10` in `monitoring_sync.nix`) really
    produces the flap the RCA describes. Trace it like any Step 1b ping.
-2. **The fix addresses it** and is the minimal change (no scope creep).
+2. **The fix addresses it** and is the minimal change (no scope creep). A plausible
+   mechanism is not evidence. When the fix is a tuning value (a limit, a concurrency
+   or buffer setting, a timeout), reproduce the failure and then the fix before
+   recommending merge. A transient `systemd-run --user --wait` unit on doc1 with
+   `MemoryMax=`, `CPUQuota=` and `IOWriteBandwidthMax=` stands in for a small guest.
+   If the unpatched settings do not fail there, the sandbox is not representative
+   yet; fix that first. PR #258 (2026-11-30) set `http-connections` for a fetch that
+   was OOM-killed; in the sandbox the patched fetch died exactly like the unpatched
+   one. Method and numbers: `docs/wiki/infrastructure/push-deploy.md` (Gotchas).
+   **A sandbox OOM kill pages the phone** through the kernel-OOM alert and gets its
+   own Hermes RCA. Say so before running one, or stop the run from a memory
+   sampler before it reaches the cap.
+   Also check that **the fix can reach the failing host**. A change to the unit
+   that deploys a host (`push-activate`, `nixos-upgrade`) only takes effect after
+   that same unit has run once more with its old settings.
 3. **Signed by a hosts.nix key** (`%G?` → `G`). An unsigned PR commit CANNOT be
    deployed — signed deploys are enforced fleet-wide, so merging it would loud-fail
    the next `nixos-upgrade` / `fleet-deploy`.
