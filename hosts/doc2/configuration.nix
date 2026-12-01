@@ -515,6 +515,14 @@
               "INBOX/Accounts Payable/Statements"
             ];
           };
+          # Cullen ex-staff shared mailbox mbowles@ (andy@ FullAccess,
+          # AutoMapping off, 2026-12-02): full history, 2016-2021. Forwards to
+          # andy@ without a copy, so new mail lands in `work`.
+          mbowles = {
+            provider = "o365";
+            remoteUser = "mbowles@cullenwines.com.au";
+            tokenAccount = "work";
+          };
           gmail = {
             provider = "gmail";
             remoteUser = "abl030@gmail.com";
