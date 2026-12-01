@@ -118,27 +118,6 @@
       hermes-agent =
         (inputs.hermes-agent.packages.${final.stdenv.hostPlatform.system}.default.override {
           extraPythonPackages = final.lib.optional needsLegacyStateStoreSupplement legacyStateStoreModules;
-          # Older upstream scope probes assume /bin/true, absent on NixOS.
-          # Keep the current lock working while accepting upstream's /bin/sh fix.
-          # Remove this override once the rolling lock includes that fix.
-          callPackage = path: args:
-            final.callPackage path (
-              args
-              // final.lib.optionalAttrs (builtins.baseNameOf (toString path) == "python.nix") {
-                pythonSrc = final.applyPatches {
-                  name = "hermes-python-portable-scope-probe";
-                  src = args.pythonSrc;
-                  postPatch = ''
-                    if grep -Fq '_systemd_scope_argv(binary, probe_unit, "/bin/sh", "-c", "exit 0"),' tools/process_registry.py; then
-                      echo "Upstream supplies the NixOS-compatible scope probe; no patch needed."
-                    else
-                      substituteInPlace tools/process_registry.py \
-                        --replace-fail 'probe_unit, "/bin/true"' 'probe_unit, "${final.coreutils}/bin/true"'
-                    fi
-                  '';
-                };
-              }
-            );
         }).overrideAttrs
         (old: {
           passthru =
