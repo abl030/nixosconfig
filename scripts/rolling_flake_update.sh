@@ -14,7 +14,7 @@ set -Eeuo pipefail
 #
 # Group order is fixed: MongoDB 8.0 binary patch, core, yt-dlp tip, llm,
 # nvchad (independently maintained and prone to breaking flake-output changes),
-# and rest. Rest is computed as all inputs minus the named groups, so new inputs
+# hermes (fast-moving, and our overlay patches its source), and rest. Rest is computed as all inputs minus the named groups, so new inputs
 # still fall into it automatically.
 #
 # MongoDB is a package-file transaction rather than a flake input. Its updater
@@ -62,6 +62,10 @@ WHATSAPP_PATHS="nix/pkgs/whatsapp-archive/go.mod nix/pkgs/whatsapp-archive/go.su
 GROUP_YTDLP="yt-dlp-src"
 # Deliberately not configurable: nvchad4nix must never leak back into rest.
 GROUP_NVCHAD="nvchad4nix"
+# Deliberately not configurable: hermes-agent moves fast and nix/overlay.nix
+# patches its source, so it breaks often. In rest it froze ~20 unrelated inputs
+# for two nights (2026-12-01/02); alone, only it reverts.
+GROUP_HERMES="hermes-agent"
 
 # Notification / triage knobs (passed by the module; empty = skip that bit).
 GOTIFY_URL="${GOTIFY_URL:-}"
@@ -1096,7 +1100,7 @@ try_all_groups() {
     local glog="$WORK_DIR/all.build.log"
     local paths="flake.lock nix/overlay.nix nix/pkgs/mongodb80.nix $WHATSAPP_PATHS flake.nix $HELD_FILE"
     local base_lock="$WORK_DIR/all.base.flake.lock"
-    local inputs="$GROUP_CORE $GROUP_YTDLP $GROUP_LLM $GROUP_NVCHAD $GROUP_REST"
+    local inputs="$GROUP_CORE $GROUP_YTDLP $GROUP_LLM $GROUP_NVCHAD $GROUP_HERMES $GROUP_REST"
     local group group_inputs changed=()
 
     [ "$FATAL_TRANSACTION" -eq 0 ] || return 1
@@ -1119,7 +1123,7 @@ try_all_groups() {
     # shellcheck disable=SC2086  # deliberate path list
     if git diff --quiet -- $paths; then
         log "➖ [all] no changes."
-        for group in mongodb80 whatsapp-archive core yt-dlp llm nvchad rest; do
+        for group in mongodb80 whatsapp-archive core yt-dlp llm nvchad hermes rest; do
             SUMMARY_LINES+=("➖ $group — no changes")
         done
         ACTIVE_GROUP=""
@@ -1141,13 +1145,14 @@ try_all_groups() {
     fi
 
     local summary=()
-    for group in mongodb80 whatsapp-archive core yt-dlp llm nvchad rest; do
+    for group in mongodb80 whatsapp-archive core yt-dlp llm nvchad hermes rest; do
         case "$group" in
             mongodb80 | whatsapp-archive) group_inputs="" ;;
             core) group_inputs="$GROUP_CORE" ;;
             yt-dlp) group_inputs="$GROUP_YTDLP" ;;
             llm) group_inputs="$GROUP_LLM" ;;
             nvchad) group_inputs="$GROUP_NVCHAD" ;;
+            hermes) group_inputs="$GROUP_HERMES" ;;
             rest) group_inputs="$GROUP_REST" ;;
         esac
         # shellcheck disable=SC2086  # $group_inputs is a space-separated input list
@@ -1457,7 +1462,7 @@ check_mongodb80_eol
 log "🧮 Computing input groups..."
 ALL_INPUTS=$(nix flake metadata --json | jq -r '.locks as $l | ($l.nodes[$l.root].inputs // {}) | keys[]')
 # nixpkgs-held is listed so rest never touches it; it belongs to no group.
-NAMED=" $GROUP_MONGODB80 $GROUP_CORE $GROUP_YTDLP $GROUP_LLM $GROUP_NVCHAD $HELD_INPUT "
+NAMED=" $GROUP_MONGODB80 $GROUP_CORE $GROUP_YTDLP $GROUP_LLM $GROUP_NVCHAD $GROUP_HERMES $HELD_INPUT "
 GROUP_REST=""
 for inp in $ALL_INPUTS; do
     case "$NAMED" in
@@ -1470,6 +1475,7 @@ log "   core: $GROUP_CORE"
 log "   yt-dlp: $GROUP_YTDLP"
 log "   llm : $GROUP_LLM"
 log "   nvchad: $GROUP_NVCHAD"
+log "   hermes: $GROUP_HERMES"
 log "   rest:$GROUP_REST"
 
 # --- All groups at once; per-group transactions only if that fails ---------
@@ -1491,6 +1497,8 @@ if [ "$COMBINED_LANDED" -eq 0 ]; then
     try_group llm $GROUP_LLM || true
     # shellcheck disable=SC2086
     try_group nvchad $GROUP_NVCHAD || true
+    # shellcheck disable=SC2086
+    try_group hermes $GROUP_HERMES || true
     # shellcheck disable=SC2086
     try_group rest $GROUP_REST || true
 fi

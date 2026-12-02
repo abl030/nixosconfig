@@ -26,7 +26,7 @@ def lock(revs):
     return json.dumps({"nodes": nodes, "root": "root", "version": 7})
 
 
-BASE = {"nixpkgs": "a", "yt-dlp-src": "a", "claude-code-nix": "a", "nvchad4nix": "a", "other-input": "a"}
+BASE = {"nixpkgs": "a", "yt-dlp-src": "a", "claude-code-nix": "a", "nvchad4nix": "a", "hermes-agent": "a", "other-input": "a"}
 
 
 def main():
@@ -72,6 +72,7 @@ HELD_FILE=nix/held-packages.json
 GROUP_YTDLP=yt-dlp-src
 GROUP_LLM=claude-code-nix
 GROUP_NVCHAD=nvchad4nix
+GROUP_HERMES=hermes-agent
 GROUP_REST=" other-input"
 WORK_DIR=$PWD
 DATE=fixture
@@ -138,7 +139,7 @@ printf '%s\\n' "${{SUMMARY_LINES[@]:-}}" > summary
             else:
                 assert not commits, (label, calls)
             if label == "no change":
-                assert "cache" not in calls and len(summary) == 7, (label, calls, summary)
+                assert "cache" not in calls and len(summary) == 8, (label, calls, summary)
             if values["UPDATE_RC"]:
                 assert "cache" not in calls, (label, calls)
             if want_rc:
