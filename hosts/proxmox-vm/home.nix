@@ -96,7 +96,7 @@ in {
     Unit.Description = "Cullen staff MCP gateway (cullen-mcp.ablz.au)";
     Service = {
       WorkingDirectory = "%h/cullen-gateway";
-      ExecStart = "${pkgs.python3.withPackages (p: [p.mcp p.openpyxl])}/bin/python3 -m gateway.server --port=8872 --extra-port=8874";
+      ExecStart = "${pkgs.python3.withPackages (p: [p.mcp p.openpyxl])}/bin/python3 -m gateway.server --port=8872 --extra-port=8874 --extra-port=8875";
       # The import scripts it runs need the user's normal tools (nix, ssh, git, python3 + openpyxl, duckdb).
       Environment = ["PATH=/run/wrappers/bin:/etc/profiles/per-user/abl030/bin:/run/current-system/sw/bin"];
       Restart = "always";

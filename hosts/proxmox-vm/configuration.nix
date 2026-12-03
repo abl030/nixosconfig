@@ -84,6 +84,14 @@
       maxBodySize = "60m";
       proxyTimeout = "120s";
     }
+    # Ruby's laptop (MELSLAPTOP 192.168.100.92), same laptop :8443 relay.
+    {
+      host = "cullen-mcp-ruby.ablz.au";
+      port = 8875; # second relay listener (--extra-port): nginx needs a distinct backend
+      tailscaleOnly = true;
+      maxBodySize = "60m";
+      proxyTimeout = "120s";
+    }
   ];
   # Outer fence for the gateway: only known devices reach it at all. The app
   # binds each user's token to their own addresses (roles.json in the
@@ -101,6 +109,12 @@
     allow fd7a:115c:a1e0::1a33:f672;
     deny all;
     proxy_set_header X-Cullen-Lan-Client 192.168.100.148;
+  '';
+  services.nginx.virtualHosts."cullen-mcp-ruby.ablz.au".locations."/".extraConfig = lib.mkAfter ''
+    allow 100.75.246.114;
+    allow fd7a:115c:a1e0::1a33:f672;
+    deny all;
+    proxy_set_header X-Cullen-Lan-Client 192.168.100.92;
   '';
   # The Cullen laptop's doc1:443 grant exists for brain and cullen-mcp only. voice.ablz.au is
   # the other tailnet-bound vhost and is unauthenticated, so fence it off here.
