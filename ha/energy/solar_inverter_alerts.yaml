@@ -1,0 +1,125 @@
+# Solar inverter outage alerts (3x SMA STP 25-50 via pysmaplus) -> Gotify
+#
+# Why: in late 2026 one inverter sat dead for weeks and a second lost its AC
+# supply (tripped breaker) mid-afternoon, and nothing told anyone. This package
+# pings Gotify when an inverter is out.
+#
+# "Out" = the inverter's AC output is under 100 W, or it isn't reporting at all
+# (unknown/unavailable, which is how pysmaplus shows a faulted unit), while at
+# least one of the other two is making more than 2 kW. Comparing against the
+# siblings keeps nights and dull days quiet without a sun or forecast model.
+#
+# Why template binary sensors and not native blocks: the purpose-specific
+# power.crossed_threshold trigger and power.is_value condition skip
+# unknown/unavailable, which is exactly the state a faulted unit reports, and no
+# built-in helper compares one sensor against the max of its siblings.
+#
+# Timing:
+#   delay_on 20 min  - rides out start-up, shading at the edges of the day, and
+#                      the integration's own short unavailable blips.
+#   delay_off 60 min - a cloud or a blip (seen up to ~11 min) doesn't reset an
+#                      active alert. The sensor clears each evening when the
+#                      siblings drop, so an inverter that stays out re-alerts once
+#                      each morning: a daily nag until it's fixed.
+#
+# Entity note: the warehouse unit's power sensor is
+# sensor.stp_25_50_grid_power_3_warehouse (renamed), not ..._grid_power_3.
+# The other warehouse sensors keep the plain _3 suffix.
+#
+# Limits: if all three go out together (site-wide outage) nothing fires; Solar
+# Analytics' own zero-generation alert covers that. No "back online" ping.
+
+template:
+  - binary_sensor:
+      - name: "Solar Bank A out"
+        unique_id: solar_inverter_out_bank_a
+        device_class: problem
+        icon: mdi:solar-power-variant-outline
+        delay_on: "00:20:00"
+        delay_off: "01:00:00"
+        state: >
+          {% set me = states('sensor.stp_25_50_grid_power') %}
+          {% set others = [states('sensor.stp_25_50_grid_power_2'),
+                           states('sensor.stp_25_50_grid_power_3_warehouse')]
+             | select('is_number') | map('float') | list %}
+          {{ (others + [0]) | max > 2000 and not (is_number(me) and me | float > 100) }}
+
+      - name: "Solar Bank B out"
+        unique_id: solar_inverter_out_bank_b
+        device_class: problem
+        icon: mdi:solar-power-variant-outline
+        delay_on: "00:20:00"
+        delay_off: "01:00:00"
+        state: >
+          {% set me = states('sensor.stp_25_50_grid_power_2') %}
+          {% set others = [states('sensor.stp_25_50_grid_power'),
+                           states('sensor.stp_25_50_grid_power_3_warehouse')]
+             | select('is_number') | map('float') | list %}
+          {{ (others + [0]) | max > 2000 and not (is_number(me) and me | float > 100) }}
+
+      - name: "Solar Warehouse out"
+        unique_id: solar_inverter_out_warehouse
+        device_class: problem
+        icon: mdi:solar-power-variant-outline
+        delay_on: "00:20:00"
+        delay_off: "01:00:00"
+        state: >
+          {% set me = states('sensor.stp_25_50_grid_power_3_warehouse') %}
+          {% set others = [states('sensor.stp_25_50_grid_power'),
+                           states('sensor.stp_25_50_grid_power_2')]
+             | select('is_number') | map('float') | list %}
+          {{ (others + [0]) | max > 2000 and not (is_number(me) and me | float > 100) }}
+
+automation:
+  - id: solar_inverter_out_gotify
+    alias: "Solar: inverter out -> Gotify"
+    description: >-
+      Gotify ping when an SMA inverter has made no power for 20 min while another
+      one is producing. Re-alerts each morning while it stays out. Package
+      solar_inverter_alerts.yaml.
+    # queued: two units can drop together (shared fault) and each needs its own ping.
+    mode: queued
+    triggers:
+      - trigger: state
+        entity_id:
+          - binary_sensor.solar_bank_a_out
+          - binary_sensor.solar_bank_b_out
+          - binary_sensor.solar_warehouse_out
+        to: "on"
+    variables:
+      units:
+        binary_sensor.solar_bank_a_out:
+          name: "Bank A (winery)"
+          status: sensor.stp_25_50_status
+          vac: sensor.stp_25_50_voltage_l1
+          ui: https://winerysolar.ablz.au
+        binary_sensor.solar_bank_b_out:
+          name: "Bank B (winery)"
+          status: sensor.stp_25_50_status_2
+          vac: sensor.stp_25_50_voltage_l1_2
+          ui: https://winerysolar.ablz.au
+        binary_sensor.solar_warehouse_out:
+          name: "Warehouse"
+          status: sensor.stp_25_50_status_3
+          vac: sensor.stp_25_50_voltage_l1_3
+          ui: https://warehousesolar.ablz.au
+      u: "{{ units[trigger.entity_id] }}"
+    actions:
+      - action: notify.gotify_battery
+        data:
+          title: "Solar: {{ u.name }} inverter is out"
+          message: >-
+            {% set codes = {'35': 'Fault', '307': 'Ok', '455': 'Warning',
+                            '55': 'Communication impaired'} %}
+            {% set st = states(u.status) %}
+            {% set vac = states(u.vac) %}
+            {{ u.name }} has made no power for 20+ min while the other inverters are producing.
+            Status: {{ codes.get(st, st) }}.
+            {% if is_number(vac) and vac | float < 50 -%}
+            AC reads 0 V: its breaker or AC isolator has probably tripped.
+            {%- elif is_number(vac) -%}
+            Grid is present ({{ vac | float | round(0) | int }} V): inverter or DC-side fault.
+            {%- else -%}
+            The inverter isn't reporting AC voltage.
+            {%- endif %}
+            {{ u.ui }}

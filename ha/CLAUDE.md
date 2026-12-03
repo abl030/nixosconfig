@@ -96,6 +96,7 @@ YAML files at `ha/` root and under `ha/energy/` mirror the corresponding files i
 | `ha/energy/savings_and_roi.yaml` | `/config/savings_and_roi.yaml` | package — tariff-weighted solar savings, ROI vs $91k install (2024-03-03), auto-stamped achieved date |
 | `ha/water_meter.yaml` | `/config/water_meter.yaml` | package — indoor water meter |
 | `ha/biodynamic_day.yaml` | `/config/biodynamic_day.yaml` | package — `sensor.biodynamic_day{,_next_change}` from `bd.ablz.au`; read its header before editing, and see `docs/wiki/services/biodynamic-day.md` |
+| `ha/energy/solar_inverter_alerts.yaml` | `/config/solar_inverter_alerts.yaml` | package — `binary_sensor.solar_{bank_a,bank_b,warehouse}_out` (no power while a sibling makes >2 kW, 20 min) + automation `solar_inverter_out_gotify` → `notify.gotify_battery`; read its header |
 
 `/config/secrets.yaml` is intentionally NOT mirrored — it stays only on HAOS.
 
@@ -201,7 +202,7 @@ Live audio fingerprinting service for RTRFM 92.1. Runs on doc2.
 
 ## Key Systems (use ha_search_entities/ha_get_states to query details)
 
-**Solar (Cullen Wines)**: 3x SMA STP 25-50 inverters (75kW total) via pysmaplus. Solar Analytics REST API (site 360613) for consumption/generation/import/export. 134 inverter sensors + 62 SA sensors.
+**Solar (Cullen Wines)**: 3x SMA STP 25-50 inverters (75kW total) via pysmaplus. Entity suffixes: none = Bank A, `_2` = Bank B, `_3` = Warehouse, except the warehouse power sensors `sensor.stp_25_50_{grid,pv}_power_3_warehouse`. Outage alerts: `solar_inverter_alerts.yaml`. Solar Analytics REST API (site 360613) for consumption/generation/import/export. 134 inverter sensors + 62 SA sensors.
 
 **Energy/Tariffs**: Utility meters on residential (on_peak/midday_saver/off_peak) and business flexi tariffs. Key: sensor.total_daily_energy_net_cost, sensor.monthly_net_cost.
 

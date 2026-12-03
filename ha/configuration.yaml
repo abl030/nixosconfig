@@ -20,6 +20,7 @@ homeassistant:
     water_meter: !include water_meter.yaml
     sunburn: !include sunburn.yaml
     biodynamic_day: !include biodynamic_day.yaml
+    solar_inverter_alerts: !include solar_inverter_alerts.yaml
 
 automation: !include automations.yaml
 script: !include scripts.yaml
