@@ -4,7 +4,7 @@ go 1.26.10
 
 require (
 	github.com/mdp/qrterminal/v3 v3.2.1
-	go.mau.fi/whatsmeow v0.0.0-20261130232652-189ca997a8a8
+	go.mau.fi/whatsmeow v0.0.0-20261202155347-f9f3b1a41006
 	google.golang.org/protobuf v1.36.12
 	modernc.org/sqlite v1.64.0
 )
