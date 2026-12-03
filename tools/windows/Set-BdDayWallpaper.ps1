@@ -49,6 +49,13 @@
     Force a day type instead of using the live one. Only meaningful with
     -RenderOnly; it exists so all four icons can be proofed on demand rather
     than waiting days for the calendar to reach them.
+
+.PARAMETER PreviewMos
+    Draw the Moon-opposite-Saturn badge (top right) as if today were a MOS
+    day, at 6:52 pm. Only meaningful with -RenderOnly.
+
+    On a real MOS day the badge comes from the API's `moon_opposite_saturn`
+    field, which is null on every other day.
 #>
 [CmdletBinding()]
 param(
@@ -56,7 +63,8 @@ param(
     [switch]$Force,
     [string]$RenderOnly,
     [ValidateSet('Root', 'Leaf', 'Flower', 'Fruit')]
-    [string]$PreviewType
+    [string]$PreviewType,
+    [switch]$PreviewMos
 )
 
 Set-StrictMode -Version Latest
@@ -212,6 +220,32 @@ try {
     $phaseLine = '{0} {1} {2}% lit' -f [string]$data.phase.name, $Sep, ([math]::Round([double]$data.phase.illumination_pct))
 } catch { }
 
+# Moon opposite Saturn: the day response carries the event when one falls on
+# this local day, and null otherwise. Older bdday builds lack the field, which
+# StrictMode would turn into an error, so read it defensively.
+$mosLine = ''
+$mosRaw = $null
+if ($data.PSObject.Properties.Name -contains 'moon_opposite_saturn' -and $data.moon_opposite_saturn) {
+    $mosRaw = $data.moon_opposite_saturn.at
+}
+if ($PreviewMos) {
+    if (-not $RenderOnly) { throw '-PreviewMos is only valid together with -RenderOnly.' }
+    $mosRaw = $now.Date.AddHours(18).AddMinutes(52)
+}
+if ($mosRaw) {
+    try {
+        if ($mosRaw -is [datetime]) {
+            $mosAt = [datetimeoffset]$mosRaw
+        } else {
+            $mosTrim = ([string]$mosRaw) -replace '(\.\d{1,7})\d*', '$1'
+            $mosAt = [datetimeoffset]::Parse($mosTrim, [cultureinfo]::InvariantCulture, [System.Globalization.DateTimeStyles]::RoundtripKind)
+        }
+        $mosLine = 'today at {0}' -f $mosAt.ToLocalTime().ToString('h:mm tt').ToLower()
+    } catch {
+        Write-Log "could not parse moon_opposite_saturn.at: $mosRaw"
+    }
+}
+
 # --- palette -----------------------------------------------------------------
 
 $palettes = @{
@@ -247,7 +281,7 @@ try {
 
 # --- skip when nothing changed ----------------------------------------------
 
-$contentKey = ($dayType, $sign, $element, $changeLine, $whenLine, $phaseLine, $width, $height) -join '|'
+$contentKey = ($dayType, $sign, $element, $changeLine, $whenLine, $phaseLine, $mosLine, $width, $height) -join '|'
 $currentWp = Get-CurrentWallpaper
 $stateMatches = $false
 if ((Test-Path $StateFile) -and -not $Force -and -not $RenderOnly) {
@@ -487,6 +521,61 @@ $footY = $height - ($height * 0.075)
 $footText = if ($phaseLine) { "$phaseLine   $Sep   bd.ablz.au" } else { 'bd.ablz.au' }
 $g.DrawString($footText, $fontFoot, $brushFoot, [single]($width * 0.055), [single]$footY)
 
+# Moon-opposite-Saturn badge, top right, only on a MOS day. Saturn is drawn as
+# a vector (disc plus tilted ring) for the same reason the day icons are.
+if ($mosLine) {
+    $fontMosTitle = New-Object System.Drawing.Font('Segoe UI Semibold', [single](22 * $s), [System.Drawing.FontStyle]::Regular, [System.Drawing.GraphicsUnit]::Pixel)
+    $fontMosWhen = New-Object System.Drawing.Font('Segoe UI', [single](22 * $s), [System.Drawing.FontStyle]::Regular, [System.Drawing.GraphicsUnit]::Pixel)
+    $mosTitle = 'MOON OPPOSITE SATURN'
+    $mosTitleSize = $g.MeasureString($mosTitle, $fontMosTitle)
+    $mosWhenSize = $g.MeasureString($mosLine, $fontMosWhen)
+    $mosText = [Math]::Max($mosTitleSize.Width, $mosWhenSize.Width)
+    $mosIcon = 44 * $s
+    $mosPad = 18 * $s
+    $mosW = $mosPad + $mosIcon + $mosPad * 0.8 + $mosText + $mosPad
+    $mosH = [Math]::Max($mosIcon, $mosTitleSize.Height + $mosWhenSize.Height) + $mosPad * 1.4
+    $mosX = $width - $width * 0.035 - $mosW
+    $mosY = $height * 0.05
+
+    $r = 14 * $s
+    $pill = New-Object System.Drawing.Drawing2D.GraphicsPath
+    $pill.AddArc([single]$mosX, [single]$mosY, [single]($r * 2), [single]($r * 2), 180, 90)
+    $pill.AddArc([single]($mosX + $mosW - $r * 2), [single]$mosY, [single]($r * 2), [single]($r * 2), 270, 90)
+    $pill.AddArc([single]($mosX + $mosW - $r * 2), [single]($mosY + $mosH - $r * 2), [single]($r * 2), [single]($r * 2), 0, 90)
+    $pill.AddArc([single]$mosX, [single]($mosY + $mosH - $r * 2), [single]($r * 2), [single]($r * 2), 90, 90)
+    $pill.CloseFigure()
+    $pillBrush = New-Object System.Drawing.SolidBrush((ConvertTo-Color '#000000' 110))
+    $pillPen = New-Object System.Drawing.Pen((ConvertTo-Color '#F5D06A' 140), [single](1.5 * $s))
+    $g.FillPath($pillBrush, $pill)
+    $g.DrawPath($pillPen, $pill)
+    $pillBrush.Dispose(); $pillPen.Dispose(); $pill.Dispose()
+
+    # Saturn: back half of the ring, disc, then front half over the disc.
+    $gold = ConvertTo-Color '#F5D06A'
+    $icx = $mosX + $mosPad + $mosIcon / 2.0
+    $icy = $mosY + $mosH / 2.0
+    $discR = $mosIcon * 0.26
+    $ringW = $mosIcon * 0.98; $ringH = $mosIcon * 0.34
+    $ringPen = New-Object System.Drawing.Pen($gold, [single](2.6 * $s))
+    $state = $g.Save()
+    $g.TranslateTransform([single]$icx, [single]$icy)
+    $g.RotateTransform(-20)
+    $g.DrawArc($ringPen, [single](-$ringW / 2), [single](-$ringH / 2), [single]$ringW, [single]$ringH, 180, 180)
+    $discBrush = New-Object System.Drawing.SolidBrush($gold)
+    $g.FillEllipse($discBrush, [single](-$discR), [single](-$discR), [single]($discR * 2), [single]($discR * 2))
+    $g.DrawArc($ringPen, [single](-$ringW / 2), [single](-$ringH / 2), [single]$ringW, [single]$ringH, 0, 180)
+    $g.Restore($state)
+    $discBrush.Dispose(); $ringPen.Dispose()
+
+    $mosTextX = $mosX + $mosPad + $mosIcon + $mosPad * 0.8
+    $mosTextY = $mosY + ($mosH - $mosTitleSize.Height - $mosWhenSize.Height) / 2.0
+    $brushGold = New-Object System.Drawing.SolidBrush($gold)
+    $g.DrawString($mosTitle, $fontMosTitle, $brushGold, [single]$mosTextX, [single]$mosTextY)
+    $g.DrawString($mosLine, $fontMosWhen, $brushPrimary, [single]$mosTextX, [single]($mosTextY + $mosTitleSize.Height))
+    $brushGold.Dispose()
+    $fontMosTitle.Dispose(); $fontMosWhen.Dispose()
+}
+
 $g.Dispose()
 
 # Windows caches the wallpaper aggressively by path, so alternate between two
@@ -507,7 +596,8 @@ if ($RenderOnly) {
 
 if (Set-Wallpaper -Path $target) {
     Set-Content -Path $StateFile -Value $contentKey -Encoding UTF8
-    Write-Log ("applied {0} day ({1}, {2}); next {3} {4} [{5}x{6}]" -f $dayType, $sign, $element, $nextType, $whenLine, $width, $height)
+    $mosNote = if ($mosLine) { "; MOS $mosLine" } else { '' }
+    Write-Log ("applied {0} day ({1}, {2}); next {3} {4}{7} [{5}x{6}]" -f $dayType, $sign, $element, $nextType, $whenLine, $width, $height, $mosNote)
     Write-Output ("{0} day - {1} - {2} {3}" -f $dayType, $sign, $changeLine, $whenLine)
     exit 0
 }
