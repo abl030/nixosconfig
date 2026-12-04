@@ -523,6 +523,14 @@
             remoteUser = "mbowles@cullenwines.com.au";
             tokenAccount = "work";
           };
+          # Cullen ex-staff shared mailbox anna@ (andy@ FullAccess, AutoMapping
+          # off, 2026-12-04): full history. Forwards to accounts@ without a
+          # copy, so new mail lands in `accounts`.
+          anna = {
+            provider = "o365";
+            remoteUser = "anna@cullenwines.com.au";
+            tokenAccount = "work";
+          };
           gmail = {
             provider = "gmail";
             remoteUser = "abl030@gmail.com";
