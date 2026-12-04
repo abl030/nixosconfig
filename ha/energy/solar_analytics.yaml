@@ -1837,7 +1837,7 @@ template:
       - name: "Todays Energy Import Rate"
         unique_id: sa_todays_energy_import_rate
         unit_of_measurement: "$/kWh"
-        device_class: "monetary"
+        state_class: "measurement"
         icon: mdi:cash-plus
         state: >-
           {%- if ( states.sensor.sa_data_by_5min_imported_total.state|is_number ) 
@@ -1855,7 +1855,6 @@ template:
             unavailable
           {%- endif -%}
         attributes: 
-          state_class: "measurement"
           time_stamp: "{{- states.sensor.sa_data_by_5min_time_stamp.state -}}"
 
   #
@@ -1875,7 +1874,7 @@ template:
       - name: "Todays Energy Export Rate"
         unique_id: sa_todays_energy_export_rate
         unit_of_measurement: "$/kWh"
-        device_class: "monetary"
+        state_class: "measurement"
         icon: mdi:cash-plus
         state: >-
           {%- if ( states.sensor.sa_data_by_5min_exported_total.state|is_number ) 
@@ -1893,7 +1892,6 @@ template:
             unavailable
           {%- endif -%}
         attributes:
-          state_class: "measurement"
           time_stamp: "{{- states.sensor.sa_data_by_5min_time_stamp.state -}}"
 
 # =============================================================================
