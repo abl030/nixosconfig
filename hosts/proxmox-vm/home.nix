@@ -101,6 +101,11 @@ in {
       Environment = ["PATH=/run/wrappers/bin:/etc/profiles/per-user/abl030/bin:/run/current-system/sw/bin"];
       Restart = "always";
       RestartSec = "5s";
+      # A restart drains: the gateway refuses new jobs and waits for the running one (up to 25 min for a live Ezy
+      # write). KillMode=process: SIGTERM goes to the gateway alone, never to a driver mid-APPLY; a live run the
+      # drain gives up on finishes by itself and the next start finds it (job "left-running"). gateway README.
+      KillMode = "process";
+      TimeoutStopSec = "30min";
     };
     Install.WantedBy = ["default.target"];
   };
