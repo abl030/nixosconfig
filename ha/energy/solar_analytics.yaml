@@ -139,10 +139,9 @@
 #   8. If the HA Dashboard "Grid Consumption" and "Return to grid" are configured with energy unit pricing 
 #      details, then the sa_todays_energy_imported_cost and sa_todays_energy_exported_compensation sensors 
 #      will be auto-created by the Energy Dashboard. These sensors can be found as hidden Entities 
-#      (which can't be changed or deleted). If all good, then the sa_todays_energy_import_rate 
-#      (daily av. $/kWh), sa_todays_energy_export_rate (daily av. $/kWh) and
-#      sa_todays_energy_total_net_cost ($) should work without further config. If no pricing 
-#      is set, then optionally delete these 3x sensors from the configuration.
+#      (which can't be changed or deleted). If all good, then 
+#      sa_todays_energy_total_net_cost ($) should work without further config. The upstream
+#      import/export rate sensors were removed here because no pricing is set.
 #   9. Enjoy!
 #
 # UPGRADING - FROM A PREVIOUS VERSION:
@@ -1814,84 +1813,5 @@ template:
              - (states('sensor.sa_todays_energy_exported_compensation') | float(0)) }}
         attributes:
           time_stamp: "{{ states('sensor.sa_data_by_5min_time_stamp') }}"
-
-
-  # -------------------------------------------------------------------------
-  # TEMPLATE TRIGGER SENSORS
-  # -------------------------------------------------------------------------
-
-  #
-  # Todays Energy Import Rate
-  #
-  # Useful for those on a variable electricity import/general rate configured in the HA Energy Dashboard 
-  # (e.g. peak/off-peak/shoulder, Amber Energy wholesale spot market pricing). The average import 
-  # rate $/kWh = cumulative exported energy kWh divided by the cumulative imported energy revenue $. 
-  # Resets to zero at midnight. The sensor sa_todays_energy_imported_cost is created by the 
-  # HA Energy Dashboard when appropriate pricing is set-up for energy drawn from the grid.
-  #
-  # Defaults to previous value when the imported total Wh is < 100.
-  - trigger:
-    - platform: state
-      entity_id: sensor.sa_todays_energy_imported_cost
-    sensor:
-      - name: "Todays Energy Import Rate"
-        unique_id: sa_todays_energy_import_rate
-        unit_of_measurement: "$/kWh"
-        state_class: "measurement"
-        icon: mdi:cash-plus
-        state: >-
-          {%- if ( states.sensor.sa_data_by_5min_imported_total.state|is_number ) 
-              and ( states.sensor.sa_todays_energy_imported_cost.state|is_number ) -%}
-            {%- if states.sensor.sa_data_by_5min_imported_total.state|int(0) > 100 -%}
-              {{- ( states.sensor.sa_todays_energy_imported_cost.state|float(0.0) 
-                    / states.sensor.sa_data_by_5min_imported_total.state|float(1.0) 
-                    * 1000.0 ) 
-                  | round(3) 
-                -}}
-            {%- else -%}
-              {{- this.state|default(0.0) -}}
-            {%- endif -%}
-          {%- else -%}
-            unavailable
-          {%- endif -%}
-        attributes: 
-          time_stamp: "{{- states.sensor.sa_data_by_5min_time_stamp.state -}}"
-
-  #
-  # Todays Energy Export Rate
-  #
-  # Useful for those on a variable electricity feed-in (FIT) rate configured in the HA Energy Dashboard 
-  # (e.g. peak/off-peak/shoulder, Amber Energy wholesale spot market pricing). The average export 
-  # rate $/kWh = cumulative exported energy kWh divided by the cumulative exported energy revenue $. 
-  # Resets to zero at midnight. The sensor sa_todays_energy_exported_compensation is created by the 
-  # HA Energy Dashboard when appropriate pricing is set-up for energy returned to the grid. 
-  #
-  # Defaults to previous value when the imported total Wh is < 100.
-  - trigger:
-    - platform: state
-      entity_id: sensor.sa_todays_energy_exported_compensation
-    sensor:
-      - name: "Todays Energy Export Rate"
-        unique_id: sa_todays_energy_export_rate
-        unit_of_measurement: "$/kWh"
-        state_class: "measurement"
-        icon: mdi:cash-plus
-        state: >-
-          {%- if ( states.sensor.sa_data_by_5min_exported_total.state|is_number ) 
-              and ( states.sensor.sa_todays_energy_exported_compensation.state|is_number ) -%}
-            {%- if states.sensor.sa_data_by_5min_exported_total.state|int(0) > 100 -%}
-              {{- ( states.sensor.sa_todays_energy_exported_compensation.state|float(0.0) 
-                    / states.sensor.sa_data_by_5min_exported_total.state|float(1.0) 
-                    * 1000.0 ) 
-                  | round(3) 
-                -}}
-            {%- else -%}
-              {{- this.state|default(0.0) -}}
-            {%- endif -%}
-          {%- else -%}
-            unavailable
-          {%- endif -%}
-        attributes:
-          time_stamp: "{{- states.sensor.sa_data_by_5min_time_stamp.state -}}"
 
 # =============================================================================
