@@ -51,6 +51,7 @@
       """
       import os
       import sys
+      import time
       import urllib.request
       import urllib.error
       from http.server import HTTPServer, BaseHTTPRequestHandler
@@ -115,6 +116,33 @@
                   self.send_error(503, "no backends configured")
                   return
               target = backend.rstrip("/") + self.path
+              sys.stderr.write(f"dispatcher: {method} {self.path} model={model!r} backend={picked} -> {target}\n")
+              status, headers, payload = self._forward(method, target, body)
+              # A GPU reset kills the backend's Vulkan context mid-request: it
+              # answers 500 (or drops the connection) and whisper-gpu-guard
+              # restarts it. Replay the transcription once against the fresh
+              # process so the client never sees the reset.
+              if method == "POST" and (status is None or status >= 500) and not isinstance(payload, TimeoutError):
+                  sys.stderr.write(f"dispatcher: backend={picked} failed ({status or payload}); waiting for it to become healthy, then retrying once\n")
+                  if wait_healthy(backend):
+                      status, headers, payload = self._forward(method, target, body)
+                      sys.stderr.write(f"dispatcher: retry on backend={picked} -> {status or payload}\n")
+                  else:
+                      sys.stderr.write(f"dispatcher: backend={picked} not healthy after {RETRY_WAIT_SECS}s; not retrying\n")
+              if status is None:
+                  self.send_error(502, f"upstream error: {payload}")
+                  return
+              self.send_response(status)
+              for k, v in headers.items():
+                  if k.lower() in HOP_HEADERS:
+                      continue
+                  self.send_header(k, v)
+              self.send_header("content-length", str(len(payload)))
+              self.end_headers()
+              self.wfile.write(payload)
+
+          def _forward(self, method: str, target: str, body: bytes):
+              """Return (status, headers, payload), or (None, None, exception)."""
               req = urllib.request.Request(target, data=body if body else None, method=method)
               for k, v in self.headers.items():
                   if k.lower() in HOP_HEADERS:
@@ -122,30 +150,32 @@
                   req.add_header(k, v)
               if body:
                   req.add_header("content-length", str(len(body)))
-              sys.stderr.write(f"dispatcher: {method} {self.path} model={model!r} backend={picked} -> {target}\n")
               try:
                   with urllib.request.urlopen(req, timeout=600) as up:
-                      payload = up.read()
-                      self.send_response(up.status)
-                      for k, v in up.headers.items():
-                          if k.lower() in HOP_HEADERS:
-                              continue
-                          self.send_header(k, v)
-                      self.send_header("content-length", str(len(payload)))
-                      self.end_headers()
-                      self.wfile.write(payload)
+                      return up.status, up.headers, up.read()
               except urllib.error.HTTPError as e:
-                  payload = e.read()
-                  self.send_response(e.code)
-                  for k, v in e.headers.items():
-                      if k.lower() in HOP_HEADERS:
-                          continue
-                      self.send_header(k, v)
-                  self.send_header("content-length", str(len(payload)))
-                  self.end_headers()
-                  self.wfile.write(payload)
+                  return e.code, e.headers, e.read()
               except Exception as e:  # noqa: BLE001
-                  self.send_error(502, f"upstream error: {e}")
+                  return None, None, e
+
+
+      RETRY_WAIT_SECS = 180
+
+
+      def wait_healthy(backend: str) -> bool:
+          # Give whisper-gpu-guard time to kill the broken process first, so
+          # the old process's /health cannot answer for the new one.
+          time.sleep(3)
+          deadline = time.monotonic() + RETRY_WAIT_SECS
+          while time.monotonic() < deadline:
+              try:
+                  with urllib.request.urlopen(backend.rstrip("/") + "/health", timeout=5) as r:
+                      if r.status == 200:
+                          return True
+              except Exception:  # noqa: BLE001
+                  pass
+              time.sleep(1)
+          return False
 
 
       class ThreadedHTTPServer(ThreadingMixIn, HTTPServer):
@@ -184,6 +214,63 @@
 
   pkg = pkgs.whisper-cpp-vulkan;
 
+  # The backends share prom's amdgpu with tdarr, jellyfin and mailsearch-embed.
+  # When any of them trips an amdgpu reset, a backend that had work in flight
+  # keeps a dead Vulkan context: it logs `ggml_vulkan: device lost`, answers
+  # HTTP 500 to every request, and only aborts several requests later.
+  # This supervisor tees the backend's output and kills it on the first
+  # device-lost line, so systemd restarts it with a fresh context right away.
+  # See docs/wiki/services/whisper-gpu-reset.md.
+  gpuGuard =
+    pkgs.writers.writePython3Bin "whisper-gpu-guard" {
+      flakeIgnore = ["E501"];
+    } ''
+      """Run a whisper-server backend; exit non-zero when its GPU context dies."""
+      import signal
+      import subprocess
+      import sys
+
+      MARKERS = (
+          b"ggml_vulkan: device lost",
+          b"The CS has been cancelled because the context is lost",
+      )
+      EXIT_DEVICE_LOST = 75
+
+
+      def main() -> None:
+          child = subprocess.Popen(sys.argv[1:], stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+
+          def forward(signum, _frame):
+              if child.poll() is None:
+                  child.send_signal(signum)
+
+          signal.signal(signal.SIGTERM, forward)
+          signal.signal(signal.SIGINT, forward)
+
+          out = sys.stderr.buffer
+          for line in child.stdout:
+              out.write(line)
+              out.flush()
+              if any(m in line for m in MARKERS):
+                  out.write(b"whisper-gpu-guard: Vulkan device lost (GPU reset); stopping backend so systemd restarts it\n")
+                  out.flush()
+                  # Don't wait for pipe EOF: an ffmpeg grandchild may hold it.
+                  # systemd's control-group kill reaps anything left over.
+                  child.terminate()
+                  try:
+                      child.wait(timeout=10)
+                  except subprocess.TimeoutExpired:
+                      child.kill()
+                      child.wait()
+                  sys.exit(EXIT_DEVICE_LOST)
+          rc = child.wait()
+          sys.exit(rc if rc >= 0 else 128 - rc)
+
+
+      if __name__ == "__main__":
+          main()
+    '';
+
   # Silero VAD model for whisper.cpp's built-in voice-activity detection.
   # Pinned via fetchurl rather than downloaded in preStart because the ggml
   # downloader bundled with whisper-cpp predates VAD models — it only knows
@@ -193,6 +280,11 @@
     url = "https://huggingface.co/ggml-org/whisper-vad/resolve/main/ggml-silero-v5.1.2.bin";
     hash = "sha256-KZQNmNQrkfvQXOSJ8+z3xy8KQvAn5IdZGaKPtMBOos8=";
   };
+
+  # The 11 s JFK clip shipped in whisper.cpp's source, used by the deep probe.
+  probeSample = pkgs.runCommand "whisper-probe-jfk.wav" {} ''
+    cp ${pkg.src}/samples/jfk.wav $out
+  '';
 
   vadArgs = lib.optionals cfg.vad.enable [
     "--vad"
@@ -212,6 +304,9 @@
     wantedBy = ["multi-user.target"];
     after = ["network-online.target"];
     wants = ["network-online.target"];
+    # Restarts are this unit's GPU-reset recovery; never let the start limit
+    # park it in `failed`. RestartSteps backs off a genuinely broken start.
+    startLimitIntervalSec = 0;
 
     # whisper-server's --convert shells out to ffmpeg for mp3/m4a/opus → wav.
     path = [pkgs.ffmpeg-headless];
@@ -229,7 +324,12 @@
       Group = "whisper-server";
       SupplementaryGroups = ["video" "render"];
 
+      # stdbuf: whisper-server's stdout is block-buffered once it is a pipe.
       ExecStart = lib.concatStringsSep " " ([
+          "${gpuGuard}/bin/whisper-gpu-guard"
+          "${pkgs.coreutils}/bin/stdbuf"
+          "-oL"
+          "-eL"
           "${pkg}/bin/whisper-server"
           "--host"
           "127.0.0.1"
@@ -249,7 +349,9 @@
         ++ cfg.extraArgs);
 
       Restart = "on-failure";
-      RestartSec = "10s";
+      RestartSec = "2s";
+      RestartSteps = 5;
+      RestartMaxDelaySec = "60s";
 
       NoNewPrivileges = true;
       ProtectSystem = "strict";
@@ -490,10 +592,51 @@ in {
       }
     ];
 
-    # See #253 audit. Skipped — transcription service where transient
-    # OOMs and per-request failures are normal operation, not an
-    # actionable failure fingerprint. Outages surface via the Kuma HTTP
-    # monitor above.
-    homelab.monitoring.errorPatterns = [];
+    # The GET monitor above only proves nginx and the dispatcher answer; it
+    # stayed green for an hour while every transcription returned 500 after a
+    # GPU reset (2026-12-05). This transcribes a real clip on every model.
+    homelab.monitoring.deepProbes = [
+      {
+        name = "Whisper transcription";
+        command = lib.escapeShellArgs ([
+            "${pkgs.callPackage ./probes/check-whisper.nix {}}/bin/check-whisper"
+            "https://${cfg.fqdn}${cfg.inferencePath}"
+            "${probeSample}"
+            "ask not what your country"
+          ]
+          ++ modelNames);
+        # Each run puts one encoder pass per model on the shared iGPU, so keep
+        # it sparse: DOWN after 900 + 5*60s = 20 min of failure.
+        interval = "10m";
+        intervalSecs = 900;
+        maxretries = 5;
+        timeout = "300s";
+        requiresUnit = ["whisper-dispatcher.service"] ++ map (n: "whisper-server-${n}.service") modelNames;
+        serviceConfig.DynamicUser = true;
+      }
+    ];
+
+    # A device-lost line means an amdgpu reset hit a busy backend. The guard
+    # and dispatcher retry recover on their own; this says the GPU is being
+    # reset at all (tdarr transcodes have done it), which needs a human.
+    homelab.monitoring.errorPatterns = [
+      {
+        name = "Whisper GPU device lost";
+        unit = "whisper-server-.+\\.service";
+        unitIsRegex = true;
+        pattern = "ggml_vulkan: device lost";
+        severity = "warning";
+        threshold = 0;
+        summary = "An amdgpu reset killed a whisper backend's Vulkan context; it was auto-restarted";
+        description = ''
+          whisper-gpu-guard restarts the backend and the dispatcher replays
+          the failed request, so users should not have noticed. The cause is
+          on prom: check `journalctl -k | grep amdgpu` there for the ring
+          timeout and the process it blames. If the "Whisper transcription"
+          deep probe is also DOWN, recovery failed.
+          See docs/wiki/services/whisper-gpu-reset.md.
+        '';
+      }
+    ];
   };
 }
