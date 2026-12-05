@@ -105,6 +105,101 @@
           main()
     '';
 
+  # Sibling of each account's Maildir that holds set-aside boxes. It must sit
+  # outside mbsync's Path so the copies are never listed as near-side boxes;
+  # it stays under the Email root so mailsearch still indexes them (notmuch
+  # folds duplicate Message-IDs into one result).
+  resetSuffix = ".uidvalidity-reset";
+
+  # mbsync wrapper with a UIDVALIDITY self-heal. A server can reset a
+  # folder's UIDVALIDITY (Exchange did so for "Junk Email" on 2026-12-06);
+  # when isync cannot re-pair messages by Message-ID it fails that box on
+  # every run, forever. On such an error we set the box's local mail and
+  # sync state aside, never deleting anything, and resync it from scratch.
+  # Rationale: docs/wiki/services/mailarchive.md, UIDVALIDITY changes.
+  mkSyncScript = name:
+    pkgs.writeShellApplication {
+      name = "mailarchive-sync-${name}";
+      runtimeInputs = with pkgs; [isync coreutils findutils];
+      text = ''
+        rc=/etc/mailarchive/mbsync-${name}.rc
+        acct_dir=${lib.escapeShellArg "${cfg.dataDir}/${name}"}
+        reset_dir=${lib.escapeShellArg "${cfg.dataDir}/${name}${resetSuffix}"}
+        log=$(mktemp)
+        trap 'rm -f "$log"' EXIT
+
+        run_mbsync() {
+          mbsync -c "$rc" -a 2>&1 | tee "$log"
+          return "''${PIPESTATUS[0]}"
+        }
+
+        # Prints far-side boxes whose UIDVALIDITY change mbsync gave up on.
+        # Message texts: isync src/sync.c (1.5.x). Near-side changes are not
+        # handled: the local archive's UIDVALIDITY should never change.
+        changed_boxes() {
+          local prefix="Error: channel ${name}, far side box " line rest box
+          local both=": Unable to recover from both-sided UIDVALIDITY change, as it is genuine on at least one side."
+          while IFS= read -r line; do
+            [[ $line == "$prefix"* ]] || continue
+            rest=''${line#"$prefix"}
+            case $rest in
+              *": Unable to recover from UIDVALIDITY change.")
+                box=''${rest%": Unable to recover from UIDVALIDITY change."} ;;
+              *": UIDVALIDITY genuinely changed.")
+                box=''${rest%": UIDVALIDITY genuinely changed."}
+                box=''${box%" (at UID "*")"} ;;
+              *"$both")
+                box=''${rest%"$both"}
+                box=''${box%" (at UID "*")"} ;;
+              *) continue ;;
+            esac
+            printf '%s\n' "$box"
+          done <"$log" | sort -u
+        }
+
+        # Move one box's mail and sync state (not its subfolders) aside.
+        # Mail moves first and state last: an interrupted move leaves the
+        # stale state behind, so the next run errors and retries rather than
+        # pairing old state with an emptied folder.
+        set_aside() {
+          local box=$1 src real root dest entry count
+          case "/$box/" in
+            //* | */./* | */../*)
+              echo "<3>mailarchive: ${name}: refusing to set aside unsafe box name '$box'"
+              return 1 ;;
+          esac
+          src="$acct_dir/$box"
+          root=$(realpath -e -- "$acct_dir")
+          if ! real=$(realpath -e -- "$src") || [[ $real != "$root"/* || ! -d $real/cur ]]; then
+            echo "<3>mailarchive: ${name}: '$src' is not a Maildir inside $acct_dir"
+            return 1
+          fi
+          dest="$reset_dir/$box@$(date +%Y%m%dT%H%M%S)"
+          mkdir -p -- "$dest"
+          for entry in cur new tmp .uidvalidity .mbsyncstate .mbsyncstate.journal .mbsyncstate.new .mbsyncstate.lock; do
+            if [[ -e $real/$entry ]]; then
+              mv -n -- "$real/$entry" "$dest/$entry"
+            fi
+          done
+          count=$({ find "$dest/cur" "$dest/new" -type f 2>/dev/null || true; } | wc -l)
+          echo "<4>mailarchive: ${name}: server changed UIDVALIDITY of far side box '$box'; set aside the local copy ($count messages) as '$dest' and resyncing the box from scratch"
+        }
+
+        status=0
+        run_mbsync || status=$?
+        [[ $status -eq 0 ]] && exit 0
+
+        mapfile -t boxes < <(changed_boxes)
+        [[ ''${#boxes[@]} -gt 0 ]] || exit "$status"
+
+        for box in "''${boxes[@]}"; do
+          set_aside "$box" || exit "$status"
+        done
+        echo "<4>mailarchive: ${name}: rerunning mbsync after a UIDVALIDITY reset of ''${#boxes[@]} box(es)"
+        run_mbsync
+      '';
+    };
+
   defaultGmailFolders = ["[Gmail]/All Mail"];
   defaultO365Folders = [
     "INBOX*"
@@ -330,6 +425,10 @@ in {
           )
           cfg.accounts)
         ++ (lib.mapAttrsToList (
+            name: _: "d ${cfg.dataDir}/${name}${resetSuffix} 0700 mailarchive mailarchive - -"
+          )
+          cfg.accounts)
+        ++ (lib.mapAttrsToList (
             name: _: "d /var/lib/mailarchive/oauth-${name} 0700 mailarchive mailarchive - -"
           )
           (lib.filterAttrs (_: acct: acct.provider == "o365") tokenOwners));
@@ -350,7 +449,6 @@ in {
                 # sync; the interval timer re-runs it on the new derivation.
                 restartIfChanged = false;
 
-                path = with pkgs; [isync coreutils];
                 # Runtime rotation stays local; SOPS remains the bootstrap seed.
                 # See docs/wiki/services/mailarchive.md, refresh-token rotation.
                 environment = lib.optionalAttrs (acct.provider == "o365") {
@@ -366,7 +464,7 @@ in {
                   # libsasl2 finds plugins via SASL_PATH; PATH alone is not enough.
                   Environment = "SASL_PATH=${pkgs.cyrus-sasl-xoauth2}/lib/sasl2";
                   EnvironmentFile = config.sops.secrets."mailarchive/${acct.tokenAccount}".path;
-                  ExecStart = "${pkgs.isync}/bin/mbsync -c /etc/mailarchive/mbsync-${name}.rc -a";
+                  ExecStart = "${mkSyncScript name}/bin/mailarchive-sync-${name}";
                   # ExecStartPost only runs on ExecStart success — heartbeat
                   # therefore reflects last successful sync.
                   ExecStartPost = "${pkgs.coreutils}/bin/touch /var/lib/mailarchive/${name}.heartbeat";
@@ -380,7 +478,7 @@ in {
                   # IMAPS + DNS. See docs/wiki/nixos-service-modules.md.
                   NoNewPrivileges = true;
                   ProtectSystem = "strict";
-                  ReadWritePaths = ["${cfg.dataDir}/${name}" "/var/lib/mailarchive"];
+                  ReadWritePaths = ["${cfg.dataDir}/${name}" "${cfg.dataDir}/${name}${resetSuffix}" "/var/lib/mailarchive"];
                   ProtectHome = true;
                   PrivateTmp = true;
                   PrivateDevices = true;
