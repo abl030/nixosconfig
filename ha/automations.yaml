@@ -60,8 +60,8 @@
   mode: single
 - id: '1722841776503'
   alias: Aircon_Heat_Cold_Morning_6am
-  description: At 6am, if the living-room sensor is below 20C, heat to 22C with
-    maximum fan and full swing for the pre-wake period.
+  description: At 6am, if the living-room sensor is below 20C, heat to 22C with maximum
+    fan and full swing for the pre-wake period.
   triggers:
   - trigger: time
     at: 06:00:00
@@ -345,8 +345,8 @@
   mode: single
 - id: '1785886439568'
   alias: Aircon_Living_Room_Temperature_Control
-  description: During the day, heat when the living room falls below 20C or cool
-    when it reaches 25C; stop either mode at 22C. Uses the mounted living-room climate
+  description: During the day, heat when the living room falls below 20C or cool when
+    it reaches 25C; stop either mode at 22C. Uses the mounted living-room climate
     controller.
   triggers:
   - trigger: numeric_state
@@ -543,4 +543,107 @@
         }} / OS {{ state_attr('update.home_assistant_operating_system_update', 'installed_version')
         }} / Supervisor {{ state_attr('update.home_assistant_supervisor_update', 'installed_version')
         }}.
+  mode: single
+- id: '1790299740733'
+  alias: 'Holiday: re-enable aircon automations'
+  description: One-shot holiday helper. On 2026-10-21 the living-room aircon automations
+    (automation.aircon_off_11pm, automation.aircon_on_6am, automation.aircon_morning_airflow_7am,
+    automation.aircon_off_outside_above_20) were turned off via automation.turn_off
+    while the household is away until 2026-10-30. This turns them back on at 00:05
+    on Saturday 2026-10-31 (Australia/Perth), then disables itself so it does not
+    re-fire. The homeassistant-start trigger is a catch-up net in case HA was down
+    at 00:05; the template condition gates both paths to 2026-10-31 (and, for the
+    restart path, to on-or-after 00:05).
+  triggers:
+  - platform: time
+    at: 00:05:00
+    id: scheduled
+  - platform: homeassistant
+    event: start
+    id: restart_catchup
+  conditions:
+  - condition: template
+    value_template: '{{ now().strftime(''%Y-%m-%d'') == ''2026-10-31'' and (trigger.id
+      == ''scheduled'' or now() >= now().replace(hour=0, minute=5, second=0, microsecond=0))
+      }}'
+  actions:
+  - target:
+      entity_id:
+      - automation.aircon_off_11pm
+      - automation.aircon_on_6am
+      - automation.aircon_morning_airflow_7am
+      - automation.aircon_off_outside_above_20
+    action: automation.turn_on
+  - target:
+      entity_id: '{{ this.entity_id }}'
+    action: automation.turn_off
+  mode: single
+- id: '1796478430598'
+  alias: Zigbee watchdog (restart chip)
+  description: 'Restarts the SLZB-06P7 Zigbee chip (button.slzb_06p7_zigbee_restart;
+    chip only, never core restart) when (a) no Zigbee2MQTT telemetry sensor has reported
+    for 60 min (silent chip hang, bridge still shows online) or (b) the Z2M bridge
+    has been off/unavailable for 10 min. Max one automatic restart per 2 h. Notifies
+    via Gotify, waits 5 min for data to resume, then reports recovered or needs-a-hand.
+    Background: 2026-12-04/05 chip hangs; docs at nixosconfig wiki zigbee notes.'
+  triggers:
+  - platform: template
+    id: silent
+    value_template: '{% set zs = expand(integration_entities(''mqtt'')) | selectattr(''domain'',''eq'',''sensor'')
+      | rejectattr(''entity_id'',''search'',''bridge'') | selectattr(''attributes.device_class'',''defined'')
+      | selectattr(''attributes.device_class'',''in'',[''temperature'',''humidity'',''battery''])
+      | rejectattr(''state'',''in'',[''unavailable'',''unknown'']) | list %}{{ zs
+      | count > 0 and (as_timestamp(now()) - (zs | map(attribute=''last_reported'')
+      | map(''as_timestamp'') | max)) > 3600 }}'
+  - platform: state
+    id: bridge_off
+    entity_id: binary_sensor.zigbee2mqtt_bridge_connection_state
+    to:
+    - 'off'
+    - unavailable
+    for:
+      minutes: 10
+  conditions:
+  - condition: template
+    alias: At most one automatic restart per 2 hours
+    value_template: '{{ this.attributes.last_triggered is none or (now() - this.attributes.last_triggered).total_seconds()
+      > 7200 }}'
+  actions:
+  - variables:
+      restarted_at: '{{ as_timestamp(now()) }}'
+  - target:
+      entity_id: button.slzb_06p7_zigbee_restart
+    action: button.press
+  - data:
+      title: Zigbee chip restarted
+      message: Zigbee went silent (or the bridge went offline), restarted the chip
+        automatically
+    action: notify.gotify_battery
+  - wait_for_trigger:
+    - platform: state
+      entity_id: binary_sensor.zigbee2mqtt_bridge_connection_state
+      to: 'on'
+    - platform: template
+      value_template: '{% set zs = expand(integration_entities(''mqtt'')) | selectattr(''domain'',''eq'',''sensor'')
+        | rejectattr(''entity_id'',''search'',''bridge'') | selectattr(''attributes.device_class'',''defined'')
+        | selectattr(''attributes.device_class'',''in'',[''temperature'',''humidity'',''battery''])
+        | rejectattr(''state'',''in'',[''unavailable'',''unknown'']) | list %}{{ zs
+        | count > 0 and (zs | map(attribute=''last_reported'') | map(''as_timestamp'')
+        | max) > restarted_at | float(0) }}'
+    timeout:
+      minutes: 5
+    continue_on_timeout: true
+  - if:
+    - condition: template
+      value_template: '{{ wait.trigger is not none }}'
+    then:
+    - data:
+        title: Zigbee recovered
+        message: Zigbee data is flowing again after the automatic chip restart.
+      action: notify.gotify_battery
+    else:
+    - data:
+        title: Zigbee still down
+        message: Zigbee still down after chip restart — needs a hand
+      action: notify.gotify_battery
   mode: single
