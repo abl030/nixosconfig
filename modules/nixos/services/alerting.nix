@@ -622,29 +622,11 @@
   # Log alerts for services on other hosts. Grafana builds errorPattern rules
   # from doc2's config only, so a `homelab.monitoring.errorPatterns` entry in a
   # module enabled elsewhere never becomes a rule; declare those here.
-  crossHostErrorAlerts = [
-    (mkLokiAlert {
-      uid = "homelab-whisper-gpu-lost";
-      title = "Whisper GPU device lost";
-      severity = "warning";
-      summary = "An amdgpu reset killed a whisper backend's Vulkan context; it was auto-restarted";
-      description = ''
-        A whisper-server backend on igpu logged `ggml_vulkan: device lost`:
-        an amdgpu reset on prom hit it mid-request. whisper-gpu-guard restarts
-        the backend and the dispatcher replays the failed request, so users
-        should not have noticed. The cause is on prom: `journalctl -k | grep
-        amdgpu` there shows the ring timeout and the process it blames
-        (tdarr-ffmpeg on 2026-12-05). If the "Whisper transcription" Kuma
-        deep probe is also DOWN, recovery failed.
-        See docs/wiki/services/whisper-gpu-reset.md.
-
-        Query in Grafana Explore (Loki):
-          {host="igpu", unit=~"whisper-server-.+\\.service"} |~ "ggml_vulkan: device lost"
-      '';
-      logql = ''sum(count_over_time({host="igpu", unit=~"whisper-server-.+\\.service"} |~ "ggml_vulkan: device lost" [5m]))'';
-      lokiLines = ''{host="igpu", unit=~"whisper-server-.+\\.service"} |~ "ggml_vulkan: device lost"'';
-    })
-  ];
+  # (The per-reset "Whisper GPU device lost" rule was retired 2026-12-06: a
+  # self-healing GPU reset must not page. A whisper backend that keeps failing
+  # pages via unitHealthAlert.restartBudgets and the Kuma deep probe. See
+  # docs/wiki/services/whisper-gpu-reset.md.)
+  crossHostErrorAlerts = [];
 
   # Fleet-wide OOM alert. Reuses mkLokiAlert so the alert-bridge can
   # fetch the actual oom-kill log line and feed it to claude for a useful
@@ -890,37 +872,26 @@
   # evaluating from 2026-11-21 to 2026-12-05; mimirExprCheck below now fails
   # the build on any unparsable Mimir expression.
   unitSelector = "host!~`${cfg.unitHealthAlert.excludeHostsRegex}`, name!~`${cfg.unitHealthAlert.excludeUnitsRegex}`";
-  unitHealthAlerts = lib.optionals cfg.unitHealthAlert.enable [
-    (mkMimirAlert {
-      uid = "homelab-unit-failed";
-      title = "systemd unit failed";
-      expr = ''max by (host, name) (node_systemd_unit_state{state="failed", ${unitSelector}}) == 1'';
-      forDuration = cfg.unitHealthAlert.failedFor;
-      annotations = {
-        summary = "{{ $labels.host }}: {{ $labels.name }} has been failed for ${cfg.unitHealthAlert.failedFor}";
-        description = ''
-          {{ $labels.name }} on {{ $labels.host }} is in the failed state and
-          has been for at least ${cfg.unitHealthAlert.failedFor}. Look at
-          `journalctl -u {{ $labels.name }} -e` on the host; a timer job stays
-          failed until its next run succeeds or `systemctl reset-failed`.
-        '';
-      };
-      labels = {
-        severity = "warning";
-        category = "systemd";
-      };
-    })
-    (mkMimirAlert {
-      uid = "homelab-unit-restart-loop";
-      title = "systemd unit restart-looping";
-      expr = ''sum by (host, name) (increase(node_systemd_service_restart_total{${unitSelector}}[1h])) > ${toString cfg.unitHealthAlert.restartsPerHour}'';
+  # Units with a restart budget leave the generic restart-loop rule and get a
+  # rule of their own with a higher threshold.
+  budgetedUnitsRegex = lib.concatMapStringsSep "|" (b: "(?:${b.unitsRegex})") (lib.attrValues cfg.unitHealthAlert.restartBudgets);
+  restartLoopSelector =
+    unitSelector
+    + lib.optionalString (cfg.unitHealthAlert.restartBudgets != {}) ", name!~`${budgetedUnitsRegex}`";
+  restartBudgetAlerts = lib.mapAttrsToList (bname: b:
+    mkMimirAlert {
+      uid = "homelab-unit-restart-${bname}";
+      title = "systemd unit restart-looping (${bname})";
+      expr = ''sum by (host, name) (increase(node_systemd_service_restart_total{host!~`${cfg.unitHealthAlert.excludeHostsRegex}`, name=~`${b.unitsRegex}`}[1h])) > ${toString b.restartsPerHour}'';
       forDuration = "10m";
       annotations = {
-        summary = "{{ $labels.host }}: {{ $labels.name }} restarted {{ $value | printf \"%.0f\" }} times in the last hour";
+        summary = "{{ $labels.host }}: {{ $labels.name }} restarted {{ $value | printf \"%.0f\" }} times in the last hour (budget ${toString b.restartsPerHour})";
         description = ''
-          {{ $labels.name }} on {{ $labels.host }} keeps restarting
-          (Restart=on-failure). Units in this state never show as failed, so
-          nothing else notices. Look at `journalctl -u {{ $labels.name }} -e`.
+          {{ $labels.name }} on {{ $labels.host }} restarted more than
+          ${toString b.restartsPerHour} times in an hour. Occasional restarts
+          of this unit are expected and do not page: ${b.reason}
+          This many means it keeps failing. Look at
+          `journalctl -u {{ $labels.name }} -e` on the host.
         '';
       };
       labels = {
@@ -928,7 +899,48 @@
         category = "systemd";
       };
     })
-  ];
+  cfg.unitHealthAlert.restartBudgets;
+  unitHealthAlerts =
+    lib.optionals cfg.unitHealthAlert.enable [
+      (mkMimirAlert {
+        uid = "homelab-unit-failed";
+        title = "systemd unit failed";
+        expr = ''max by (host, name) (node_systemd_unit_state{state="failed", ${unitSelector}}) == 1'';
+        forDuration = cfg.unitHealthAlert.failedFor;
+        annotations = {
+          summary = "{{ $labels.host }}: {{ $labels.name }} has been failed for ${cfg.unitHealthAlert.failedFor}";
+          description = ''
+            {{ $labels.name }} on {{ $labels.host }} is in the failed state and
+            has been for at least ${cfg.unitHealthAlert.failedFor}. Look at
+            `journalctl -u {{ $labels.name }} -e` on the host; a timer job stays
+            failed until its next run succeeds or `systemctl reset-failed`.
+          '';
+        };
+        labels = {
+          severity = "warning";
+          category = "systemd";
+        };
+      })
+      (mkMimirAlert {
+        uid = "homelab-unit-restart-loop";
+        title = "systemd unit restart-looping";
+        expr = ''sum by (host, name) (increase(node_systemd_service_restart_total{${restartLoopSelector}}[1h])) > ${toString cfg.unitHealthAlert.restartsPerHour}'';
+        forDuration = "10m";
+        annotations = {
+          summary = "{{ $labels.host }}: {{ $labels.name }} restarted {{ $value | printf \"%.0f\" }} times in the last hour";
+          description = ''
+            {{ $labels.name }} on {{ $labels.host }} keeps restarting
+            (Restart=on-failure). Units in this state never show as failed, so
+            nothing else notices. Look at `journalctl -u {{ $labels.name }} -e`.
+          '';
+        };
+        labels = {
+          severity = "warning";
+          category = "systemd";
+        };
+      })
+    ]
+    ++ lib.optionals cfg.unitHealthAlert.enable restartBudgetAlerts;
 
   # Meta-alert: a rule that keeps failing to evaluate. Every rule here sets
   # execErrState = OK so a Loki/Mimir blip doesn't page, which also means a
@@ -1463,6 +1475,9 @@
         inherit uid;
       }) [
         "homelab-err-6bce2be0d07f947b" # Audiobookshelf namespace failure
+        # Per-reset whisper alert, retired 2026-12-06: a self-healing GPU
+        # reset must not page (restartBudgets covers a backend that keeps failing).
+        "homelab-whisper-gpu-lost" # Whisper GPU device lost
         # ComfyUI (imagegen-gpu): declared for ~12 minutes on 2026-09-09 and
         # withdrawn -- the appliance is ephemeral and unmonitored by design.
         # Without these entries Grafana keeps evaluating the orphaned rules from
@@ -1791,6 +1806,44 @@ in {
         default = "openipmi\\.service";
         description = "Units (regex on the `name` label) left out of the unit health rules.";
       };
+      restartBudgets = lib.mkOption {
+        type = lib.types.attrsOf (lib.types.submodule {
+          options = {
+            unitsRegex = lib.mkOption {
+              type = lib.types.str;
+              description = "Units (regex on the `name` label) that restart on purpose and get this budget instead of `restartsPerHour`.";
+            };
+            restartsPerHour = lib.mkOption {
+              type = lib.types.ints.positive;
+              description = "Page when one of these units restarts more than this many times in an hour.";
+            };
+            reason = lib.mkOption {
+              type = lib.types.str;
+              description = "Why these units restart on purpose; shown in the alert text.";
+            };
+          };
+        });
+        # whisper-gpu-guard exits on purpose after an amdgpu reset so systemd
+        # restarts the backend; one reset costs ~2 restarts. A broken backend
+        # (RestartSteps backoff tops out at 60s) restarts dozens of times an
+        # hour. See docs/wiki/services/whisper-gpu-reset.md.
+        default = {
+          whisper-gpu-reset = {
+            unitsRegex = "whisper-server-.+\\.service";
+            restartsPerHour = 10;
+            reason = ''
+              whisper-gpu-guard stops the backend after an amdgpu reset on prom
+              (Vulkan device lost) so systemd restarts it with a fresh GPU
+              context; one reset costs about two restarts.
+            '';
+          };
+        };
+        description = ''
+          Per-unit restart-loop thresholds, keyed by a short name used in the
+          rule uid (`homelab-unit-restart-<name>`, at most 40 characters
+          total). Matching units are left out of the generic restart-loop rule.
+        '';
+      };
     };
 
     ruleEvalAlert.enable = lib.mkEnableOption "Alert when a Grafana alert rule keeps failing to evaluate" // {default = true;};
@@ -2057,16 +2110,23 @@ in {
   };
 
   config = lib.mkIf cfg.enable {
-    assertions = [
-      {
-        assertion = config.homelab.services.loki.enable or false;
-        message = ''
-          homelab.services.alerting requires homelab.services.loki to be
-          enabled on the same host — Grafana lives in the LGTM stack module
-          and is the alerting engine.
-        '';
-      }
-    ];
+    assertions =
+      [
+        {
+          assertion = config.homelab.services.loki.enable or false;
+          message = ''
+            homelab.services.alerting requires homelab.services.loki to be
+            enabled on the same host — Grafana lives in the LGTM stack module
+            and is the alerting engine.
+          '';
+        }
+      ]
+      ++ lib.mapAttrsToList (bname: _: {
+        # Grafana rejects rule uids longer than 40 characters.
+        assertion = lib.stringLength "homelab-unit-restart-${bname}" <= 40;
+        message = "homelab.services.alerting.unitHealthAlert.restartBudgets.${bname}: name too long for a Grafana rule uid (max 19 characters).";
+      })
+      cfg.unitHealthAlert.restartBudgets;
 
     # Grafana reads provisioning files at startup. The contact-point YAML
     # is rendered into this directory by the prestart unit below, with the

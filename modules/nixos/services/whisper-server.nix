@@ -606,19 +606,24 @@ in {
           ]
           ++ modelNames);
         # Each run puts one encoder pass per model on the shared iGPU, so keep
-        # it sparse: DOWN after 900 + 5*60s = 20 min of failure.
+        # it sparse. DOWN 1200 + 8*60s = 28 min after the last success, i.e.
+        # on the second consecutive failed round. One round lost to a
+        # self-healing GPU reset must not page: the old 900 + 5*60s = 20 min
+        # window raced the next run and paged DOWN/UP a second apart
+        # (2026-12-05). See docs/wiki/services/whisper-gpu-reset.md.
         interval = "10m";
-        intervalSecs = 900;
-        maxretries = 5;
+        intervalSecs = 1200;
+        maxretries = 8;
         timeout = "300s";
         requiresUnit = ["whisper-dispatcher.service"] ++ map (n: "whisper-server-${n}.service") modelNames;
         serviceConfig.DynamicUser = true;
       }
     ];
 
-    # The "Whisper GPU device lost" log alert lives in alerting.nix
-    # (crossHostErrorAlerts): Grafana on doc2 only builds rules from doc2's
-    # own errorPatterns, so an entry here would never fire.
+    # A single GPU reset is self-healing and does not page. A backend that
+    # keeps restarting pages via alerting.nix unitHealthAlert.restartBudgets
+    # (Grafana on doc2 only builds rules from doc2's own config, so an
+    # errorPatterns entry here would never fire).
     homelab.monitoring.errorPatterns = [];
   };
 }
