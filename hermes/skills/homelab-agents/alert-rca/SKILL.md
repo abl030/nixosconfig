@@ -1,7 +1,7 @@
 ---
 name: alert-rca
 description: "Use when homelab alerts need RCA. Diagnose read-only."
-version: 1.0.9
+version: 1.0.10
 metadata:
   hermes:
     tags: [homelab, alerting, rca, nixosconfig, pr]
@@ -90,6 +90,15 @@ SSH is available to ordinary fleet hosts from doc1. Resolve the unit's **actual 
 - `docker logs <container> --tail 50` (on doc2 via SSH)
 - `zpool status` (on doc2 for ZFS issues)
 - `df -h`, `free -h`, `uptime`
+
+Filter secret-bearing journal fields before they enter tool output. In particular,
+IMAP/OAuth clients may log the complete bearer payload inside an `AUTHENTICATE`
+command when login fails; redact the credential while retaining the error suffix,
+for example with
+`sed -E "s/(AUTHENTICATE (XOAUTH2|OAUTHBEARER) )[^' ]+/\\1<redacted>/g"`.
+Apply the same rule to authorization headers, signed URLs, and environment dumps:
+collect only the status, error, timestamps, and progress evidence needed for RCA,
+because tool transcripts are also an output boundary.
 
 **pfSense is the exception:** load the `pfsense` skill before its first probe and
 use its MCP tools exclusively. Never SSH, SCP, or run a shell command against the

@@ -111,8 +111,10 @@ All probes remain read-only.
 ## Long initial-sync heartbeat gap
 
 1. When a newly added account or archival source has no heartbeat, correlate its first timer trigger with the deployment that introduced it, then inspect the active oneshot and its journal. A health endpoint backed by an `ExecStartPost` sentinel cannot become healthy until the first complete successful sync, even while useful work is progressing.
-2. Measure the destination's file count and size twice far enough apart to prove progress, and inspect the configured timeout and timer semantics. Classify a still-growing first sync with no errors and remaining timeout budget as transient initialization, not a stuck service or broken monitor; state that the monitor accurately reports that no successful baseline exists yet.
-3. Do not create a config workaround merely to suppress the initial page. Investigate further only when progress stops, the unit emits an error, the workload exceeds its bounded timeout, or later runs remain unable to write the success sentinel.
+2. Redact authentication payloads before returning journal lines: IMAP clients can embed a complete OAuth bearer token in a failed `AUTHENTICATE XOAUTH2` command. Preserve the provider's error suffix and timestamps, not the credential.
+3. Distinguish earlier connection failures from the current invocation. If retries initially report an access-readiness error such as `authenticated but not connected`, but the latest invocation has authenticated, created the destination state, and is transferring data, treat those old lines as recovered setup propagation rather than a continuing authentication outage.
+4. Measure the destination's file count and size twice far enough apart to prove progress, and inspect the configured timeout and timer semantics. Classify a still-growing first sync with no current errors and remaining timeout budget as transient initialization, not a stuck service or broken monitor; state that the monitor accurately reports that no successful baseline exists yet.
+5. Do not create a config workaround merely to suppress the initial page. Investigate further only when progress stops, the current invocation emits an error, the workload exceeds its bounded timeout, or later runs remain unable to write the success sentinel.
 
 ## MariaDB handshake timeout after container restart
 
