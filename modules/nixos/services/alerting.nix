@@ -857,7 +857,12 @@
   #     never `failed` — how the stuck ACME renewals hid in 2026-09. Needs
   #     node_exporter's --collector.systemd.enable-restarts-metrics
   #     (prometheus.nix).
-  unitSelector = ''host!~"${cfg.unitHealthAlert.excludeHostsRegex}", name!~"${cfg.unitHealthAlert.excludeUnitsRegex}"'';
+  # Backtick (raw) PromQL strings: the regexes carry backslashes
+  # (`openipmi\.service`), which inside "..." are PromQL escape sequences, and
+  # `\.` is an invalid one. That parse error kept both rules from ever
+  # evaluating from 2026-11-21 to 2026-12-05; mimirExprCheck below now fails
+  # the build on any unparsable Mimir expression.
+  unitSelector = "host!~`${cfg.unitHealthAlert.excludeHostsRegex}`, name!~`${cfg.unitHealthAlert.excludeUnitsRegex}`";
   unitHealthAlerts = lib.optionals cfg.unitHealthAlert.enable [
     (mkMimirAlert {
       uid = "homelab-unit-failed";
@@ -895,6 +900,39 @@
         severity = "warning";
         category = "systemd";
       };
+    })
+  ];
+
+  # Meta-alert: a rule that keeps failing to evaluate. Every rule here sets
+  # execErrState = OK so a Loki/Mimir blip doesn't page, which also means a
+  # rule that can NEVER evaluate (the unit-health PromQL escape bug,
+  # 2026-11-21..12-05) sits silently at Normal. Grafana logs each failed
+  # attempt (2/min for a broken rule, measured; healthy rules logged at most
+  # one in 14 days), so >20 in 30m held for 30m is a persistent failure, not
+  # a datasource restart. Self-trigger guard: Grafana also logs this query's
+  # own text under msg="Response received from loki", so filter on the parsed
+  # msg field, not just the substring.
+  ruleEvalSelector = ''{unit="grafana.service"} |= "Failed to evaluate rule" | logfmt | msg="Failed to evaluate rule"'';
+  ruleEvalAlerts = lib.optionals cfg.ruleEvalAlert.enable [
+    (mkLokiAlert {
+      uid = "homelab-rule-eval-failing";
+      title = "Grafana alert rule failing to evaluate";
+      severity = "warning";
+      summary = "Alert rule {{ $labels.rule_uid }} has been failing to evaluate for 30m+ and cannot fire.";
+      description = ''
+        Grafana keeps failing to evaluate an alert rule (bad query, missing
+        datasource, wrong metric type). Rules map evaluation errors to OK, so
+        until this is fixed the rule is blind. The matched lines carry the
+        error. Journal: `journalctl -u grafana -e | grep 'Failed to evaluate'`
+        on doc2.
+
+        Query in Grafana Explore (Loki):
+          ${ruleEvalSelector}
+      '';
+      logql = ''sum by (rule_uid) (count_over_time(${ruleEvalSelector} [30m]))'';
+      lokiLines = ruleEvalSelector;
+      threshold = 20;
+      forDuration = "30m";
     })
   ];
 
@@ -1535,8 +1573,52 @@
           interval = "1m";
           rules = ingestionSilenceAlerts;
         }
+      ]
+      ++ lib.optionals (ruleEvalAlerts != []) [
+        {
+          orgId = 1;
+          name = "alerting-health";
+          folder = "Homelab";
+          interval = "1m";
+          rules = ruleEvalAlerts;
+        }
       ];
   };
+
+  # Build-time guard: every PromQL expression sent to the Mimir datasource
+  # must parse. Grafana only finds out at evaluation, and every rule maps
+  # execution errors to OK, so a parse error is otherwise silent forever.
+  mimirExprs =
+    lib.concatMap (
+      group:
+        lib.concatMap (
+          rule:
+            map (d: {
+              alert = rule.uid;
+              inherit (d.model) expr;
+            }) (lib.filter (d: d.datasourceUid == "Prometheus") rule.data)
+        )
+        group.rules
+    )
+    rules.groups;
+  mimirExprCheck =
+    pkgs.runCommand "grafana-mimir-expr-check" {
+      nativeBuildInputs = [pkgs.prometheus.cli];
+      rulesJson = builtins.toJSON {
+        groups = [
+          {
+            name = "grafana-mimir-exprs";
+            rules = mimirExprs;
+          }
+        ];
+      };
+      passAsFile = ["rulesJson"];
+    } ''
+      # JSON is valid YAML; promtool parses each expr and fails on errors.
+      cp "$rulesJsonPath" rules.yaml
+      promtool check rules --lint=none rules.yaml
+      touch "$out"
+    '';
 
   policies = {
     apiVersion = 1;
@@ -1683,6 +1765,8 @@ in {
         description = "Units (regex on the `name` label) left out of the unit health rules.";
       };
     };
+
+    ruleEvalAlert.enable = lib.mkEnableOption "Alert when a Grafana alert rule keeps failing to evaluate" // {default = true;};
 
     ingestionSilenceAlert = {
       enable = lib.mkEnableOption "Alert when a monitored fleet host stops shipping logs to Loki" // {default = true;};
@@ -2029,6 +2113,8 @@ in {
       owner = "grafana";
       mode = "0400";
     };
+
+    system.checks = [mimirExprCheck];
 
     services.grafana.provision.alerting = {
       contactPoints.path = "/var/lib/grafana-alerting/contactPoints.yaml";
