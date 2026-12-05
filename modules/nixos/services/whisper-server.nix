@@ -616,27 +616,9 @@ in {
       }
     ];
 
-    # A device-lost line means an amdgpu reset hit a busy backend. The guard
-    # and dispatcher retry recover on their own; this says the GPU is being
-    # reset at all (tdarr transcodes have done it), which needs a human.
-    homelab.monitoring.errorPatterns = [
-      {
-        name = "Whisper GPU device lost";
-        unit = "whisper-server-.+\\.service";
-        unitIsRegex = true;
-        pattern = "ggml_vulkan: device lost";
-        severity = "warning";
-        threshold = 0;
-        summary = "An amdgpu reset killed a whisper backend's Vulkan context; it was auto-restarted";
-        description = ''
-          whisper-gpu-guard restarts the backend and the dispatcher replays
-          the failed request, so users should not have noticed. The cause is
-          on prom: check `journalctl -k | grep amdgpu` there for the ring
-          timeout and the process it blames. If the "Whisper transcription"
-          deep probe is also DOWN, recovery failed.
-          See docs/wiki/services/whisper-gpu-reset.md.
-        '';
-      }
-    ];
+    # The "Whisper GPU device lost" log alert lives in alerting.nix
+    # (crossHostErrorAlerts): Grafana on doc2 only builds rules from doc2's
+    # own errorPatterns, so an entry here would never fire.
+    homelab.monitoring.errorPatterns = [];
   };
 }

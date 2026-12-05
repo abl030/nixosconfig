@@ -619,6 +619,33 @@
     })
   config.homelab.monitoring.errorPatterns;
 
+  # Log alerts for services on other hosts. Grafana builds errorPattern rules
+  # from doc2's config only, so a `homelab.monitoring.errorPatterns` entry in a
+  # module enabled elsewhere never becomes a rule; declare those here.
+  crossHostErrorAlerts = [
+    (mkLokiAlert {
+      uid = "homelab-whisper-gpu-lost";
+      title = "Whisper GPU device lost";
+      severity = "warning";
+      summary = "An amdgpu reset killed a whisper backend's Vulkan context; it was auto-restarted";
+      description = ''
+        A whisper-server backend on igpu logged `ggml_vulkan: device lost`:
+        an amdgpu reset on prom hit it mid-request. whisper-gpu-guard restarts
+        the backend and the dispatcher replays the failed request, so users
+        should not have noticed. The cause is on prom: `journalctl -k | grep
+        amdgpu` there shows the ring timeout and the process it blames
+        (tdarr-ffmpeg on 2026-12-05). If the "Whisper transcription" Kuma
+        deep probe is also DOWN, recovery failed.
+        See docs/wiki/services/whisper-gpu-reset.md.
+
+        Query in Grafana Explore (Loki):
+          {host="igpu", unit=~"whisper-server-.+\\.service"} |~ "ggml_vulkan: device lost"
+      '';
+      logql = ''sum(count_over_time({host="igpu", unit=~"whisper-server-.+\\.service"} |~ "ggml_vulkan: device lost" [5m]))'';
+      lokiLines = ''{host="igpu", unit=~"whisper-server-.+\\.service"} |~ "ggml_vulkan: device lost"'';
+    })
+  ];
+
   # Fleet-wide OOM alert. Reuses mkLokiAlert so the alert-bridge can
   # fetch the actual oom-kill log line and feed it to claude for a useful
   # Gotify body ("oom-killed: postgres pid 12345 ..." instead of just a
@@ -1493,13 +1520,13 @@
           rules = dbAuditAlerts;
         }
       ]
-      ++ lib.optionals (errorPatternAlerts != []) [
+      ++ lib.optionals (errorPatternAlerts ++ crossHostErrorAlerts != []) [
         {
           orgId = 1;
           name = "service-errors";
           folder = "Homelab";
           interval = "1m";
-          rules = errorPatternAlerts;
+          rules = errorPatternAlerts ++ crossHostErrorAlerts;
         }
       ]
       ++ lib.optionals (oomAlerts != []) [
