@@ -9,6 +9,19 @@
   cfg = config.homelab.services.tdarrNode;
   tdarrUid = 2010;
   tdarrGid = 2010;
+
+  # Transcodes run the host's Nix ffmpeg against the host's Mesa, not the
+  # image's bundled jellyfin-ffmpeg 7.1.4 + Mesa 26.0.8: with the bundled stack
+  # the hevc_vaapi encoder thread busy-spins and the node ran at 2-3 fps, where
+  # the identical command on the host's stack ran ~250 fps (2026-12-05).
+  # Nix binaries carry their own loader and libs, so they run unchanged inside
+  # the Ubuntu image once /nix/store is mounted read-only.
+  # See docs/wiki/services/whisper-gpu-reset.md.
+  ffmpegWrapper = pkgs.writeShellScript "tdarr-nix-ffmpeg" ''
+    export LIBVA_DRIVERS_PATH=${config.hardware.graphics.package}/lib/dri
+    export LIBVA_DRIVER_NAME=radeonsi
+    exec ${cfg.ffmpegPackage}/bin/ffmpeg "$@"
+  '';
 in {
   options.homelab.services.tdarrNode = {
     enable = lib.mkEnableOption "Tdarr worker node (OCI container with /dev/dri passthrough)";
@@ -66,6 +79,16 @@ in {
       '';
     };
 
+    ffmpegPackage = lib.mkOption {
+      type = lib.types.package;
+      default = pkgs.jellyfin-ffmpeg;
+      defaultText = lib.literalExpression "pkgs.jellyfin-ffmpeg";
+      description = ''
+        ffmpeg the node runs for transcodes and health checks (via Tdarr's
+        ffmpegPath), wrapped to use the host's Mesa VA-API driver.
+      '';
+    };
+
     vaapiHealthcheckFilter = lib.mkOption {
       type = lib.types.str;
       default = "hwdownload,format=nv12";
@@ -118,8 +141,12 @@ in {
         serverPort = toString cfg.serverPort;
         inContainer = "true";
         ffmpegVersion = "7";
+        ffmpegPath = "${ffmpegWrapper}";
       };
       volumes = [
+        # For ffmpegWrapper's closure. The store is world-readable on the host
+        # and holds no secrets (sops decrypts to /run/secrets).
+        "/nix/store:/nix/store:ro"
         "${cfg.dataDir}/configs:/app/configs:rw"
         "${cfg.dataDir}/logs:/app/logs:rw"
         "${cfg.mediaRoot}/Movies:/mnt/media/Movies:ro"
@@ -150,8 +177,12 @@ in {
       "d ${cfg.dataDir} 0755 root root - -"
       "d ${cfg.dataDir}/configs 0750 tdarr tdarr - -"
       "d ${cfg.dataDir}/logs 0750 tdarr tdarr - -"
-      "f ${cfg.dataDir}/configs/vaapi-hevc.filter 0644 tdarr tdarr - format=nv12,hwupload"
-      "f ${cfg.dataDir}/configs/vaapi-healthcheck.filter 0644 tdarr tdarr - ${cfg.vaapiHealthcheckFilter}"
+      # nv12|vaapi: frames the plugin's `-hwaccel vaapi -hwaccel_output_format
+      # vaapi` decoded on the GPU pass straight through hwupload (no compute
+      # ring); sources VCN can't decode fall back to software decode + upload.
+      # f+ rewrites the file so content changes actually land.
+      "f+ ${cfg.dataDir}/configs/vaapi-hevc.filter 0644 tdarr tdarr - format=nv12|vaapi,hwupload"
+      "f+ ${cfg.dataDir}/configs/vaapi-healthcheck.filter 0644 tdarr tdarr - ${cfg.vaapiHealthcheckFilter}"
       "Z ${cfg.dataDir}/configs - tdarr tdarr - -"
       "Z ${cfg.dataDir}/logs - tdarr tdarr - -"
     ];
