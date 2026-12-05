@@ -11,6 +11,7 @@
     ./slskd-microvm.nix
     ./family-public-microvm.nix
     ./family-public-metrics.nix
+    ../../modules/nixos/lib/kaslr-fingerprint.nix
   ];
 
   boot = {

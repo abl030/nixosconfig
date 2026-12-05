@@ -12,6 +12,7 @@
     ./cullen-wan-hourly.nix
     ./cullen-shares.nix
     ../../modules/nixos/services/podcast.nix
+    ../../modules/nixos/lib/kaslr-fingerprint.nix
   ];
 
   # GC-root fleet build inputs that no public cache carries. doc1 builds every

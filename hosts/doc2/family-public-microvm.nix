@@ -228,7 +228,10 @@ in {
       autostart = true;
       restartIfChanged = true;
       config = {
-        imports = [inputs.microvm.nixosModules.microvm];
+        imports = [
+          inputs.microvm.nixosModules.microvm
+          ../../modules/nixos/lib/kaslr-fingerprint.nix
+        ];
 
         networking = {
           hostName = "familypub";

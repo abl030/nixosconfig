@@ -349,7 +349,10 @@ in {
   # through Requires= rather than racing microvms.target.
   microvm.vms.slskd.autostart = false;
   microvm.vms.slskd.config = {
-    imports = [inputs.microvm.nixosModules.microvm];
+    imports = [
+      inputs.microvm.nixosModules.microvm
+      ../../modules/nixos/lib/kaslr-fingerprint.nix
+    ];
 
     networking = {
       hostName = "slskd";
@@ -364,11 +367,17 @@ in {
     system.stateVersion = "26.05";
 
     microvm = {
-      hypervisor = "cloud-hypervisor";
-      # The two doc2 panics after this guest was introduced both implicated
-      # Cloud Hypervisor's _net0_qp2 host thread. Two vCPUs generate only the
-      # qp0/qp1 pair topology proven stable by the qbt microVM; slskd does not
-      # need four vCPUs. See the 2026-07-22 RCA in the cage wiki.
+      # qemu, not cloud-hypervisor (#51, 2026-12-06). microvm.nix boots
+      # cloud-hypervisor from the uncompressed vmlinux, which skips the
+      # decompressor and so gets no KASLR: this guest's #PF gate was exactly
+      # the 0xffffffff81001280 that the doc1/doc2 panics jumped to. qemu boots
+      # the bzImage, which randomises. Isolation is unchanged: qemu also runs
+      # as the unprivileged microvm user with -sandbox on (seccomp), on the
+      # same tap/DMZ VLAN and the same virtiofs shares.
+      # See docs/wiki/infrastructure/doc1-idt-crash-test-plan.md.
+      hypervisor = "qemu";
+      # slskd does not need more than two vCPUs, and the 2026-07-22 RCA (cage
+      # wiki) keeps its network queue count small.
       vcpu = 2;
       mem = 6144;
       vsock.cid = 21;
