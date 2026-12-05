@@ -462,6 +462,28 @@ in {
       description = "Extra command-line flags passed to every whisper-server backend.";
     };
 
+    probe = {
+      hourlyModels = lib.mkOption {
+        type = lib.types.listOf lib.types.str;
+        default = ["large"];
+        description = ''
+          Model aliases too heavy to transcribe every 10 minutes on the shared
+          iGPU. They get a GPU-free /health check every 10 minutes and a real
+          transcription hourly; every other alias is transcribed every 10 min.
+        '';
+      };
+      audioCtx = lib.mkOption {
+        type = lib.types.ints.positive;
+        default = 768;
+        description = ''
+          Per-request whisper.cpp `audio_ctx` the probes send (1500 = 30 s,
+          the default). 768 covers the 11 s probe clip at about half the
+          encoder work. whisper-server copies params per request, so this
+          never affects real clients.
+        '';
+      };
+    };
+
     vad = {
       enable =
         lib.mkEnableOption "Silero voice-activity detection"
@@ -595,30 +617,59 @@ in {
     # The GET monitor above only proves nginx and the dispatcher answer; it
     # stayed green for an hour while every transcription returned 500 after a
     # GPU reset (2026-12-05). This transcribes a real clip on every model.
-    homelab.monitoring.deepProbes = [
-      {
-        name = "Whisper transcription";
-        command = lib.escapeShellArgs ([
-            "${pkgs.callPackage ./probes/check-whisper.nix {}}/bin/check-whisper"
-            "https://${cfg.fqdn}${cfg.inferencePath}"
-            "${probeSample}"
-            "ask not what your country"
-          ]
-          ++ modelNames);
-        # Each run puts one encoder pass per model on the shared iGPU, so keep
-        # it sparse. DOWN 1200 + 8*60s = 28 min after the last success, i.e.
-        # on the second consecutive failed round. One round lost to a
-        # self-healing GPU reset must not page: the old 900 + 5*60s = 20 min
-        # window raced the next run and paged DOWN/UP a second apart
-        # (2026-12-05). See docs/wiki/services/whisper-gpu-reset.md.
-        interval = "10m";
-        intervalSecs = 1200;
-        maxretries = 8;
+    # Two probes, because a heavy model's encoder pass on the shared 2-CU iGPU
+    # is itself a GPU-reset trigger: every reset on 2026-12-05/06 began within
+    # seconds of the 10-minute probe's large run. Light models are transcribed
+    # every 10 min. Heavy models only get a GPU-free /health check every
+    # 10 min (backend up, model loaded) and a real transcription hourly.
+    # Each run sends audio_ctx (768 of 1500 frames, still covering the 11 s
+    # clip), which roughly halves the encoder work. Both windows tolerate one
+    # failed round (a self-healing reset) and page on the second.
+    # See docs/wiki/services/whisper-gpu-reset.md.
+    homelab.monitoring.deepProbes = let
+      check = "${pkgs.callPackage ./probes/check-whisper.nix {}}/bin/check-whisper";
+      heavy = lib.filter (n: lib.elem n cfg.probe.hourlyModels) modelNames;
+      light = lib.filter (n: !(lib.elem n cfg.probe.hourlyModels)) modelNames;
+      transcribeArgs = [
+        "--audio-ctx"
+        (toString cfg.probe.audioCtx)
+        "https://${cfg.fqdn}${cfg.inferencePath}"
+        "${probeSample}"
+        "ask not what your country"
+      ];
+      units = map (n: "whisper-server-${n}.service");
+    in
+      [
+        {
+          # Name kept from the single-probe design: Kuma monitor 143.
+          name = "Whisper transcription";
+          command = lib.escapeShellArgs ([check]
+            ++ lib.concatMap (n: ["--health" "${n}=http://127.0.0.1:${toString (backendPort n)}"]) heavy
+            ++ transcribeArgs
+            ++ light);
+          # DOWN 1200 + 8*60s = 28 min after the last success: the second
+          # consecutive failed round. The old 900 + 5*60s window equalled two
+          # cadences and paged DOWN/UP a second apart after one lost round.
+          interval = "10m";
+          intervalSecs = 1200;
+          maxretries = 8;
+          timeout = "300s";
+          requiresUnit = ["whisper-dispatcher.service"] ++ units modelNames;
+          serviceConfig.DynamicUser = true;
+        }
+      ]
+      ++ lib.optional (heavy != []) {
+        name = "Whisper large-model transcription";
+        command = lib.escapeShellArgs ([check] ++ transcribeArgs ++ heavy);
+        # DOWN 7800 + 10*60s = 2h20m after the last success: the second
+        # consecutive failed hourly round.
+        interval = "1h";
+        intervalSecs = 7800;
+        maxretries = 10;
         timeout = "300s";
-        requiresUnit = ["whisper-dispatcher.service"] ++ map (n: "whisper-server-${n}.service") modelNames;
+        requiresUnit = ["whisper-dispatcher.service"] ++ units heavy;
         serviceConfig.DynamicUser = true;
-      }
-    ];
+      };
 
     # A single GPU reset is self-healing and does not page. A backend that
     # keeps restarting pages via alerting.nix unitHealthAlert.restartBudgets
