@@ -1,7 +1,7 @@
 ---
 name: alert-rca
 description: "Use when homelab alerts need RCA. Diagnose read-only."
-version: 1.0.10
+version: 1.0.11
 metadata:
   hermes:
     tags: [homelab, alerting, rca, nixosconfig, pr]
@@ -91,14 +91,18 @@ SSH is available to ordinary fleet hosts from doc1. Resolve the unit's **actual 
 - `zpool status` (on doc2 for ZFS issues)
 - `df -h`, `free -h`, `uptime`
 
-Filter secret-bearing journal fields before they enter tool output. In particular,
+Filter secret-bearing journal fields **before** they enter tool output. In particular,
 IMAP/OAuth clients may log the complete bearer payload inside an `AUTHENTICATE`
 command when login fails; redact the credential while retaining the error suffix,
 for example with
 `sed -E "s/(AUTHENTICATE (XOAUTH2|OAUTHBEARER) )[^' ]+/\\1<redacted>/g"`.
 Apply the same rule to authorization headers, signed URLs, and environment dumps:
 collect only the status, error, timestamps, and progress evidence needed for RCA,
-because tool transcripts are also an output boundary.
+because tool transcripts are also an output boundary. Do not use a broad keyword
+filter such as `grep -E 'ffmpeg|error'` on package-install or container-startup
+logs: download lines can contain complete signed query strings. Select exact
+service verdict lines with a bounded Python filter, or redact every URL query as
+`?<redacted>` before returning the stream.
 
 **pfSense is the exception:** load the `pfsense` skill before its first probe and
 use its MCP tools exclusively. Never SSH, SCP, or run a shell command against the
@@ -117,7 +121,7 @@ timer-driven oneshots, memory-cgroup OOMs, long initial-sync heartbeat gaps,
 boot-time crash notifiers, kernel panics with missing kdump, Alloy
 startup/config failures, MariaDB connection stalls, Cratedigger daily unstable
 gates, upstream-tip canaries, and live-world integrity failures, HTTP 404/421,
-Tailscale share peers,
+Tailscale share peers, GPU device-loss restart bursts,
 and missing Kuma heartbeats), load
 [`references/service-failure-recipes.md`](references/service-failure-recipes.md).
 
