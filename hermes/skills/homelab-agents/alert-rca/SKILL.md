@@ -118,11 +118,11 @@ alerts. Reproduce parsing and sandbox behavior with scratch fixtures instead.
 
 For service-specific failure recipes (systemd sandbox/namespace failures,
 timer-driven oneshots, memory-cgroup OOMs, long initial-sync heartbeat gaps,
-boot-time crash notifiers, kernel panics with missing kdump, Alloy
-startup/config failures, MariaDB connection stalls, Cratedigger daily unstable
-gates, upstream-tip canaries, and live-world integrity failures, HTTP 404/421,
-Tailscale share peers, GPU device-loss restart bursts,
-and missing Kuma heartbeats), load
+IMAP UIDVALIDITY/sync-state failures, boot-time crash notifiers, kernel panics
+with missing or partial kdump, Alloy startup/config failures, MariaDB connection
+stalls, Cratedigger daily unstable gates, upstream-tip canaries, and live-world
+integrity failures, HTTP 404/421, Tailscale share peers, GPU device-loss restart
+bursts, and missing Kuma heartbeats), load
 [`references/service-failure-recipes.md`](references/service-failure-recipes.md).
 
 ### 4. Check nixosconfig for the relevant config
