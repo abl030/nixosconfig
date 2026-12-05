@@ -142,6 +142,12 @@ in {
         inContainer = "true";
         ffmpegVersion = "7";
         ffmpegPath = "${ffmpegWrapper}";
+        # The image sets LD_LIBRARY_PATH=/usr/lib/x86_64-linux-gnu, which makes
+        # every Nix binary (the wrapper's own bash included) load Ubuntu's libc
+        # and die with "GLIBC_ABI_DT_X86_64_PLT not found". That directory is
+        # already on Ubuntu's default ld.so path, so clearing it is harmless to
+        # the image's own binaries.
+        LD_LIBRARY_PATH = "";
       };
       volumes = [
         # For ffmpegWrapper's closure. The store is world-readable on the host
