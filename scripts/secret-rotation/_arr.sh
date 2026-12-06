@@ -210,6 +210,42 @@ _arr_pa_script_ok() { # <radarr|sonarr>
   echo "verified: personal-assistant scripts/$1-api works with doc1's copy" >&2
 }
 
+# Shelfarr (doc2) keeps Prowlarr's key as setting prowlarr_api_key. Set it
+# with Shelfarr's SettingsService (rails runner, value on stdin), then call
+# Prowlarr from inside the container with the stored key.
+_arr_shelfarr_set_prowlarr() {
+  local code b64 res
+  code='
+require "net/http"
+require "digest"
+n = STDIN.read.strip
+if SettingsService.send(:env_managed?, :prowlarr_api_key) then puts "envmanaged"; exit end
+SettingsService.set(:prowlarr_api_key, n)
+k = SettingsService.get(:prowlarr_api_key).to_s
+u = URI.join(SettingsService.get(:prowlarr_url).to_s.chomp("/") + "/", "api/v1/system/status")
+r = Net::HTTP.start(u.host, u.port, use_ssl: u.scheme == "https", open_timeout: 15, read_timeout: 30) { |h| h.get(u.request_uri, "X-Api-Key" => k) }
+puts(r.code == "200" ? "ok #{Digest::SHA256.hexdigest(k)}" : "http#{r.code}")
+'
+  b64=$(printf '%s' "$code" | base64 -w0)
+  res=$(ssh -o BatchMode=yes doc2 "sudo podman exec -i shelfarr bash -c 'export SECRET_KEY_BASE=\$(cat /rails/storage/.secret_key_base); . /rails/storage/.encryption_keys; RAILS_LOG_LEVEL=warn exec bin/rails runner \"\$(echo $b64 | base64 -d)\"'" < "$NEW" 2>/dev/null | tail -1)
+  [ "$res" = "ok $(sha256sum < "$NEW" | cut -d' ' -f1)" ] || { echo "Shelfarr Prowlarr key: ${res%% *}" >&2; return 1; }
+  echo "verified: Shelfarr stores the new Prowlarr key and reaches Prowlarr with it" >&2
+}
+
+# ReadMeABook (doc2) stores Prowlarr's key encrypted: set it through RMAB's
+# admin API (login from book-trials-bootstrap.json), then RMAB lists Prowlarr's
+# indexers with it. RMAB rate-limits logins: no retry loop around this.
+_arr_rmab_set_prowlarr() {
+  local w r
+  w=$(_arr_work)
+  (umask 077 && cd "${wt:-$src}" &&
+    sops -d --extract '["readmeabook"]["username"]' secrets/hosts/doc2/book-trials-bootstrap.json > "$w/rmab-u" &&
+    sops -d --extract '["readmeabook"]["password"]' secrets/hosts/doc2/book-trials-bootstrap.json > "$w/rmab-p") || return 1
+  r=$(python3 -I "$src/scripts/secret-rotation/_book_auth.py" rmab-prowlarr - "$w/rmab-u" "$w/rmab-p" "$NEW")
+  [ "$r" = ok ] || { echo "ReadMeABook Prowlarr key: $r" >&2; return 1; }
+  echo "verified: ReadMeABook stores the new Prowlarr key and lists Prowlarr's indexers with it" >&2
+}
+
 # Maintainerr (doc2, loopback 6246, no API login) holds Radarr's and Sonarr's
 # keys in its SQLite settings. PUT the entry with the new key, run its
 # connection test, then read the stored key back (hash only).

@@ -10,6 +10,10 @@
 #   every indexer Prowlarr synced into Radarr and Sonarr (Torznab/Newznab
 #     entries at localhost:9696 carry Prowlarr's key): verify runs a forced
 #     ApplicationIndexerSync, then tests those indexers from each app
+#   Shelfarr (doc2 setting prowlarr_api_key): rails runner SettingsService
+#   ReadMeABook (doc2, stored encrypted): its admin settings API
+#   Old copies that are history, not consumers: Radarr/RMAB download history
+#   URLs, Prowlarr-side logs.
 # Prowlarr's "Readarr" application (tower 192.168.1.2:8787) is a dead entry
 # (no Readarr there since the tower clean-up); its sync step fails either way.
 # docs/wiki/infrastructure/secret-rotation.md
@@ -54,7 +58,9 @@ verify() {
   _arr_verify_app prowlarr PROWLARR__AUTH__APIKEY PROWLARR_API_KEY || return 1
   _prowlarr_app_keys || return 1
   _arr_prowlarr_sync "$NEW"
-  _arr_retry 6 _prowlarr_apps_ok
+  _arr_retry 6 _prowlarr_apps_ok || return 1
+  _arr_retry 3 _arr_shelfarr_set_prowlarr || return 1
+  _arr_rmab_set_prowlarr
 }
 
 revoke_old() { _arr_old_refused prowlarr; }

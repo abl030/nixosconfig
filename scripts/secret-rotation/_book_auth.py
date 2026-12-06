@@ -3,6 +3,8 @@
 
   _book_auth.py check  <app> <user-file> <password-file>            -> "ok" | "refused" | "error <detail>"
   _book_auth.py change <app> <user-file> <old-file> <new-file>      -> "changed" | "error <detail>"
+  _book_auth.py rmab-prowlarr - <user-file> <password-file> [<key-file>] -> "ok" | "error <detail>"
+      (set ReadMeABook's Prowlarr API key if given, then list indexers through it)
 
 Credentials come only from files and go only into HTTPS request bodies/headers;
 nothing secret is printed. Apps: chaptarr, booklore, booklore-opds, bookkeep,
@@ -189,6 +191,31 @@ def change(app, user, old, new):
         raise RuntimeError(f"change-password HTTP {code}")
 
 
+def rmab_prowlarr(admin_user, admin_pw, key_file):
+    """ReadMeABook's Prowlarr connection: optionally set its API key from
+    key_file (RMAB stores it encrypted, so only its API can), then make RMAB
+    list Prowlarr's indexers with the stored key."""
+    base = URL["readmeabook"]
+    tok = login("readmeabook", admin_user, admin_pw)
+    if not tok:
+        raise RuntimeError("readmeabook admin login refused")
+    ha = {"Authorization": "Bearer " + tok}
+    if key_file:
+        code, _, body = req("GET", base + "/api/admin/settings", headers=ha)
+        if code != 200:
+            raise RuntimeError(f"GET settings HTTP {code}")
+        url = (json.loads(body).get("prowlarr") or {}).get("url")
+        if not url:
+            raise RuntimeError("no Prowlarr URL in RMAB settings")
+        code, _, _ = req("PUT", base + "/api/admin/settings/prowlarr",
+                         {"url": url, "apiKey": read(key_file)}, headers=ha)
+        if code != 200:
+            raise RuntimeError(f"PUT prowlarr settings HTTP {code}")
+    code, _, body = req("GET", base + "/api/admin/settings/prowlarr/indexers", headers=ha)
+    if code != 200 or not json.loads(body).get("indexers"):
+        raise RuntimeError(f"RMAB -> Prowlarr indexers HTTP {code}")
+
+
 def bookkeep_server(admin_user, admin_pw, booklore_user, new_file):
     """Bookkeep's stored Booklore login: optionally set its password from
     new_file (which clears Bookkeep's cached tokens), then make Bookkeep
@@ -223,6 +250,9 @@ def main():
         elif action == "change":
             change(app, user, read(sys.argv[4]), read(sys.argv[5]))
             print("changed")
+        elif action == "rmab-prowlarr":
+            rmab_prowlarr(user, read(sys.argv[4]), sys.argv[5] if len(sys.argv) > 5 else None)
+            print("ok")
         elif action == "bookkeep-server":
             bookkeep_server(user, read(sys.argv[4]), read(sys.argv[5]), sys.argv[6] if len(sys.argv) > 6 else None)
             print("ok")
