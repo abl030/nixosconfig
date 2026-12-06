@@ -49,8 +49,14 @@ verify() {
   # Paperless serves its API again, checked with the doc1 MCP's token.
   tok=${OLD%/*}/paperless-token
   (umask 077 && cd "${wt:-$src}" && sops -d --extract '["PAPERLESS_TOKEN"]' secrets/hosts/proxmox-vm/paperless-mcp.env > "$tok") || return 1
-  code=$(printf 'header = "Authorization: Token %s"\n' "$(cat "$tok")" |
-    curl -s -o /dev/null -w '%{http_code}' --max-time 30 --config - https://paperless.ablz.au/api/profile/)
+  # The scheduler restart also restarts paperless-web (it Requires= the
+  # scheduler); the web workers need a moment before nginx stops answering 502.
+  for _ in $(seq 1 30); do
+    code=$(printf 'header = "Authorization: Token %s"\n' "$(cat "$tok")" |
+      curl -s -o /dev/null -w '%{http_code}' --max-time 30 --config - https://paperless.ablz.au/api/profile/)
+    [ "$code" = 200 ] && break
+    sleep 5
+  done
   [ "$code" = 200 ] || { echo "paperless API answers HTTP $code to the MCP token" >&2; return 1; }
   echo "verified: doc2 renders the new value, scheduler restarted and rewrote superuser-state, API 200" >&2
 }
