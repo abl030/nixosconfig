@@ -129,7 +129,7 @@
     "todo": "no recipe yet"
   },
   "secrets/hosts/doc2/komga-sync.env:KOMGA_API_KEY": {
-    "todo": "no recipe yet"
+    "recipe": "komga-api-key"
   },
   "secrets/hosts/doc2/kopia.env:AWS_ACCESS_KEY_ID": {
     "todo": "no recipe yet"
@@ -162,19 +162,13 @@
     "todo": "no recipe yet"
   },
   "secrets/hosts/doc2/loki.env:GRAFANA_ADMIN_PASSWORD": {
-    "todo": "no recipe yet"
+    "recipe": "grafana-admin-password"
   },
   "secrets/hosts/doc2/loki.env:GRAFANA_ADMIN_USER": {
     "todo": "no recipe yet"
   },
   "secrets/hosts/doc2/loki.env:GRAFANA_SECRET_KEY": {
     "exempt": "Grafana secret_key encrypts datasource secrets in its database"
-  },
-  "secrets/hosts/doc2/loki.env:LOKI_PASSWORD": {
-    "todo": "no recipe yet"
-  },
-  "secrets/hosts/doc2/loki.env:LOKI_USERNAME": {
-    "todo": "no recipe yet"
   },
   "secrets/hosts/doc2/mailarchive-gmail.env:OAUTH_CLIENT_ID": {
     "todo": "no recipe yet"
@@ -219,7 +213,7 @@
     "todo": "no recipe yet"
   },
   "secrets/hosts/doc2/paperless-admin-password:data": {
-    "todo": "no recipe yet"
+    "recipe": "paperless-admin-password"
   },
   "secrets/hosts/doc2/paperless-pgpass.env:PAPERLESS_DBPASS": {
     "todo": "no recipe yet"
@@ -372,7 +366,7 @@
     "todo": "no recipe yet"
   },
   "secrets/hosts/epimetheus/komga-sync.env:KOMGA_API_KEY": {
-    "todo": "no recipe yet"
+    "recipe": "komga-api-key"
   },
   "secrets/hosts/epimetheus/syncthing-cert.pem:data": {
     "exempt": "syncthing device identity: rotating it changes the device ID and breaks every pairing"
