@@ -91,10 +91,6 @@
   # (syncthing is disabled by dropping syncthingDeviceId from this host's hosts.nix entry.)
 
   # ---- Workloads (unchanged from the VM) ----------------------------------
-  # Trial host for ECDSA P-384 ACME certificates (PQ migration); becomes the
-  # fleet default once verified. docs/wiki/infrastructure/post-quantum-crypto-migration.md
-  security.acme.defaults.keyType = "ec384";
-
   homelab = {
     # mergerfs STAYS (fuse works in the CT via features=fuse=1). Its branches
     # (/mnt/virtio/media_metadata RW : /mnt/data/Media/* RO) are satisfied by the

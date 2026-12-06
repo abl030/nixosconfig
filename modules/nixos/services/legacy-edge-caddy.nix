@@ -232,6 +232,7 @@ in {
       acceptTerms = true;
       defaults = {
         email = "acme@ablz.au";
+        keyType = "ec384"; # P-384 cert keys, as nginx.nix (PQ migration)
         dnsProvider = "cloudflare";
         environmentFile = config.sops.secrets."acme/cloudflare".path;
         dnsResolver = "1.1.1.1:53";

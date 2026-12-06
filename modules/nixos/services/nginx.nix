@@ -46,6 +46,11 @@ in {
       acceptTerms = true;
       defaults = {
         email = cfg.acmeEmail;
+        # ECDSA P-384 certificate keys (PQ migration; Let's Encrypt has no
+        # post-quantum certificates). Key exchange is already X25519MLKEM768 via
+        # OpenSSL's default groups, so never pin ssl_ecdh_curve without it.
+        # docs/wiki/infrastructure/post-quantum-crypto-migration.md
+        keyType = "ec384";
         dnsProvider = "cloudflare";
         environmentFile = config.sops.secrets."acme/cloudflare".path;
         # Use public DNS for propagation checks (bypasses Tailscale's 100.100.100.100)
