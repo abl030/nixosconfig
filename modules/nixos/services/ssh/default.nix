@@ -186,6 +186,15 @@ in {
       path = "${homeDirectory}/.ssh/id_ed25519"; # Dynamically set path to the correct home
       mode = "0600";
     };
+    # P-384 fleet identity (PQ migration). ~/.ssh/id_ecdsa is in ssh's default
+    # identity list, so doc1 offers it ahead of the retiring id_ed25519.
+    sops.secrets."${cfg.identitySecretName}_p384" = lib.mkIf cfg.deployIdentity {
+      sopsFile = config.homelab.secrets.sopsFile "${cfg.identitySecretName}_p384";
+      format = "binary";
+      owner = user;
+      path = "${homeDirectory}/.ssh/id_ecdsa";
+      mode = "0600";
+    };
 
     # On keyless (non-bastion) hosts, assert NO fleet identity lingers anywhere.
     # Two distinct remnants from the keyed era (#270):
@@ -227,22 +236,35 @@ in {
         )
         allHosts;
 
-      fleetKnownHosts =
-        lib.mapAttrs' (
-          name: host:
-            lib.nameValuePair "homelab-${name}" {
-              # Trust the hostname and the sshAlias, plus any sshHostName override
-              # (e.g. wsl, reached via the Windows host's Tailscale port-forward —
-              # the key presented there is still the VM's own host key; or epi,
-              # whose sshHostName is its LAN IP so the key stays pinned when we
-              # bypass the ACL-blocked tailnet path). sshHostName may be a bare IP.
-              hostNames =
-                lib.unique ([host.hostname host.sshAlias]
-                  ++ lib.optional (host ? sshHostName) host.sshHostName);
-              inherit (host) publicKey;
-            }
+      # One known_hosts entry per pinned key: publicKey (ECDSA P-384) plus any
+      # extraHostKeys (ML-DSA-44+Ed25519 hybrid; transitional ed25519).
+      fleetKnownHosts = lib.listToAttrs (lib.concatLists (lib.mapAttrsToList (
+          name: host: let
+            # Trust the hostname and the sshAlias, plus any sshHostName override
+            # (e.g. wsl, reached via the Windows host's Tailscale port-forward —
+            # the key presented there is still the VM's own host key; or epi,
+            # whose sshHostName is its LAN IP so the key stays pinned when we
+            # bypass the ACL-blocked tailnet path). sshHostName may be a bare IP.
+            hostNames =
+              lib.unique ([host.hostname host.sshAlias]
+                ++ lib.optional (host ? sshHostName) host.sshHostName);
+          in
+            lib.imap0 (
+              i: key:
+                lib.nameValuePair
+                (
+                  if i == 0
+                  then "homelab-${name}"
+                  else "homelab-${name}-${toString i}"
+                )
+                {
+                  inherit hostNames;
+                  publicKey = key;
+                }
+            )
+            ([host.publicKey] ++ (host.extraHostKeys or []))
         )
-        otherHostsWithKeys;
+        otherHostsWithKeys));
 
       # GitHub's documented SSH host keys — see
       # https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/githubs-ssh-key-fingerprints

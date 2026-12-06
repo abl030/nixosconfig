@@ -284,7 +284,7 @@ in {
       }
 
       # 1) AGE KEY FILES
-      for keyfile in "/root/.config/sops/age/keys.txt" "/var/lib/sops-nix/key.txt"; do
+      for keyfile in "/root/.config/sops/age/keys.txt" "/var/lib/sops-nix-pq/age.key" "/var/lib/sops-nix/key.txt"; do
           if sudo test -r "$keyfile" 2>/dev/null; then
               if [[ "$uid" -eq 0 ]]; then
                   SOPS_AGE_KEY_FILE="$keyfile" _dc_run_sops "$@"

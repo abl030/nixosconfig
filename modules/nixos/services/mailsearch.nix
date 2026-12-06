@@ -261,7 +261,11 @@
   # MCP wrapper SSHes `mailsearch-ro@doc2` with this key; the forced command
   # below restricts that login to running the read-only MCP and nothing else.
   # Keep in sync with hosts.nix `fleetIdentity`.
-  fleetPubKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDGR7mbMKs8alVN4K1ynvqT5K3KcXdeqlV77QQS0K1qy master-fleet-identity";
+  # (P-384 since the PQ migration; the ed25519 legacy entry goes at cutover.)
+  fleetPubKeys = [
+    "ecdsa-sha2-nistp384 AAAAE2VjZHNhLXNoYTItbmlzdHAzODQAAAAIbmlzdHAzODQAAABhBJGtuf5SnPd15Io+v5NYLieF3cNjTD1KWSBVXnZkzxNfC5vRFpJvmD1wDcFLHYLcWHM9ZVUyPBhNauaolZb/3/k488L3XZGr0ndylhrzzn09icQxV8gODQ+YYK6arBw/5g== master-fleet-identity"
+    "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDGR7mbMKs8alVN4K1ynvqT5K3KcXdeqlV77QQS0K1qy master-fleet-identity-legacy"
+  ];
 
   hardening = {
     NoNewPrivileges = true;
@@ -566,9 +570,9 @@ in {
         home = cfg.dataDir;
         createHome = false;
         shell = pkgs.bashInteractive;
-        openssh.authorizedKeys.keys = [
-          ''command="${mcpTrigger}",restrict,from="100.64.0.0/10,192.168.1.0/24" ${fleetPubKey}''
-        ];
+        openssh.authorizedKeys.keys =
+          map (key: ''command="${mcpTrigger}",restrict,from="100.64.0.0/10,192.168.1.0/24" ${key}'')
+          fleetPubKeys;
       };
       users.groups.mailsearch.gid = 964; # pin across hosts sharing /mnt/virtio
 

@@ -77,8 +77,16 @@ in {
 
     triggerPublicKey = lib.mkOption {
       type = lib.types.str;
-      default = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEmqPJGKUl7lOKd/zaJNdI9WFa1zsFalTU8jkvL7UYWx fleet-deploy-trigger@doc1";
-      description = "Public half of the doc1 bastion's deploy-trigger key.";
+      default = "ecdsa-sha2-nistp384 AAAAE2VjZHNhLXNoYTItbmlzdHAzODQAAAAIbmlzdHAzODQAAABhBNclETCXY8RWva7TzQWehOiuuKOFoOa7KI+chKqmydjPpZfSvm8Vp4M377YBsUeSkS2ebsLq9SMICPt4ztgFUnmGNaKn2fxxIi0+kAJ63oQPI2+8tJ3yy4nDkqw9/R8j8A== fleet-deploy-trigger@doc1";
+      description = "Public half of the doc1 bastion's deploy-trigger key (ECDSA P-384).";
+    };
+
+    triggerPublicKeysLegacy = lib.mkOption {
+      type = lib.types.listOf lib.types.str;
+      # Pre-PQ-migration ed25519 trigger key, accepted only until the cutover.
+      # docs/wiki/infrastructure/post-quantum-crypto-migration.md
+      default = ["ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEmqPJGKUl7lOKd/zaJNdI9WFa1zsFalTU8jkvL7UYWx fleet-deploy-trigger@doc1-legacy"];
+      description = "Additional (retiring) deploy-trigger public keys accepted alongside triggerPublicKey.";
     };
 
     triggerFrom = lib.mkOption {
@@ -116,9 +124,9 @@ in {
 
       # Forced-command key: connecting with the bastion's deploy key does exactly
       # one thing — kick the verified rebuild. restrict strips pty/forwarding/etc.
-      users.users.${cfg.triggerUser}.openssh.authorizedKeys.keys = [
-        ''command="${config.systemd.package}/bin/systemctl start --no-block nixos-upgrade.service",restrict,from="${cfg.triggerFrom}" ${cfg.triggerPublicKey}''
-      ];
+      users.users.${cfg.triggerUser}.openssh.authorizedKeys.keys =
+        map (key: ''command="${config.systemd.package}/bin/systemctl start --no-block nixos-upgrade.service",restrict,from="${cfg.triggerFrom}" ${key}'')
+        ([cfg.triggerPublicKey] ++ cfg.triggerPublicKeysLegacy);
 
       # With passwordless sudo gone (wheelNeedsPassword = true, set in base.nix
       # off role != "bastion"), ${hostConfig.user} keeps ONLY this narrow

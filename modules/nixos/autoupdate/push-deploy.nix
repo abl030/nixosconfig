@@ -108,9 +108,9 @@ in {
     # authorized on a DIFFERENT login user here (root vs abl030 for fleet-deploy),
     # so sshd selects this entry by login user. `restrict` strips
     # pty/forwarding/agent/X11; `from=` pins the source to tailnet + home LAN.
-    users.users.root.openssh.authorizedKeys.keys = [
-      ''command="${triggerScript}",restrict,from="${fleetCfg.triggerFrom}" ${fleetCfg.triggerPublicKey}''
-    ];
+    users.users.root.openssh.authorizedKeys.keys =
+      map (key: ''command="${triggerScript}",restrict,from="${fleetCfg.triggerFrom}" ${key}'')
+      ([fleetCfg.triggerPublicKey] ++ fleetCfg.triggerPublicKeysLegacy);
 
     # Root-only staging dir for the closure path handed over by the trigger.
     systemd.tmpfiles.rules = [

@@ -85,7 +85,7 @@ in {
       signing_key="${signingKeyPath}"
       if [ ! -r "$signing_key" ]; then
         echo "warning: git signing key missing or unreadable: $signing_key"
-        echo "warning: generate it with: ssh-keygen -t ed25519 -N \"\" -C \"git-signing:${hostConfig.hostname}\" -f \"$signing_key\""
+        echo "warning: generate it with: ssh-keygen -t ecdsa -b 384 -N \"\" -C \"git-signing:${hostConfig.hostname}\" -f \"$signing_key\""
       fi
     ''}
   '';

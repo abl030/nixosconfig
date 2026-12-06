@@ -114,7 +114,6 @@ in {
       # This handles dotenv format properly, outputting clean KEY=VALUE pairs
       system.activationScripts.mcp-secrets = let
         sops = "${pkgs.sops}/bin/sops";
-        sshToAge = "${pkgs.ssh-to-age}/bin/ssh-to-age";
         inherit (cfg) user;
         pfsenseFile = cfg.pfsense.sopsFile;
         unifiFile = cfg.unifi.sopsFile;
@@ -128,9 +127,10 @@ in {
           mkdir -p ${secretsDir}
           chmod 755 ${secretsDir}
 
-          # Get age key from host SSH key (same method as sops-nix)
-          SOPS_AGE_KEY=$(${sshToAge} -private-key -i /etc/ssh/ssh_host_ed25519_key)
-          export SOPS_AGE_KEY
+          # Host's post-quantum age identity (same file sops-nix uses; see
+          # modules/nixos/common/sops-pq.nix).
+          SOPS_AGE_KEY_FILE=${config.sops.age.keyFile}
+          export SOPS_AGE_KEY_FILE
 
           ${lib.optionalString cfg.pfsense.enable ''
             ${sops} -d --output-type dotenv ${pfsenseFile} | grep -v '^#' > ${cfg.pfsense.path}
