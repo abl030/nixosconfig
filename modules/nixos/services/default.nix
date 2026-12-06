@@ -9,6 +9,7 @@
     ./display/wayvnc.nix
     ./system/storage.nix
     ./display/sunshine.nix
+    ./display/bitwarden-desktop.nix
     ./rdp-inhibitor.nix
     ./nginx.nix
     ./acme-monitor.nix

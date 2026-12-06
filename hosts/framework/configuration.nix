@@ -88,6 +88,14 @@
       # even though the system switched — don't page for that. See update.nix.
       tolerateUserUnitFailure = true;
     };
+    # Firefox extension "unlock with biometrics" -> desktop app -> polkit,
+    # where a FIDO2 YubiKey (PIN + touch) or the password satisfies it.
+    # Test host; epimetheus follows once confirmed. See
+    # docs/wiki/services/bitwarden-yubikey-unlock.md
+    bitwardenDesktop = {
+      enable = true;
+      yubikeyUnlock.enable = true;
+    };
     framework = {
       sleepThenHibernate.enable = true;
       hibernateFix.enable = true;
