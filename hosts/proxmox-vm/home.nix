@@ -190,7 +190,7 @@ in {
     hostname = "100.103.36.101";
     user = "ibl";
     port = 22;
-    identityFile = "~/.ssh/id_ed25519";
+    identityFile = "~/.ssh/id_ecdsa";
     forwardAgent = false;
     extraOptions = {
       IdentitiesOnly = "yes";
@@ -208,7 +208,7 @@ in {
     hostname = "100.71.143.121";
     user = "ibl";
     port = 22;
-    identityFile = "~/.ssh/id_ed25519";
+    identityFile = "~/.ssh/id_ed25519_legacy_offline"; # pre-PQ key until this offline device gets the P-384 one
     forwardAgent = false;
     extraOptions = {
       IdentitiesOnly = "yes";

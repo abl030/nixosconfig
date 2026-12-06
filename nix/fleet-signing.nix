@@ -26,11 +26,12 @@
     key = entry.key or "";
   in "${quotePrincipal principal} namespaces=\"git\" ${key}";
 
-  # ecdsa-sha2-nistp384 is the fleet signing type from the PQ migration;
-  # ssh-ed25519 is accepted only while old keys are being retired.
+  # ECDSA P-384 is the fleet signing type since the post-quantum migration.
+  # ssh-ed25519 is still accepted only for the two retiring keys kept until the
+  # rolling bot re-anchors on a P-384 heartbeat (see hosts.nix gitSigningKeysRetiring).
   # docs/wiki/infrastructure/post-quantum-crypto-migration.md
   keyLooksValid = key:
-    builtins.match "(ssh-ed25519|ecdsa-sha2-nistp384) [A-Za-z0-9+/=]+( .*)?" key != null;
+    builtins.match "(ecdsa-sha2-nistp384|ssh-ed25519) [A-Za-z0-9+/=]+( .*)?" key != null;
 
   validationErrors = hosts: let
     allEntries = entries hosts;
@@ -51,7 +52,7 @@
             "signing entry ${toString index} is missing key"
           ]
           ++ lib.optionals (entry ? key && !keyLooksValid entry.key) [
-            "signing entry ${toString index} has malformed key (want ecdsa-sha2-nistp384 or ssh-ed25519): ${entry.key}"
+            "signing entry ${toString index} has malformed key (want ecdsa-sha2-nistp384): ${entry.key}"
           ]
       )
       allEntries
@@ -59,7 +60,7 @@
     ++ lib.optionals (botEntries == []) [
       "missing required nix bot <acme@ablz.au> signing principal"
     ]
-    # Two entries are allowed only for an old->new key rotation overlap.
+    # A rotation may briefly carry an old+new pair; steady state is one key.
     ++ lib.optionals (lib.length botEntries > 2) [
       "nix bot <acme@ablz.au> signing principal may appear at most twice (rotation overlap)"
     ]

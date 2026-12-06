@@ -89,9 +89,9 @@ in {
       ];
 
       # Host keys: ML-DSA-44+Ed25519 hybrid (PQ, preferred by OpenSSH 10.6
-      # clients) plus ECDSA P-384 for clients without ML-DSA support (pfSense
-      # 9.7, Forgejo's Go server, Termux). hosts.nix pins both. Ed25519 is
-      # transitional only. See docs/wiki/infrastructure/post-quantum-crypto-migration.md
+      # clients) plus ECDSA P-384 for clients without ML-DSA support. hosts.nix
+      # pins both. Plain Ed25519 was retired (and its key files removed below).
+      # See docs/wiki/infrastructure/post-quantum-crypto-migration.md
       hostKeys = [
         {
           type = "mldsa44-ed25519";
@@ -101,10 +101,6 @@ in {
           type = "ecdsa";
           bits = 384;
           path = "/etc/ssh/ssh_host_ecdsa384_key";
-        }
-        {
-          type = "ed25519";
-          path = "/etc/ssh/ssh_host_ed25519_key";
         }
         {
           type = "rsa";
@@ -178,22 +174,24 @@ in {
     # 3. Decrypt the Master Identity (System Level)
     # We do this here because only root can read the Host Key needed to decrypt it
     # Can be disabled for isolated/sandbox VMs via deployIdentity = false
-    sops.secrets."${cfg.identitySecretName}" = lib.mkIf cfg.deployIdentity {
-      # Path is dynamically constructed based on the identitySecretName option
-      sopsFile = config.homelab.secrets.sopsFile cfg.identitySecretName;
-      format = "binary";
-      owner = user; # Dynamically set to the host user (e.g., abl030 or nixos)
-      path = "${homeDirectory}/.ssh/id_ed25519"; # Dynamically set path to the correct home
-      mode = "0600";
-    };
     # P-384 fleet identity (PQ migration). ~/.ssh/id_ecdsa is in ssh's default
-    # identity list, so doc1 offers it ahead of the retiring id_ed25519.
+    # identity list.
     sops.secrets."${cfg.identitySecretName}_p384" = lib.mkIf cfg.deployIdentity {
       sopsFile = config.homelab.secrets.sopsFile "${cfg.identitySecretName}_p384";
       format = "binary";
       owner = user;
       path = "${homeDirectory}/.ssh/id_ecdsa";
       mode = "0600";
+    };
+
+    # Ed25519 host keys were retired in the PQ migration. Remove the files so a
+    # stolen disk can't yield the old ssh-to-age identity that decrypts the
+    # pre-migration sops history. sshd no longer references them.
+    system.activationScripts.retireEd25519HostKey = {
+      deps = ["specialfs"];
+      text = ''
+        ${pkgs.coreutils}/bin/rm -f /etc/ssh/ssh_host_ed25519_key /etc/ssh/ssh_host_ed25519_key.pub
+      '';
     };
 
     # On keyless (non-bastion) hosts, assert NO fleet identity lingers anywhere.

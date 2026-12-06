@@ -33,7 +33,6 @@ in {
     sops = mkIf cfg.secure {
       defaultSopsFile = config.homelab.secrets.sopsFile "wayvnc.yaml";
       defaultSopsFormat = "yaml";
-      age.sshKeyPaths = ["/etc/ssh/ssh_host_ed25519_key"];
 
       secrets = {
         "wayvnc_key" = {

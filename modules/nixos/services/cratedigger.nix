@@ -551,7 +551,7 @@
     # Use doc2's persistent machine identity. The matching key on the Discogs
     # guest is forced-command + restrict, so it cannot open a shell or request
     # any operation other than starting the importer.
-    key=/etc/ssh/ssh_host_ed25519_key
+    key=/etc/ssh/ssh_host_ecdsa384_key
     ssh=(
       ${pkgs.openssh}/bin/ssh
       -o BatchMode=yes

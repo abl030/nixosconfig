@@ -385,7 +385,7 @@
       doc1RescueProm = {
         enable = true;
         sshKeyFile = config.sops.secrets."prom-rpool-backup/key".path;
-        watcherPublicKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMNr740OHsYXa5Hu1efuGBkbIvHN5r5l1aKLSup8ui+5";
+        watcherPublicKey = "ecdsa-sha2-nistp384 AAAAE2VjZHNhLXNoYTItbmlzdHAzODQAAAAIbmlzdHAzODQAAABhBCvmpsvrjGqq7BKokp14P0W5qscicp0Ac+8FskrerE9S44Z805yrIs05cqb6WG2a2+5+jNJ0DofqKrxWmmUfOKyHtAVo/gOesjF0qevy+IKm4FNZoaf1i8fZCbHml1N7/w==";
       };
     };
   };

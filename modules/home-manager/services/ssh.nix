@@ -79,6 +79,10 @@ in {
             hostname = "s-a55";
             user = "u0_a357";
             port = 8022;
+            # P-384 fleet key first; the pre-PQ key stays offered until this
+            # device's authorized_keys has the new one (it was offline at the
+            # PQ migration — docs/wiki/infrastructure/post-quantum-crypto-migration.md).
+            identityFile = ["~/.ssh/id_ecdsa" "~/.ssh/id_ed25519_legacy_offline"];
             extraOptions = {
               ServerAliveInterval = "30";
               ServerAliveCountMax = "3";
@@ -91,6 +95,10 @@ in {
             hostname = "192.168.1.113";
             user = "u0_a133";
             port = 8022;
+            # P-384 fleet key first; the pre-PQ key stays offered until this
+            # device's authorized_keys has the new one (it was offline at the
+            # PQ migration — docs/wiki/infrastructure/post-quantum-crypto-migration.md).
+            identityFile = ["~/.ssh/id_ecdsa" "~/.ssh/id_ed25519_legacy_offline"];
             extraOptions = {
               ServerAliveInterval = "30";
               ServerAliveCountMax = "3";

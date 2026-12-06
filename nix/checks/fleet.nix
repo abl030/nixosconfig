@@ -147,7 +147,7 @@
         fail=1
       fi
 
-      if ! ${pkgs.gnugrep}/bin/grep -Eq '^"nix bot <acme@ablz.au>" namespaces="git" (ssh-ed25519|ecdsa-sha2-nistp384) ' ${allowedSignersFile}; then
+      if ! ${pkgs.gnugrep}/bin/grep -Eq '^"nix bot <acme@ablz.au>" namespaces="git" (ecdsa-sha2-nistp384|ssh-ed25519) ' ${allowedSignersFile}; then
         echo "missing correctly quoted nix bot signing principal"
         fail=1
       fi

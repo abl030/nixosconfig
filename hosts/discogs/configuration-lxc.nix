@@ -81,7 +81,7 @@
     group = "discogs-import-coordinator";
     shell = pkgs.bashInteractive;
     openssh.authorizedKeys.keys = [
-      ''restrict,from="192.168.1.35",command="/run/wrappers/bin/sudo --non-interactive /run/current-system/sw/bin/systemctl start discogs-import.service" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIPv9MVIv00FafaGR/mPE3nW565bycshuwxlh3vhT+bZp doc2-discogs-import''
+      ''restrict,from="192.168.1.35",command="/run/wrappers/bin/sudo --non-interactive /run/current-system/sw/bin/systemctl start discogs-import.service" ecdsa-sha2-nistp384 AAAAE2VjZHNhLXNoYTItbmlzdHAzODQAAAAIbmlzdHAzODQAAABhBCCF3S2glNXScjqHl4n9BLuuXJCxDlDm1+4jKgthlKYLjafUdoyct8Xu6soAbQJ9jRIRDtqrD2Ux75jhgktP9RLTRn8tGlvuNub6vKafdi1Swgd8plBDCGYNeFINjRGWAw== doc2-discogs-import''
     ];
   };
 

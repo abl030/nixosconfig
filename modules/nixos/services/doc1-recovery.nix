@@ -387,7 +387,7 @@ in {
         description = "doc1's existing root@prom key used to install the wrapper.";
       };
       watcherPublicKey = lib.mkOption {
-        type = lib.types.strMatching "ssh-ed25519 [A-Za-z0-9+/=]+";
+        type = lib.types.strMatching "ecdsa-sha2-nistp384 [A-Za-z0-9+/=]+";
         description = "doc2's rescue public key; prom lets it run only the wrapper.";
       };
       watcherSources = lib.mkOption {

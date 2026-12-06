@@ -83,9 +83,9 @@ in {
 
     triggerPublicKeysLegacy = lib.mkOption {
       type = lib.types.listOf lib.types.str;
-      # Pre-PQ-migration ed25519 trigger key, accepted only until the cutover.
+      # Empty in steady state; holds the outgoing key during a trigger-key rotation.
       # docs/wiki/infrastructure/post-quantum-crypto-migration.md
-      default = ["ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEmqPJGKUl7lOKd/zaJNdI9WFa1zsFalTU8jkvL7UYWx fleet-deploy-trigger@doc1-legacy"];
+      default = [];
       description = "Additional (retiring) deploy-trigger public keys accepted alongside triggerPublicKey.";
     };
 

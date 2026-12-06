@@ -131,7 +131,7 @@ in {
 
     signingKeyFile = lib.mkOption {
       type = lib.types.str;
-      default = "${cfg.stateDir}/bot_signing_key";
+      default = "${cfg.stateDir}/bot_signing_key_p384";
       description = "Signing-only SSH private key used by the rolling update bot.";
     };
 

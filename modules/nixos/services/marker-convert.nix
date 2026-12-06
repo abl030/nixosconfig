@@ -280,7 +280,7 @@ in {
     # key buys an attacker nothing but "start an EPUB conversion". Private half:
     # secrets/hosts/doc2/gwm-trigger-key. See modules/nixos/services/gwm-archiver.nix.
     users.users.${cfg.user}.openssh.authorizedKeys.keys = [
-      ''command="${config.systemd.package}/bin/systemctl start --no-block marker-convert.service",restrict,from="100.64.0.0/10,192.168.1.0/24" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIHHE8jIJh0ZV4ROWQRYHCmcLuBUQPSDM0kKzDAt6c/2 gwm-convert-trigger@doc2''
+      ''command="${config.systemd.package}/bin/systemctl start --no-block marker-convert.service",restrict,from="100.64.0.0/10,192.168.1.0/24" ecdsa-sha2-nistp384 AAAAE2VjZHNhLXNoYTItbmlzdHAzODQAAAAIbmlzdHAzODQAAABhBIe28ced61GIrXN1XYseYvjG8pyUmw9W8AYFWrA8WGrM5HB5FYRS8ycQ4kzfiS1xeglNx1v9EO5LKhjpKZyhAyQS/9DviFHg536SzVAwrd9WbfFfLrjRj+pc+4elgOcsPw== gwm-convert-trigger@doc2''
     ];
   };
 }

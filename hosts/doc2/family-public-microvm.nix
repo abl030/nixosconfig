@@ -47,7 +47,7 @@
   tunnelEnabled = tunnelId != null;
 
   # Shared with family-archive.nix on doc1 (it holds the private half in sops).
-  publishKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIC2DhnZtIFNL7hGcPZFnBgKBE777q2caG4Ky277YpXet doc1 family-public-publish";
+  publishKey = "ecdsa-sha2-nistp384 AAAAE2VjZHNhLXNoYTItbmlzdHAzODQAAAAIbmlzdHAzODQAAABhBIJiVsT9yqrrrqHfqIt1YGYRyJt2m9cShJZ4OTqYTW2BCW0IxahEURhG0aMhw/8TAKO1p0UeYVZYDdHlC6pc66R1N/hq+y9KqZ3KJbdYNWK+xUKhk+Ih3BxI3MIAoWoHcw== doc1 family-public-publish";
 
   # The publish key's forced command. Three verbs and nothing else:
   #   rsync ...  upload into staging/ (write-only, confined by rrsync)

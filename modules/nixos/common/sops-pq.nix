@@ -15,14 +15,19 @@
   keyFile = "${dir}/age.key";
   pubFile = "${dir}/recipient.pub";
 in {
-  # mkForce: a few hosts still pin the legacy ssh-to-age key.txt here.
-  sops.age.keyFile = lib.mkForce keyFile;
+  # PQ identity only: no ssh-to-age identity derived from host keys.
+  sops.age = {
+    inherit keyFile;
+    sshKeyPaths = lib.mkForce [];
+  };
 
   system.activationScripts = {
     sopsPqAgeKey = {
       deps = ["specialfs"];
       text = ''
         ${pkgs.coreutils}/bin/install -d -m 0755 -o root -g root ${dir}
+        # Retired pre-PQ ssh-to-age identity (X25519).
+        ${pkgs.coreutils}/bin/rm -f /var/lib/sops-nix/key.txt
         if [ ! -s ${keyFile} ]; then
           (
             umask 077

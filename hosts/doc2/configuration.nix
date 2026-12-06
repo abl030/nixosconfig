@@ -1,7 +1,6 @@
 {
   inputs,
   lib,
-  pkgs,
   ...
 }: {
   imports = [
@@ -868,23 +867,7 @@
     }
   ];
 
-  # Derive age key from SSH host key for SOPS secret decryption
-  sops.age = {
-    keyFile = "/var/lib/sops-nix/key.txt";
-    sshKeyPaths = ["/etc/ssh/ssh_host_ed25519_key"];
-  };
   system = {
-    activationScripts.sopsAgeKey = {
-      deps = ["specialfs"];
-      text = ''
-        if [ ! -s /var/lib/sops-nix/key.txt ]; then
-          install -d -m 0700 /var/lib/sops-nix
-          ${pkgs.ssh-to-age}/bin/ssh-to-age -private-key -i /etc/ssh/ssh_host_ed25519_key > /var/lib/sops-nix/key.txt
-          chmod 600 /var/lib/sops-nix/key.txt
-        fi
-      '';
-    };
-    activationScripts.setupSecrets.deps = lib.mkBefore ["sopsAgeKey"];
     stateVersion = "25.05";
   };
 

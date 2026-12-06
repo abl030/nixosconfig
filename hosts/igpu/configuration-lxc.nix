@@ -165,26 +165,7 @@
     };
   };
 
-  # ---- sops: identical mechanism to the VM (derive the age key from the host's
-  # SSH key). The CT's host key is FRESH, so secrets/hosts/igpu/* must be re-keyed
-  # to the CT's age recipient at cutover (update .sops.yaml + `sops updatekeys`).
-  # ---------------------------------------------------------------------------
-  sops.age = {
-    keyFile = "/var/lib/sops-nix/key.txt";
-    sshKeyPaths = ["/etc/ssh/ssh_host_ed25519_key"];
-  };
   system = {
-    activationScripts.sopsAgeKey = {
-      deps = ["specialfs"];
-      text = ''
-        if [ ! -s /var/lib/sops-nix/key.txt ]; then
-          install -d -m 0700 /var/lib/sops-nix
-          ${pkgs.ssh-to-age}/bin/ssh-to-age -private-key -i /etc/ssh/ssh_host_ed25519_key > /var/lib/sops-nix/key.txt
-          chmod 600 /var/lib/sops-nix/key.txt
-        fi
-      '';
-    };
-    activationScripts.setupSecrets.deps = lib.mkBefore ["sopsAgeKey"];
     stateVersion = "25.05";
   };
 

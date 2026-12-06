@@ -101,7 +101,7 @@
             -o UserKnownHostsFile=/dev/null \
             -o StrictHostKeyChecking=yes \
             -o IdentitiesOnly=yes \
-            -i ${lib.escapeShellArg config.sops.secrets."ssh_key_abl030".path} \
+            -i ${lib.escapeShellArg config.sops.secrets."ssh_key_abl030_p384".path} \
             abl030@doc2 \
             sudo --non-interactive \
             /run/current-system/sw/bin/cratedigger-live-world-audit-tracked
@@ -415,7 +415,7 @@ in {
             [
               ghHostsFile
               "/home/abl030/.gitconfig"
-              "/home/abl030/.ssh/id_ed25519_git_sign"
+              "/home/abl030/.ssh/id_ecdsa384_git_sign"
             ]
             ++ candidateWrapperBinds dailyWrapperDir;
           InaccessiblePaths = [
@@ -509,7 +509,7 @@ in {
             [
               ghHostsFile
               "/home/abl030/.gitconfig"
-              "/home/abl030/.ssh/id_ed25519_git_sign"
+              "/home/abl030/.ssh/id_ecdsa384_git_sign"
             ]
             ++ candidateWrapperBinds tipWrapperDir;
           InaccessiblePaths = [
