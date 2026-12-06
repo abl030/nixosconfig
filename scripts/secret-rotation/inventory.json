@@ -12,7 +12,7 @@
     "todo": "no recipe yet"
   },
   "secrets/gotify.env:GOTIFY_TOKEN": {
-    "todo": "no recipe yet"
+    "recipe": "gotify-app-token"
   },
   "secrets/hosts/discogs/discogs-pgpass.env:PGPASSWORD": {
     "todo": "no recipe yet"
