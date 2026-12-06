@@ -235,6 +235,11 @@ in {
     # inputs. This is what lets siblings drop the fleet key entirely
     # (deployIdentity = false). See issue #270.
 
+    # 3d. Client host-key preference for root and system jobs (Home Manager sets
+    # the same list for users). PQ hybrid, then P-384, then RSA; 256-bit curves
+    # last. nix/lib/ssh-hostkey-order.nix
+    programs.ssh.hostKeyAlgorithms = import ../../../../nix/lib/ssh-hostkey-order.nix;
+
     # 4. Declarative Known Hosts
     # Automatically trust all other hosts in the fleet defined in hosts.nix
     # plus GitHub (pinned so SSH `git push` to github.com never TOFUs).

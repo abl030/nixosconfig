@@ -126,21 +126,10 @@ in {
               forwardX11 = false;
               forwardX11Trusted = false;
 
-              # Host-key preference: post-quantum hybrid, then P-521/P-384, then
-              # RSA, and only then the 256-bit curves (Ed25519, P-256). An
-              # explicit list turns off ssh's "prefer whatever type is already
-              # in known_hosts", so a host must have its stronger key recorded
-              # before this applies (UpdateHostKeys learns it on a verified
-              # login). docs/wiki/infrastructure/pq-exposure-register.md
-              extraOptions.HostKeyAlgorithms = lib.concatStringsSep "," [
-                "ssh-mldsa44-ed25519"
-                "ecdsa-sha2-nistp521"
-                "ecdsa-sha2-nistp384"
-                "rsa-sha2-512"
-                "rsa-sha2-256"
-                "ssh-ed25519"
-                "ecdsa-sha2-nistp256"
-              ];
+              # Host-key preference (PQ, P-521/P-384, RSA, then 256-bit curves).
+              # Same list as the system ssh_config; see nix/lib/ssh-hostkey-order.nix.
+              extraOptions.HostKeyAlgorithms =
+                lib.concatStringsSep "," (import ../../../nix/lib/ssh-hostkey-order.nix);
             }
             // lib.optionalAttrs cfg.localAgent.enable {
               # The personal doc1 entry keys are non-default-named, so ssh must
