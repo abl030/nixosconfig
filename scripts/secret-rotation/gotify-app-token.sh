@@ -17,9 +17,8 @@ TARGETS=("secrets/gotify.env:GOTIFY_TOKEN")
 # musicbrainz/discogs set homelab.gotify.enable = false and are not recipients.
 # shellcheck disable=SC2034
 DEPLOY_HOSTS=(proxmox-vm doc2 igpu caddy epimetheus framework wsl)
-# servarr and kopia have no nixos-upgrade unit, so fleet-deploy cannot reach
-# them; verify builds their closures here and activates them with doc1's
-# push-deploy trigger key (scripts/push_deploy.sh, forgejo#10).
+# servarr and kopia have no nixos-upgrade unit; the driver push-deploys them.
+# shellcheck disable=SC2034
 PUSH_HOSTS=(servarr kopia)
 # No RESTART: every consumer (gotify module, ai-gotify-notify, alert-bridge,
 # negative-alert, Hermes alert-RCA) reads the token file on each send, and
@@ -129,22 +128,9 @@ PY
   shred -u "$NEW.json"
 }
 
-_push_deploy() { # cwd is the driver's worktree at the pushed commit
-  local ci map="" h
-  ci=$(dirname "$NEW")/ci
-  mkdir -p "$ci"
-  for h in "${PUSH_HOSTS[@]}"; do
-    nix build --out-link "$ci/$h-system" ".#nixosConfigurations.$h.config.system.build.toplevel" || return 1
-    map+="${map:+,}$h:$h"
-  done
-  RFU_PUSH_DEPLOY_HOST_MAP=$map RFU_CI_RESULTS_DIR=$ci RFU_DEPLOY_KEY=/run/secrets/deploy-trigger/key \
-    bash scripts/push_deploy.sh
-}
-
 verify() {
   local want h me new_id got resp
   read -r _ new_id < "$NEW.ids"
-  _push_deploy || { echo "push-deploy of ${PUSH_HOSTS[*]} failed" >&2; return 1; }
   want=$(tr -d '\n' < "$NEW" | sha256sum | cut -d' ' -f1)
   me=$(hostname)
   # sops renders these dotenv secrets as "GOTIFY_TOKEN=<value>"; consumers strip it.
