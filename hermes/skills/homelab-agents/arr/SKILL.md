@@ -35,7 +35,11 @@ SK=$(grep -m1 '^SONARR_API_KEY='   /run/secrets/arr-api-keys | cut -d= -f2)
 HK=$(grep -m1 '^NZBHYDRA_API_KEY=' /run/secrets/arr-api-keys | cut -d= -f2)
 ```
 
-Source of truth: `secrets/hosts/proxmox-vm/arr-api-keys.env`. If `/run/secrets/arr-api-keys` is
+doc1's copy: `secrets/hosts/proxmox-vm/arr-api-keys.env`. The Radarr/Sonarr/Prowlarr keys' source
+of truth is servarr's `secrets/hosts/servarr/<app>.env` (`<APP>__AUTH__APIKEY`, copied into
+config.xml at start); NZBHydra2's is its own `nzbhydra.yml` on tower. Rotate with
+`scripts/rotate-secret <radarr|sonarr|prowlarr|nzbhydra>-api-key` (moves every consumer:
+Prowlarr apps/indexers, Seerr, Maintainerr, Shelfarr, ReadMeABook). If `/run/secrets/arr-api-keys` is
 missing, doc1 hasn't deployed the current config — `sops -d` it from inside `secrets/`, or say so.
 **Use the keys; never echo them back in output.**
 
