@@ -9,7 +9,9 @@
 #   doc1 arr-api-keys.env PROWLARR_API_KEY (arr agent: read per call)
 #   every indexer Prowlarr synced into Radarr and Sonarr (Torznab/Newznab
 #     entries at localhost:9696 carry Prowlarr's key): verify runs a forced
-#     ApplicationIndexerSync, then tests those indexers from each app
+#     ApplicationIndexerSync, then writes the key into each of them with a
+#     forceSave PUT (the sync skips indexers whose save-time test fails, e.g.
+#     a 429 backoff), then tests them from each app
 #   Shelfarr (doc2 setting prowlarr_api_key): rails runner SettingsService
 #   ReadMeABook (doc2, stored encrypted): its admin settings API
 #   Old copies that are history, not consumers: Radarr/RMAB download history
@@ -57,7 +59,11 @@ _prowlarr_apps_ok() {
 verify() {
   _arr_verify_app prowlarr PROWLARR__AUTH__APIKEY PROWLARR_API_KEY || return 1
   _prowlarr_app_keys || return 1
+  local w
+  w=$(_arr_work)
   _arr_prowlarr_sync "$NEW"
+  _arr_set_prowlarr_key_in_app radarr "$w/radarr-key" || return 1
+  _arr_set_prowlarr_key_in_app sonarr "$w/sonarr-key" || return 1
   _arr_retry 6 _prowlarr_apps_ok || return 1
   _arr_retry 3 _arr_shelfarr_set_prowlarr || return 1
   _arr_rmab_set_prowlarr

@@ -144,6 +144,27 @@ _arr_prowlarr_sync() { # <prowlarr key file>
   echo "Prowlarr ApplicationIndexerSync $st (after ${i}x5 s)" >&2
 }
 
+# Write $NEW (Prowlarr's key) into every Prowlarr-synced indexer of an app.
+# Prowlarr's own sync updates an indexer only if the app's save-time test
+# passes, so indexers in a 429 backoff kept the old key (2026-12-06); a
+# forceSave PUT skips that test.
+_arr_set_prowlarr_key_in_app() { # <app> <app key file>
+  local w ids id code n=0
+  w=$(_arr_work)
+  code=$(_arr "$2" "$1" GET /indexer "$w/idx.json")
+  [ "$code" = 200 ] || { echo "$1 indexer list: HTTP $code" >&2; return 1; }
+  ids=$(jq -r '.[]|select(any(.fields[]?; .name=="baseUrl" and (.value|tostring|test("localhost:9696"))))|.id' "$w/idx.json")
+  for id in $ids; do
+    (umask 077 && jq --rawfile k "$NEW" ".[]|select(.id==$id)|del(.message)|.fields|=map(if .name==\"apiKey\" then .value=(\$k|rtrimstr(\"\\n\")) else . end)" \
+      "$w/idx.json" > "$w/one.json") || return 1
+    code=$(_arr "$2" "$1" PUT "/indexer/$id?forceSave=true" "$w/put.json" "$w/one.json")
+    shred -u "$w/one.json" "$w/put.json" 2>/dev/null || true
+    [ "$code" = 202 ] || [ "$code" = 200 ] || { echo "$1 PUT indexer $id: HTTP $code" >&2; return 1; }
+    n=$((n + 1))
+  done
+  echo "$1: wrote the new Prowlarr key into $n synced indexers" >&2
+}
+
 # Test the Prowlarr-synced indexers of a servarr app (Torznab/Newznab entries
 # that point at Prowlarr carry Prowlarr's key). Passes when at least one test
 # succeeds and none is refused with 401; other failures (429 backoff, empty
