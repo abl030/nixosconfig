@@ -130,10 +130,10 @@ in {
               # The personal doc1 entry keys are non-default-named, so ssh must
               # be pointed at them explicitly or it offers nothing and locks us
               # out. doc1 requires BOTH (AuthenticationMethods
-              # publickey,publickey): the P-384 key, then the YubiKey FIDO key
-              # (fingerprint on every use, even from the agent).
+              # publickey,publickey): the ML-DSA-44+Ed25519 hybrid (post-quantum)
+              # key, then the YubiKey FIDO key (fingerprint on every use).
               # docs/wiki/infrastructure/post-quantum-crypto-migration.md
-              identityFile = ["~/.ssh/id_doc1_p384" "~/.ssh/id_doc1_sk"];
+              identityFile = ["~/.ssh/id_doc1_mldsa" "~/.ssh/id_doc1_sk"];
             };
         };
     };

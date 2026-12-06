@@ -43,9 +43,10 @@ let
   phoneTailnetIp = "100.102.60.123";
   phoneKey = "ecdsa-sha2-nistp384 AAAAE2VjZHNhLXNoYTItbmlzdHAzODQAAAAIbmlzdHAzODQAAABhBBfctrWaooD1N4Uo+WXx+QpeY4LIe1Lg0zFk86FSyDV7Zk59j7awWD/BQUrb1UfgmoHAjrYWOo3HWqXRSiHU9Al8BjeaZEUAblXfDRz1s6dXYdx1UWDxkumU3h/EZ6xOsw== phone-fleet@s-a55-p384";
 
-  # doc1 bastion entry keys, two per workstation: ~/.ssh/id_doc1_p384 (ECDSA
-  # P-384) and ~/.ssh/id_doc1_sk (ed25519-sk on the owner's YubiKey,
-  # verify-required). doc1 demands two different keys per login (twoKeyLogin).
+  # doc1 bastion entry keys, two per workstation: a post-quantum
+  # ~/.ssh/id_doc1_mldsa (ssh-mldsa44-ed25519; OpenSSH >= 10.6 on both ends;
+  # ECDSA P-384 id_doc1_p384 on Windows until Win32-OpenSSH reaches 10.6) and
+  # ~/.ssh/id_doc1_sk (ed25519-sk on the owner's YubiKey, verify-required). doc1 demands two different keys per login (twoKeyLogin).
   # Authorized on doc1 ONLY; siblings never trust these. The pre-2026-12 ed25519
   # personal keys were removed as compromised (passphrase leaked); devices are
   # re-added as their new keys arrive.
