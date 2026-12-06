@@ -57,7 +57,13 @@ _bt_verify_change() {
   _bt_change_env || return 1
   r=$(python3 -I "$BT_AUTH" change "$BT_KIND" "$u" "$OLD" "$NEW")
   [ "$r" = changed ] || { echo "$BT_TITLE: password change: $r" >&2; return 1; }
-  r=$(_bt_check "$u" "$NEW")
+  # Booklore refused the new login right after the change once (2026-12-06),
+  # then accepted it; give the app a moment.
+  for _ in 1 2 3 4 5 6; do
+    r=$(_bt_check "$u" "$NEW")
+    [ "$r" = ok ] && break
+    sleep 10
+  done
   [ "$r" = ok ] || { echo "$BT_TITLE: new login gets '$r'" >&2; return 1; }
   r=$(_bt_check "$u" "$OLD")
   [ "$r" = refused ] || { echo "$BT_TITLE: old login gets '$r', not refused" >&2; return 1; }
