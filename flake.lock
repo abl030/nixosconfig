@@ -326,11 +326,11 @@
         "uv2nix": "uv2nix"
       },
       "locked": {
-        "lastModified": 1796482619,
-        "narHash": "sha256-rapzIVG81ty2M2nK5c+IxDnnko7aem3LmVxCtKchhPg=",
+        "lastModified": 1796521518,
+        "narHash": "sha256-U00rl7G2ioXoEhpUi7cW3aeSi82BTaX0TqwcotEATuY=",
         "owner": "nousresearch",
         "repo": "hermes-agent",
-        "rev": "2e446270eafea372935d0942f71bdcdd938fa1e1",
+        "rev": "f4ee29aee403e92bf2faca25ef0a4df88b278957",
         "type": "github"
       },
       "original": {
@@ -933,11 +933,11 @@
     "trackerslist": {
       "flake": false,
       "locked": {
-        "lastModified": 1796425765,
-        "narHash": "sha256-GiBFbvRc6LdGq1stb1nnLKyQnMmD5SbNDlRPF6F1EJg=",
+        "lastModified": 1796512184,
+        "narHash": "sha256-TrLp+4BeD2sv+u7XlOvDpUX3TTaSQQbfNn7vEjpC3g4=",
         "owner": "ngosang",
         "repo": "trackerslist",
-        "rev": "f28e246dbbededee02b4918cf72ab2cc8b711b3c",
+        "rev": "0cabf9de46292ed93c4bac92a1f3add75154022d",
         "type": "github"
       },
       "original": {
@@ -995,11 +995,11 @@
     "yt-dlp-src": {
       "flake": false,
       "locked": {
-        "lastModified": 1796453506,
-        "narHash": "sha256-dLhthkhdVqCLqFIvWcMwRgIBCPIZ3ZTGsLpw/sRV+ls=",
+        "lastModified": 1796518311,
+        "narHash": "sha256-JVbE0mhbrygY9w3sKAf7kUawz9flY4UXHF+W1WsZSRw=",
         "owner": "yt-dlp",
         "repo": "yt-dlp",
-        "rev": "cf8ce41aae220a49bb23194afb7785059a1aa523",
+        "rev": "8e2116f51251506f0f041f089695a375b528ed4b",
         "type": "github"
       },
       "original": {
