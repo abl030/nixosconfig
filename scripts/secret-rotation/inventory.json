@@ -15,23 +15,22 @@
     "recipe": "gotify-app-token"
   },
   "secrets/hosts/discogs/discogs-pgpass.env:PGPASSWORD": {
-    "todo": "no recipe yet"
+    "rotated": "by hand 2026-12-06, nixosconfig e918f835; no recipe yet"
   },
   "secrets/hosts/discogs/discogs-pgpass.env:POSTGRES_PASSWORD": {
-    "todo": "no recipe yet"
+    "rotated": "by hand 2026-12-06, nixosconfig e918f835; no recipe yet"
   },
   "secrets/hosts/doc2/atuin-pgpass.env:PGPASSWORD": {
-    "todo": "no recipe yet"
+    "rotated": "by hand 2026-12-06, nixosconfig e918f835; no recipe yet"
   },
   "secrets/hosts/doc2/atuin-pgpass.env:POSTGRES_PASSWORD": {
-    "todo": "no recipe yet"
+    "rotated": "by hand 2026-12-06, nixosconfig e918f835; no recipe yet"
   },
   "secrets/hosts/doc2/beancount-deploy-key:data": {
     "todo": "no recipe yet"
   },
   "secrets/hosts/doc2/book-trials-bootstrap.json:bookkeep": {
-    "todo": "abs_api_key/abs_key_id: no recipe yet",
-    "also": "password: bookkeep-admin-password; booklore_password: bookkeep-booklore-password"
+    "recipe": "bookkeep-admin-password"
   },
   "secrets/hosts/doc2/book-trials-bootstrap.json:booklore": {
     "recipe": "booklore-admin-password",
@@ -41,35 +40,34 @@
     "recipe": "chaptarr-admin-password"
   },
   "secrets/hosts/doc2/book-trials-bootstrap.json:readmeabook": {
-    "todo": "abs_api_key/abs_key_id: no recipe yet",
-    "also": "password: readmeabook-admin-password"
+    "recipe": "readmeabook-admin-password"
   },
   "secrets/hosts/doc2/bookkeep.env:BOOKKEEP_SECRET_KEY": {
     "exempt": "derives bookkeep's Fernet key; rotating it makes stored encrypted fields unreadable"
   },
   "secrets/hosts/doc2/bookkeep.env:PGPASSWORD": {
-    "todo": "no recipe yet"
+    "rotated": "by hand 2026-12-06, nixosconfig e918f835; no recipe yet"
   },
   "secrets/hosts/doc2/bookkeep.env:POSTGRES_PASSWORD": {
-    "todo": "no recipe yet"
+    "rotated": "by hand 2026-12-06, nixosconfig e918f835; no recipe yet"
   },
   "secrets/hosts/doc2/booklore.env:DATABASE_PASSWORD": {
-    "todo": "no recipe yet"
+    "rotated": "by hand 2026-12-06, nixosconfig e918f835; no recipe yet"
   },
   "secrets/hosts/doc2/booklore.env:MYSQL_PASSWORD": {
-    "todo": "no recipe yet"
+    "rotated": "by hand 2026-12-06, nixosconfig e918f835; no recipe yet"
   },
   "secrets/hosts/doc2/cratedigger-pgpass.env:PGPASSWORD": {
-    "todo": "no recipe yet"
+    "rotated": "by hand 2026-12-06, nixosconfig e918f835; no recipe yet"
   },
   "secrets/hosts/doc2/cratedigger-pgpass.env:POSTGRES_PASSWORD": {
-    "todo": "no recipe yet"
+    "rotated": "by hand 2026-12-06, nixosconfig e918f835; no recipe yet"
   },
   "secrets/hosts/doc2/discogs-pgpass.env:PGPASSWORD": {
-    "todo": "no recipe yet"
+    "rotated": "by hand 2026-12-06, nixosconfig e918f835; no recipe yet"
   },
   "secrets/hosts/doc2/discogs-pgpass.env:POSTGRES_PASSWORD": {
-    "todo": "no recipe yet"
+    "rotated": "by hand 2026-12-06, nixosconfig e918f835; no recipe yet"
   },
   "secrets/hosts/doc2/doc1-rescue-key:data": {
     "todo": "no recipe yet"
@@ -87,124 +85,124 @@
     "todo": "no recipe yet"
   },
   "secrets/hosts/doc2/gwm-archiver.env:WT_USER": {
-    "todo": "no recipe yet"
+    "config": "not a secret (identifier, path, URL or setting kept alongside secrets)"
   },
   "secrets/hosts/doc2/gwm-trigger-key:data": {
     "todo": "no recipe yet"
   },
   "secrets/hosts/doc2/immich-pgpass.env:DB_PASSWORD": {
-    "todo": "no recipe yet"
+    "rotated": "by hand 2026-12-06, nixosconfig e918f835; no recipe yet"
   },
   "secrets/hosts/doc2/immich-pgpass.env:PGPASSWORD": {
-    "todo": "no recipe yet"
+    "rotated": "by hand 2026-12-06, nixosconfig e918f835; no recipe yet"
   },
   "secrets/hosts/doc2/immich-pgpass.env:POSTGRES_PASSWORD": {
-    "todo": "no recipe yet"
+    "rotated": "by hand 2026-12-06, nixosconfig e918f835; no recipe yet"
   },
   "secrets/hosts/doc2/immich.env:DB_DATABASE_NAME": {
-    "todo": "no recipe yet"
+    "config": "not a secret (identifier, path, URL or setting kept alongside secrets)"
   },
   "secrets/hosts/doc2/immich.env:DB_DATA_LOCATION": {
-    "todo": "no recipe yet"
+    "config": "not a secret (identifier, path, URL or setting kept alongside secrets)"
   },
   "secrets/hosts/doc2/immich.env:DB_PASSWORD": {
-    "todo": "no recipe yet"
+    "dead": "dead copy: immich-pgpass.env is loaded after it and wins; holds the pre-e918f835 password, which no longer works. Delete."
   },
   "secrets/hosts/doc2/immich.env:DB_USERNAME": {
-    "todo": "no recipe yet"
+    "config": "not a secret (identifier, path, URL or setting kept alongside secrets)"
   },
   "secrets/hosts/doc2/immich.env:IMMICH_VERSION": {
-    "todo": "no recipe yet"
+    "config": "not a secret (identifier, path, URL or setting kept alongside secrets)"
   },
   "secrets/hosts/doc2/immich.env:UPLOAD_LOCATION": {
-    "todo": "no recipe yet"
+    "config": "not a secret (identifier, path, URL or setting kept alongside secrets)"
   },
   "secrets/hosts/doc2/jellystat-pgpass.env:PGPASSWORD": {
-    "todo": "no recipe yet"
+    "rotated": "by hand 2026-12-06, nixosconfig e918f835; no recipe yet"
   },
   "secrets/hosts/doc2/jellystat-pgpass.env:POSTGRES_PASSWORD": {
-    "todo": "no recipe yet"
+    "rotated": "by hand 2026-12-06, nixosconfig e918f835; no recipe yet"
   },
   "secrets/hosts/doc2/jellystat.env:JWT_SECRET": {
-    "todo": "no recipe yet"
+    "rotated": "by hand 2026-12-06, nixosconfig e918f835; no recipe yet"
   },
   "secrets/hosts/doc2/jellystat.env:POSTGRES_PASSWORD": {
-    "todo": "no recipe yet"
+    "rotated": "by hand 2026-12-06, nixosconfig e918f835; no recipe yet"
   },
   "secrets/hosts/doc2/komga-sync.env:KOMGA_API_KEY": {
     "recipe": "komga-api-key"
   },
   "secrets/hosts/doc2/kopia.env:AWS_ACCESS_KEY_ID": {
-    "todo": "no recipe yet"
+    "config": "not a secret (identifier, path, URL or setting kept alongside secrets)"
   },
   "secrets/hosts/doc2/kopia.env:AWS_SECRET_ACCESS_KEY": {
     "todo": "no recipe yet"
   },
   "secrets/hosts/doc2/kopia.env:KOPIA_CACHE_DIR": {
-    "todo": "no recipe yet"
+    "config": "not a secret (identifier, path, URL or setting kept alongside secrets)"
   },
   "secrets/hosts/doc2/kopia.env:KOPIA_CONFIG_DIR": {
-    "todo": "no recipe yet"
+    "config": "not a secret (identifier, path, URL or setting kept alongside secrets)"
   },
   "secrets/hosts/doc2/kopia.env:KOPIA_LOGS_DIR": {
-    "todo": "no recipe yet"
+    "config": "not a secret (identifier, path, URL or setting kept alongside secrets)"
   },
   "secrets/hosts/doc2/kopia.env:KOPIA_PASSWORD": {
     "exempt": "kopia repository password: encrypts the backup repository itself"
   },
   "secrets/hosts/doc2/kopia.env:KOPIA_REPO_DIR": {
-    "todo": "no recipe yet"
+    "config": "not a secret (identifier, path, URL or setting kept alongside secrets)"
   },
   "secrets/hosts/doc2/kopia.env:KOPIA_SERVER_PASSWORD": {
     "recipe": "kopia-server-password"
   },
   "secrets/hosts/doc2/kopia.env:KOPIA_SERVER_USER": {
-    "todo": "no recipe yet"
+    "config": "not a secret (identifier, path, URL or setting kept alongside secrets)"
   },
   "secrets/hosts/doc2/kopia.env:KOPIA_TMP_DIR": {
-    "todo": "no recipe yet"
+    "config": "not a secret (identifier, path, URL or setting kept alongside secrets)"
   },
   "secrets/hosts/doc2/loki.env:GRAFANA_ADMIN_PASSWORD": {
     "recipe": "grafana-admin-password"
   },
   "secrets/hosts/doc2/loki.env:GRAFANA_ADMIN_USER": {
-    "todo": "no recipe yet"
+    "config": "not a secret (identifier, path, URL or setting kept alongside secrets)"
   },
   "secrets/hosts/doc2/loki.env:GRAFANA_SECRET_KEY": {
     "exempt": "Grafana secret_key encrypts datasource secrets in its database"
   },
   "secrets/hosts/doc2/mailarchive-gmail.env:OAUTH_CLIENT_ID": {
-    "todo": "no recipe yet"
+    "config": "not a secret (identifier, path, URL or setting kept alongside secrets)"
   },
   "secrets/hosts/doc2/mailarchive-gmail.env:OAUTH_CLIENT_SECRET": {
     "todo": "no recipe yet"
   },
   "secrets/hosts/doc2/mailarchive-gmail.env:OAUTH_PROVIDER": {
-    "todo": "no recipe yet"
+    "config": "not a secret (identifier, path, URL or setting kept alongside secrets)"
   },
   "secrets/hosts/doc2/mailarchive-gmail.env:OAUTH_REFRESH_TOKEN": {
     "todo": "no recipe yet"
   },
   "secrets/hosts/doc2/mailarchive-work.env:OAUTH_CLIENT_ID": {
-    "todo": "no recipe yet"
+    "config": "not a secret (identifier, path, URL or setting kept alongside secrets)"
   },
   "secrets/hosts/doc2/mailarchive-work.env:OAUTH_PROVIDER": {
-    "todo": "no recipe yet"
+    "config": "not a secret (identifier, path, URL or setting kept alongside secrets)"
   },
   "secrets/hosts/doc2/mailarchive-work.env:OAUTH_REFRESH_TOKEN": {
     "todo": "no recipe yet"
   },
   "secrets/hosts/doc2/mealie-pgpass.env:PGPASSWORD": {
-    "todo": "no recipe yet"
+    "rotated": "by hand 2026-12-06, nixosconfig e918f835; no recipe yet"
   },
   "secrets/hosts/doc2/mealie-pgpass.env:POSTGRES_PASSWORD": {
-    "todo": "no recipe yet"
+    "rotated": "by hand 2026-12-06, nixosconfig e918f835; no recipe yet"
   },
   "secrets/hosts/doc2/mealie.env:POSTGRES_PASSWORD": {
-    "todo": "no recipe yet"
+    "dead": "dead copy: mealie-pgpass.env is loaded after it and wins; holds the pre-e918f835 password, which no longer works. Delete."
   },
   "secrets/hosts/doc2/musicbrainz-pgpass.env:POSTGRES_PASSWORD": {
-    "todo": "no recipe yet"
+    "rotated": "by hand 2026-12-06, nixosconfig e918f835; no recipe yet"
   },
   "secrets/hosts/doc2/musicbrainz.env:REPLICATION_ACCESS_TOKEN": {
     "todo": "no recipe yet"
@@ -213,22 +211,22 @@
     "todo": "no recipe yet"
   },
   "secrets/hosts/doc2/ntopng.env:NTOPNG_USER": {
-    "todo": "no recipe yet"
+    "config": "not a secret (identifier, path, URL or setting kept alongside secrets)"
   },
   "secrets/hosts/doc2/paperless-admin-password:data": {
     "recipe": "paperless-admin-password"
   },
   "secrets/hosts/doc2/paperless-pgpass.env:PAPERLESS_DBPASS": {
-    "todo": "no recipe yet"
+    "rotated": "by hand 2026-12-06, nixosconfig e918f835; no recipe yet"
   },
   "secrets/hosts/doc2/paperless-pgpass.env:PGPASSWORD": {
-    "todo": "no recipe yet"
+    "rotated": "by hand 2026-12-06, nixosconfig e918f835; no recipe yet"
   },
   "secrets/hosts/doc2/paperless-pgpass.env:POSTGRES_PASSWORD": {
-    "todo": "no recipe yet"
+    "rotated": "by hand 2026-12-06, nixosconfig e918f835; no recipe yet"
   },
   "secrets/hosts/doc2/paperless.env:PAPERLESS_DBPASS": {
-    "todo": "no recipe yet"
+    "rotated": "by hand 2026-12-06, nixosconfig e918f835 (copy synced in eb3cff00); no recipe yet"
   },
   "secrets/hosts/doc2/pfsense-exporter.env:PFSENSE_API_KEY": {
     "todo": "no recipe yet"
@@ -237,55 +235,55 @@
     "exempt": "encrypts readmeabook's stored config"
   },
   "secrets/hosts/doc2/readmeabook.env:DATABASE_URL": {
-    "todo": "no recipe yet"
+    "rotated": "by hand 2026-12-06, nixosconfig e918f835; no recipe yet"
   },
   "secrets/hosts/doc2/readmeabook.env:JWT_REFRESH_SECRET": {
-    "todo": "no recipe yet"
+    "rotated": "by hand 2026-12-06, nixosconfig e918f835; no recipe yet"
   },
   "secrets/hosts/doc2/readmeabook.env:JWT_SECRET": {
-    "todo": "no recipe yet"
+    "rotated": "by hand 2026-12-06, nixosconfig e918f835; no recipe yet"
   },
   "secrets/hosts/doc2/readmeabook.env:POSTGRES_PASSWORD": {
-    "todo": "no recipe yet"
+    "rotated": "by hand 2026-12-06, nixosconfig e918f835; no recipe yet"
   },
   "secrets/hosts/doc2/shelfarr-bootstrap.json:abs_api_key": {
     "todo": "no recipe yet"
   },
   "secrets/hosts/doc2/shelfarr-bootstrap.json:abs_key_id": {
-    "todo": "no recipe yet"
+    "config": "not a secret (identifier, path, URL or setting kept alongside secrets)"
   },
   "secrets/hosts/doc2/shelfarr-bootstrap.json:abs_password": {
     "todo": "no recipe yet"
   },
   "secrets/hosts/doc2/shelfarr-bootstrap.json:abs_user_id": {
-    "todo": "no recipe yet"
+    "config": "not a secret (identifier, path, URL or setting kept alongside secrets)"
   },
   "secrets/hosts/doc2/shelfarr-bootstrap.json:abs_username": {
-    "todo": "no recipe yet"
+    "config": "not a secret (identifier, path, URL or setting kept alongside secrets)"
   },
   "secrets/hosts/doc2/shelfarr-bootstrap.json:nzbget_restricted_password": {
     "todo": "no recipe yet"
   },
   "secrets/hosts/doc2/shelfarr-bootstrap.json:nzbget_restricted_username": {
-    "todo": "no recipe yet"
+    "config": "not a secret (identifier, path, URL or setting kept alongside secrets)"
   },
   "secrets/hosts/doc2/shelfarr-bootstrap.json:password": {
     "recipe": "shelfarr-admin-password"
   },
   "secrets/hosts/doc2/shelfarr-bootstrap.json:username": {
-    "todo": "no recipe yet"
+    "config": "not a secret (identifier, path, URL or setting kept alongside secrets)"
   },
   "secrets/hosts/doc2/shelfarr-calibre.json:password": {
     "todo": "no recipe yet"
   },
   "secrets/hosts/doc2/slskd.env:SLSKD_API_KEY": {
-    "todo": "no recipe yet"
+    "rotated": "by hand 2026-12-06, nixosconfig 60f8e0e7; no recipe yet"
   },
   "secrets/hosts/doc2/slskd.env:SLSKD_SLSK_PASSWORD": {
     "todo": "no recipe yet"
   },
   "secrets/hosts/doc2/slskd.env:SLSKD_SLSK_USERNAME": {
-    "todo": "no recipe yet"
+    "config": "not a secret (identifier, path, URL or setting kept alongside secrets)"
   },
   "secrets/hosts/doc2/soularr.env:JELLYFIN_TOKEN": {
     "todo": "no recipe yet"
@@ -294,25 +292,25 @@
     "todo": "no recipe yet"
   },
   "secrets/hosts/doc2/soularr.env:SOULARR_SLSKD_API_KEY": {
-    "todo": "no recipe yet"
+    "rotated": "by hand 2026-12-06, nixosconfig 60f8e0e7; no recipe yet"
   },
   "secrets/hosts/doc2/storyteller-bootstrap.json:email": {
-    "todo": "no recipe yet"
+    "config": "not a secret (identifier, path, URL or setting kept alongside secrets)"
   },
   "secrets/hosts/doc2/storyteller-bootstrap.json:name": {
-    "todo": "no recipe yet"
+    "config": "not a secret (identifier, path, URL or setting kept alongside secrets)"
   },
   "secrets/hosts/doc2/storyteller-bootstrap.json:password": {
     "recipe": "storyteller-admin-password"
   },
   "secrets/hosts/doc2/storyteller-bootstrap.json:username": {
-    "todo": "no recipe yet"
+    "config": "not a secret (identifier, path, URL or setting kept alongside secrets)"
   },
   "secrets/hosts/doc2/storyteller.env:STORYTELLER_SECRET_KEY": {
     "exempt": "Storyteller secret key signs/encrypts stored data"
   },
   "secrets/hosts/doc2/syncoid-pfsense-key.pub:data": {
-    "todo": "no recipe yet"
+    "config": "not a secret (identifier, path, URL or setting kept alongside secrets)"
   },
   "secrets/hosts/doc2/syncoid-pfsense-key:data": {
     "todo": "no recipe yet"
@@ -324,43 +322,43 @@
     "exempt": "syncthing device identity: rotating it changes the device ID and breaks every pairing"
   },
   "secrets/hosts/doc2/tailscale-oauth.yaml:expiry_seconds": {
-    "todo": "no recipe yet"
+    "config": "not a secret (identifier, path, URL or setting kept alongside secrets)"
   },
   "secrets/hosts/doc2/tailscale-oauth.yaml:oauth_client_id": {
-    "todo": "no recipe yet"
+    "config": "not a secret (identifier, path, URL or setting kept alongside secrets)"
   },
   "secrets/hosts/doc2/tailscale-oauth.yaml:oauth_client_secret": {
     "todo": "no recipe yet"
   },
   "secrets/hosts/doc2/tailscale-oauth.yaml:tags": {
-    "todo": "no recipe yet"
+    "config": "not a secret (identifier, path, URL or setting kept alongside secrets)"
   },
   "secrets/hosts/doc2/tailscale-oauth.yaml:tailnet": {
-    "todo": "no recipe yet"
+    "config": "not a secret (identifier, path, URL or setting kept alongside secrets)"
   },
   "secrets/hosts/doc2/unifi-mongodb.yaml:app_password": {
     "recipe": "unifi-mongodb-app-password"
   },
   "secrets/hosts/doc2/unifi-mongodb.yaml:app_username": {
-    "todo": "no recipe yet"
+    "config": "not a secret (identifier, path, URL or setting kept alongside secrets)"
   },
   "secrets/hosts/doc2/unifi-mongodb.yaml:root_password": {
     "recipe": "unifi-mongodb-root-password"
   },
   "secrets/hosts/doc2/unifi-mongodb.yaml:root_username": {
-    "todo": "no recipe yet"
+    "config": "not a secret (identifier, path, URL or setting kept alongside secrets)"
   },
   "secrets/hosts/doc2/webdav.env:WEBDAV_PASSWORD": {
     "todo": "no recipe yet"
   },
   "secrets/hosts/doc2/webdav.env:WEBDAV_USERNAME": {
-    "todo": "no recipe yet"
+    "config": "not a secret (identifier, path, URL or setting kept alongside secrets)"
   },
   "secrets/hosts/doc2/youtarr-db.env:DB_PASSWORD": {
-    "todo": "no recipe yet"
+    "rotated": "by hand 2026-12-06, nixosconfig e918f835; no recipe yet"
   },
   "secrets/hosts/doc2/youtarr-db.env:MYSQL_PASSWORD": {
-    "todo": "no recipe yet"
+    "rotated": "by hand 2026-12-06, nixosconfig e918f835; no recipe yet"
   },
   "secrets/hosts/epimetheus/airvpn.env:AIRVPN_PRESHARED_KEY": {
     "todo": "no recipe yet"
@@ -378,10 +376,10 @@
     "exempt": "syncthing device identity: rotating it changes the device ID and breaks every pairing"
   },
   "secrets/hosts/epimetheus/wayvnc.yaml:wayvnc_cert": {
-    "todo": "no recipe yet"
+    "rotated": "by hand 2026-12-06, nixosconfig 60f8e0e7; no recipe yet"
   },
   "secrets/hosts/epimetheus/wayvnc.yaml:wayvnc_key": {
-    "todo": "no recipe yet"
+    "rotated": "by hand 2026-12-06, nixosconfig 60f8e0e7; no recipe yet"
   },
   "secrets/hosts/framework/syncthing-cert.pem:data": {
     "exempt": "syncthing device identity: rotating it changes the device ID and breaks every pairing"
@@ -396,37 +394,37 @@
     "exempt": "syncthing device identity: rotating it changes the device ID and breaks every pairing"
   },
   "secrets/hosts/kopia/kopia.env:AWS_ACCESS_KEY_ID": {
-    "todo": "no recipe yet"
+    "config": "not a secret (identifier, path, URL or setting kept alongside secrets)"
   },
   "secrets/hosts/kopia/kopia.env:AWS_SECRET_ACCESS_KEY": {
     "todo": "no recipe yet"
   },
   "secrets/hosts/kopia/kopia.env:KOPIA_CACHE_DIR": {
-    "todo": "no recipe yet"
+    "config": "not a secret (identifier, path, URL or setting kept alongside secrets)"
   },
   "secrets/hosts/kopia/kopia.env:KOPIA_CONFIG_DIR": {
-    "todo": "no recipe yet"
+    "config": "not a secret (identifier, path, URL or setting kept alongside secrets)"
   },
   "secrets/hosts/kopia/kopia.env:KOPIA_LOGS_DIR": {
-    "todo": "no recipe yet"
+    "config": "not a secret (identifier, path, URL or setting kept alongside secrets)"
   },
   "secrets/hosts/kopia/kopia.env:KOPIA_PASSWORD": {
     "exempt": "kopia repository password: encrypts the backup repository itself"
   },
   "secrets/hosts/kopia/kopia.env:KOPIA_REPO_DIR": {
-    "todo": "no recipe yet"
+    "config": "not a secret (identifier, path, URL or setting kept alongside secrets)"
   },
   "secrets/hosts/kopia/kopia.env:KOPIA_SERVER_PASSWORD": {
     "recipe": "kopia-server-password"
   },
   "secrets/hosts/kopia/kopia.env:KOPIA_SERVER_USER": {
-    "todo": "no recipe yet"
+    "config": "not a secret (identifier, path, URL or setting kept alongside secrets)"
   },
   "secrets/hosts/kopia/kopia.env:KOPIA_TMP_DIR": {
-    "todo": "no recipe yet"
+    "config": "not a secret (identifier, path, URL or setting kept alongside secrets)"
   },
   "secrets/hosts/musicbrainz/musicbrainz-pgpass.env:POSTGRES_PASSWORD": {
-    "todo": "no recipe yet"
+    "rotated": "by hand 2026-12-06, nixosconfig e918f835; no recipe yet"
   },
   "secrets/hosts/musicbrainz/musicbrainz.env:REPLICATION_ACCESS_TOKEN": {
     "todo": "no recipe yet"
@@ -444,7 +442,7 @@
     "recipe": "sonarr-api-key"
   },
   "secrets/hosts/proxmox-vm/assistant-gmail.env:OAUTH_CLIENT_ID": {
-    "todo": "no recipe yet"
+    "config": "not a secret (identifier, path, URL or setting kept alongside secrets)"
   },
   "secrets/hosts/proxmox-vm/assistant-gmail.env:OAUTH_CLIENT_SECRET": {
     "todo": "no recipe yet"
@@ -453,19 +451,19 @@
     "todo": "no recipe yet"
   },
   "secrets/hosts/proxmox-vm/audiobookshelf-mcp.env:AUDIOBOOKSHELF_LIBRARY_ID": {
-    "todo": "no recipe yet"
+    "config": "not a secret (identifier, path, URL or setting kept alongside secrets)"
   },
   "secrets/hosts/proxmox-vm/audiobookshelf-mcp.env:AUDIOBOOKSHELF_TOKEN": {
     "todo": "no recipe yet"
   },
   "secrets/hosts/proxmox-vm/audiobookshelf-mcp.env:AUDIOBOOKSHELF_URL": {
-    "todo": "no recipe yet"
+    "config": "not a secret (identifier, path, URL or setting kept alongside secrets)"
   },
   "secrets/hosts/proxmox-vm/bitwarden-agent-research.yaml:token": {
     "todo": "no recipe yet"
   },
   "secrets/hosts/proxmox-vm/brain-google.env:GOOGLE_CLIENT_ID": {
-    "todo": "no recipe yet"
+    "config": "not a secret (identifier, path, URL or setting kept alongside secrets)"
   },
   "secrets/hosts/proxmox-vm/brain-google.env:GOOGLE_CLIENT_SECRET": {
     "todo": "no recipe yet"
@@ -474,10 +472,10 @@
     "todo": "no recipe yet"
   },
   "secrets/hosts/proxmox-vm/brain-o365.env:OAUTH_CLIENT_ID": {
-    "todo": "no recipe yet"
+    "config": "not a secret (identifier, path, URL or setting kept alongside secrets)"
   },
   "secrets/hosts/proxmox-vm/brain-o365.env:OAUTH_PROVIDER": {
-    "todo": "no recipe yet"
+    "config": "not a secret (identifier, path, URL or setting kept alongside secrets)"
   },
   "secrets/hosts/proxmox-vm/brain-o365.env:OAUTH_REFRESH_TOKEN": {
     "todo": "no recipe yet"
@@ -498,10 +496,10 @@
     "todo": "no recipe yet"
   },
   "secrets/hosts/proxmox-vm/forgejo-hermes-token.yaml:token": {
-    "todo": "no recipe yet"
+    "rotated": "by hand 2026-12-06, nixosconfig 60f8e0e7; no recipe yet"
   },
   "secrets/hosts/proxmox-vm/forgejo-nixbot-token:data": {
-    "todo": "no recipe yet"
+    "rotated": "by hand 2026-12-06, nixosconfig 60f8e0e7; no recipe yet"
   },
   "secrets/hosts/proxmox-vm/github-nixosconfig-mirror-deploy-key:data": {
     "todo": "no recipe yet"
@@ -510,61 +508,61 @@
     "todo": "no recipe yet"
   },
   "secrets/hosts/proxmox-vm/immich-api-token.yaml:token": {
-    "todo": "no recipe yet"
+    "rotated": "by hand 2026-12-06, nixosconfig 60f8e0e7; no recipe yet"
   },
   "secrets/hosts/proxmox-vm/ntfy-gateway.env:NTFY_ALLOWED_USERS": {
-    "todo": "no recipe yet"
+    "config": "not a secret (identifier, path, URL or setting kept alongside secrets)"
   },
   "secrets/hosts/proxmox-vm/ntfy-gateway.env:NTFY_HOME_CHANNEL": {
-    "todo": "no recipe yet"
+    "config": "not a secret (identifier, path, URL or setting kept alongside secrets)"
   },
   "secrets/hosts/proxmox-vm/ntfy-gateway.env:NTFY_HOME_CHANNEL_NAME": {
-    "todo": "no recipe yet"
+    "config": "not a secret (identifier, path, URL or setting kept alongside secrets)"
   },
   "secrets/hosts/proxmox-vm/ntfy-gateway.env:NTFY_MARKDOWN": {
-    "todo": "no recipe yet"
+    "config": "not a secret (identifier, path, URL or setting kept alongside secrets)"
   },
   "secrets/hosts/proxmox-vm/ntfy-gateway.env:NTFY_PUBLISH_TOPIC": {
-    "todo": "no recipe yet"
+    "config": "not a secret (identifier, path, URL or setting kept alongside secrets)"
   },
   "secrets/hosts/proxmox-vm/ntfy-gateway.env:NTFY_SERVER_URL": {
-    "todo": "no recipe yet"
+    "config": "not a secret (identifier, path, URL or setting kept alongside secrets)"
   },
   "secrets/hosts/proxmox-vm/ntfy-gateway.env:NTFY_TOKEN": {
-    "todo": "no recipe yet"
+    "rotated": "by hand 2026-12-06, nixosconfig 60f8e0e7; no recipe yet"
   },
   "secrets/hosts/proxmox-vm/ntfy-gateway.env:NTFY_TOPIC": {
-    "todo": "no recipe yet"
+    "config": "not a secret (identifier, path, URL or setting kept alongside secrets)"
   },
   "secrets/hosts/proxmox-vm/paperless-mcp.env:PAPERLESS_TOKEN": {
     "recipe": "paperless-mcp-token"
   },
   "secrets/hosts/proxmox-vm/paperless-mcp.env:PAPERLESS_URL": {
-    "todo": "no recipe yet"
+    "config": "not a secret (identifier, path, URL or setting kept alongside secrets)"
   },
   "secrets/hosts/proxmox-vm/pfsense-mcp.env:PFSENSE_API_KEY": {
     "todo": "no recipe yet"
   },
   "secrets/hosts/proxmox-vm/pfsense-mcp.env:PFSENSE_HOST": {
-    "todo": "no recipe yet"
+    "config": "not a secret (identifier, path, URL or setting kept alongside secrets)"
   },
   "secrets/hosts/proxmox-vm/pfsense-mcp.env:PFSENSE_MODULES": {
-    "todo": "no recipe yet"
+    "config": "not a secret (identifier, path, URL or setting kept alongside secrets)"
   },
   "secrets/hosts/proxmox-vm/pfsense-mcp.env:PFSENSE_VERIFY_SSL": {
-    "todo": "no recipe yet"
+    "config": "not a secret (identifier, path, URL or setting kept alongside secrets)"
   },
   "secrets/hosts/proxmox-vm/prom-rpool-backup-key:data": {
     "todo": "no recipe yet"
   },
   "secrets/hosts/proxmox-vm/sonicwall-api.env:SONICWALL_HOST": {
-    "todo": "no recipe yet"
+    "config": "not a secret (identifier, path, URL or setting kept alongside secrets)"
   },
   "secrets/hosts/proxmox-vm/sonicwall-api.env:SONICWALL_PASSWORD": {
     "todo": "no recipe yet"
   },
   "secrets/hosts/proxmox-vm/sonicwall-api.env:SONICWALL_USER": {
-    "todo": "no recipe yet"
+    "config": "not a secret (identifier, path, URL or setting kept alongside secrets)"
   },
   "secrets/hosts/proxmox-vm/sonicwall-snmp.env:SNMP_COMMUNITY": {
     "todo": "no recipe yet"
@@ -579,7 +577,7 @@
     "exempt": "syncthing device identity: rotating it changes the device ID and breaks every pairing"
   },
   "secrets/hosts/proxmox-vm/tailscale-acl-oauth.env:TS_OAUTH_ID": {
-    "todo": "no recipe yet"
+    "config": "not a secret (identifier, path, URL or setting kept alongside secrets)"
   },
   "secrets/hosts/proxmox-vm/tailscale-acl-oauth.env:TS_OAUTH_SECRET": {
     "todo": "no recipe yet"
@@ -588,40 +586,40 @@
     "todo": "no recipe yet"
   },
   "secrets/hosts/proxmox-vm/teltonika-api.env:TELTONIKA_HOST": {
-    "todo": "no recipe yet"
+    "config": "not a secret (identifier, path, URL or setting kept alongside secrets)"
   },
   "secrets/hosts/proxmox-vm/teltonika-api.env:TELTONIKA_PASSWORD": {
     "todo": "no recipe yet"
   },
   "secrets/hosts/proxmox-vm/teltonika-api.env:TELTONIKA_USER": {
-    "todo": "no recipe yet"
+    "config": "not a secret (identifier, path, URL or setting kept alongside secrets)"
   },
   "secrets/hosts/proxmox-vm/trove-api-key.yaml:token": {
     "todo": "no recipe yet"
   },
   "secrets/hosts/proxmox-vm/unifi-mcp.env:UNIFI_CONTROLLER_TYPE": {
-    "todo": "no recipe yet"
+    "config": "not a secret (identifier, path, URL or setting kept alongside secrets)"
   },
   "secrets/hosts/proxmox-vm/unifi-mcp.env:UNIFI_HOST": {
-    "todo": "no recipe yet"
+    "config": "not a secret (identifier, path, URL or setting kept alongside secrets)"
   },
   "secrets/hosts/proxmox-vm/unifi-mcp.env:UNIFI_MODULES": {
-    "todo": "no recipe yet"
+    "config": "not a secret (identifier, path, URL or setting kept alongside secrets)"
   },
   "secrets/hosts/proxmox-vm/unifi-mcp.env:UNIFI_PASSWORD": {
     "todo": "no recipe yet"
   },
   "secrets/hosts/proxmox-vm/unifi-mcp.env:UNIFI_PORT": {
-    "todo": "no recipe yet"
+    "config": "not a secret (identifier, path, URL or setting kept alongside secrets)"
   },
   "secrets/hosts/proxmox-vm/unifi-mcp.env:UNIFI_SITE": {
-    "todo": "no recipe yet"
+    "config": "not a secret (identifier, path, URL or setting kept alongside secrets)"
   },
   "secrets/hosts/proxmox-vm/unifi-mcp.env:UNIFI_USERNAME": {
-    "todo": "no recipe yet"
+    "config": "not a secret (identifier, path, URL or setting kept alongside secrets)"
   },
   "secrets/hosts/proxmox-vm/unifi-mcp.env:UNIFI_VERIFY_SSL": {
-    "todo": "no recipe yet"
+    "config": "not a secret (identifier, path, URL or setting kept alongside secrets)"
   },
   "secrets/hosts/proxmox-vm/vinsight-mcp.env:VINSIGHT_API_KEY": {
     "todo": "no recipe yet"
@@ -630,13 +628,13 @@
     "todo": "no recipe yet"
   },
   "secrets/hosts/proxmox-vm/wix-api.env:WIX_ACCOUNT_ID": {
-    "todo": "no recipe yet"
+    "config": "not a secret (identifier, path, URL or setting kept alongside secrets)"
   },
   "secrets/hosts/proxmox-vm/wix-api.env:WIX_API_KEY": {
     "todo": "no recipe yet"
   },
   "secrets/hosts/proxmox-vm/wix-api.env:WIX_SITE_ID": {
-    "todo": "no recipe yet"
+    "config": "not a secret (identifier, path, URL or setting kept alongside secrets)"
   },
   "secrets/hosts/servarr/prowlarr.env:PROWLARR__AUTH__APIKEY": {
     "recipe": "prowlarr-api-key"
@@ -663,10 +661,10 @@
     "todo": "no recipe yet"
   },
   "secrets/ntfy-server.env:NTFY_AUTH_ACCESS": {
-    "todo": "no recipe yet"
+    "config": "not a secret (topic ACL rules)"
   },
   "secrets/ntfy-server.env:NTFY_AUTH_TOKENS": {
-    "todo": "no recipe yet"
+    "rotated": "by hand 2026-12-06, nixosconfig 60f8e0e7; no recipe yet"
   },
   "secrets/ntfy-server.env:NTFY_AUTH_USERS": {
     "todo": "no recipe yet"
@@ -678,6 +676,6 @@
     "recipe": "kuma-admin-password"
   },
   "secrets/uptime-kuma.env:KUMA_USERNAME": {
-    "todo": "no recipe yet"
+    "config": "not a secret (identifier, path, URL or setting kept alongside secrets)"
   }
 }

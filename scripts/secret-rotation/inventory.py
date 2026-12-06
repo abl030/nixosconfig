@@ -4,12 +4,19 @@
 Each "<file>:<KEY>" entry is one of:
   {"recipe": "<name>"}   rotate with `scripts/rotate-secret <name>`
   {"exempt": "<why>"}    deliberately never rotated (encrypts or identifies data)
-  {"todo":   "<note>"}   no recipe yet; rotate by hand (see the wiki)
+  {"rotated": "<when, commit>"}  rotated by hand after the post-quantum
+                         re-encryption; current, but no recipe yet
+  {"config": "<why>"}    not a secret (identifier, path, URL, setting) kept
+                         in a sops file next to secrets; never rotated
+  {"dead":   "<why>"}    unused copy or leftover; delete it
+  {"todo":   "<note>"}   live secret, not rotated since it sat under X25519
+                         recipients in public git history; needs rotating
 
 --check   fail on keys missing from the inventory, entries whose key is gone,
           and recipes without a script (checks.secretRotationInventory)
 --update  add missing keys as todo and drop entries whose key is gone
 --report  counts per state
+--list [STATE]  keys per state (all states if omitted), grouped by state
 
 Reads key names only: sops leaves them in plaintext, values stay encrypted.
 docs/wiki/infrastructure/secret-rotation.md
@@ -19,7 +26,8 @@ import re
 import sys
 from pathlib import Path
 
-ROOT = Path(sys.argv[2]) if len(sys.argv) > 2 else Path(__file__).resolve().parents[2]
+ROOT = (Path(sys.argv[2]) if len(sys.argv) > 2 and sys.argv[1] != "--list"
+        else Path(__file__).resolve().parents[2])
 SECRETS = ROOT / "secrets"
 INV = ROOT / "scripts/secret-rotation/inventory.json"
 RECIPES = ROOT / "scripts/secret-rotation"
@@ -69,6 +77,18 @@ def main():
             del inv[k]
         INV.write_text(json.dumps(dict(sorted(inv.items())), indent=2) + "\n")
         print(f"added {len(missing)}, removed {len(stale)}")
+        return 0
+    if mode == "--list":
+        want = sys.argv[2] if len(sys.argv) > 2 else None
+        by = {}
+        for k, v in inv.items():
+            st = next(iter(v))
+            if want in (None, st):
+                by.setdefault(st, []).append(k)
+        for st in sorted(by):
+            print(f"## {st} ({len(by[st])})")
+            for k in sorted(by[st]):
+                print(f"  {k}")
         return 0
     if mode == "--report":
         counts = {}
