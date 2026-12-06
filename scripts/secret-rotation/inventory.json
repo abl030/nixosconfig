@@ -534,7 +534,7 @@
     "todo": "no recipe yet"
   },
   "secrets/hosts/proxmox-vm/paperless-mcp.env:PAPERLESS_TOKEN": {
-    "todo": "no recipe yet"
+    "recipe": "paperless-mcp-token"
   },
   "secrets/hosts/proxmox-vm/paperless-mcp.env:PAPERLESS_URL": {
     "todo": "no recipe yet"
