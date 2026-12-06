@@ -36,16 +36,10 @@
   );
 
   devices = fleetDevices // cfg.extraDevices;
-  peerNames = lib.attrNames fleetDevices;
-  folders =
-    lib.optionalAttrs fleetMeshEnabled {
-      episodic-memory = {
-        path = "${hostConfig.homeDirectory}/.config/superpowers/conversation-archive";
-        devices = peerNames;
-        id = "episodic-memory";
-      };
-    }
-    // cfg.extraFolders;
+  # The mesh shares no folder by default. The one it used to carry (a retired
+  # plugin's conversation archive) was dropped 2026-12-06; hosts add their own
+  # through extraFolders.
+  folders = cfg.extraFolders;
 in {
   options.homelab.syncthing = {
     enable = lib.mkEnableOption "declarative Syncthing";
@@ -67,7 +61,7 @@ in {
     isolated = lib.mkOption {
       type = lib.types.bool;
       default = false;
-      description = "Run without inheriting the fleet devices or episodic-memory folder.";
+      description = "Run without inheriting the fleet devices.";
     };
     openDefaultPorts = lib.mkOption {
       type = lib.types.bool;

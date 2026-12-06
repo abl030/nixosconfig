@@ -179,8 +179,8 @@
     };
 
     # Rootful podman for OCI containers, native NixOS services for the rest.
-    # Syncthing is deliberately isolated from the fleet conversation-archive
-    # mesh: it serves only the scanner drop directory to the Cullen laptop over
+    # Syncthing is deliberately isolated from the fleet mesh: it serves only
+    # the scanner drop directory to the Cullen laptop over
     # one direct Tailscale connection.
     syncthing = {
       enable = true;
