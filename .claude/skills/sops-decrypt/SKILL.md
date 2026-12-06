@@ -5,69 +5,57 @@ description: Decrypt and edit SOPS-encrypted secrets in this repo
 
 # SOPS Secret Decryption
 
-## Key Lookup Order
+Secrets are sops files encrypted to post-quantum age recipients (`age1pq1…`):
+each host's own key, the warm **editor** key, and the cold break-glass key.
+Model and recovery: `docs/wiki/infrastructure/sops-break-glass-recovery.md`.
 
-This machine has a user SSH key that can decrypt all secrets:
+## Key
 
-```bash
-age_key=$(ssh-to-age -private-key -i ~/.ssh/id_ed25519 2>/dev/null)
-```
-
-## Decrypt a secret to stdout
+On doc1 the editor key is `~/.config/sops/age/keys.txt` (user `abl030`):
 
 ```bash
-age_key=$(ssh-to-age -private-key -i ~/.ssh/id_ed25519 2>/dev/null) && \
-  SOPS_AGE_KEY="$age_key" sops -d secrets/<filename>
+export SOPS_AGE_KEY_FILE=~/.config/sops/age/keys.txt
 ```
 
-## Encrypt a plaintext file (must specify --config)
+Never print secret values into the conversation, logs, commit messages or
+argv. Work in a 0600 file under the job's tmp dir and shred it afterwards.
+
+## Read one value
 
 ```bash
-age_key=$(ssh-to-age -private-key -i ~/.ssh/id_ed25519 2>/dev/null) && \
-  SOPS_AGE_KEY="$age_key" sops -e \
-    --config /home/abl030/nixosconfig/secrets/.sops.yaml \
-    --input-type dotenv --output-type dotenv \
-    <plaintext-file> > <encrypted-output>
+sops -d --extract '["KEY"]' secrets/hosts/<host>/<file>.env > "$tmp/value"
 ```
 
-## Edit a secret in-place (decrypt, modify, re-encrypt)
+## Change one value (preferred)
+
+The value goes in through a file holding a JSON string, so it never appears in
+a process listing:
 
 ```bash
-# 1. Decrypt to temp file
-age_key=$(ssh-to-age -private-key -i ~/.ssh/id_ed25519 2>/dev/null)
-SOPS_AGE_KEY="$age_key" sops -d secrets/<file>.env > /tmp/<file>_plain.env
-
-# 2. Modify the plaintext (sed, python, etc.)
-sed -i 's/OLD_VALUE/NEW_VALUE/' /tmp/<file>_plain.env
-
-# 3. Re-encrypt back
-SOPS_AGE_KEY="$age_key" sops -e \
-  --config /home/abl030/nixosconfig/secrets/.sops.yaml \
-  --input-type dotenv --output-type dotenv \
-  /tmp/<file>_plain.env > secrets/<file>.env
-
-# 4. Clean up plaintext
-rm -f /tmp/<file>_plain.env
+python3 -c 'import json,sys; print(json.dumps(open(sys.argv[1]).read().rstrip("\n")), end="")' "$tmp/new" > "$tmp/new.json"
+(cd secrets && sops set --value-file hosts/<host>/<file>.env '["KEY"]' "$tmp/new.json")
 ```
 
-## Important Notes
+## Rotating a secret
 
-- The `.sops.yaml` config lives at `secrets/.sops.yaml`
-- When encrypting, you MUST pass `--config` explicitly (sops won't find it automatically for files outside `secrets/`)
-- All secret files are in `secrets/` directory
-- Format is typically `dotenv` (use `--input-type dotenv --output-type dotenv`)
-- The user's `dc` command does the same thing but opens in nvim (not usable non-interactively)
-- After modifying secrets, commit the encrypted file — never commit plaintext
-- Run `sops updatekeys --yes <file>` after adding new hosts to `.sops.yaml`
+Use `scripts/rotate-secret <recipe>` (`--dry-run` first). It writes every sops
+copy, commits signed, pushes, deploys the consumers, restarts, verifies, and
+revokes the old value last. Recipes live in `scripts/secret-rotation/`; every
+sops key is classified in `scripts/secret-rotation/inventory.json`
+(`checks.secretRotationInventory`). When you add a secret, run
+`scripts/secret-rotation/inventory.py --update` and classify the new keys.
+Guide: `docs/wiki/infrastructure/secret-rotation.md`.
 
-## Secret Files
+## Re-encrypt / re-key
 
-| File | Contents |
-|------|----------|
-| `kopia.env` | KOPIA_SERVER_USER, KOPIA_SERVER_PASSWORD, KOPIA_PASSWORD |
-| `uptime-kuma.env` | KUMA_USERNAME, KUMA_PASSWORD |
-| `uptime-kuma-api.env` | KUMA_API_KEY |
-| `immich.env` | Immich DB and API credentials |
-| `caddy-tailscale.env` | Tailscale auth key |
-| `acme-cloudflare.env` | Cloudflare API token for ACME |
-| Others | See `ls secrets/` |
+- Run `sops updatekeys --yes <file>` from inside `secrets/` so `.sops.yaml` is
+  found (after recipient changes).
+- Whole-file (binary) secrets: decrypt to a 0600 temp file, edit, then
+  `sops -e --filename-override <path> --input-type binary --output-type binary`
+  from inside `secrets/`.
+
+## Notes
+
+- Commit only the encrypted file; never plaintext.
+- `secrets/hosts/<host>/` decrypts only on that host (plus editor and
+  break-glass); `sopsRecipientScopeCheck` enforces it.
