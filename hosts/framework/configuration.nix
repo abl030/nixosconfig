@@ -91,7 +91,7 @@
     # Firefox extension "unlock with biometrics" -> desktop app -> polkit,
     # where the YubiKey Bio's own fingerprint (FIDO2 UV) or the password
     # satisfies it.
-    # Test host; epimetheus follows once confirmed. See
+    # Confirmed working 2026-12-06; also on epimetheus. See
     # docs/wiki/services/bitwarden-yubikey-unlock.md
     bitwardenDesktop = {
       enable = true;

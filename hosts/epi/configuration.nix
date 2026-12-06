@@ -24,6 +24,14 @@
   };
 
   homelab = {
+    # Firefox extension "unlock with biometrics" -> desktop app -> polkit,
+    # where the YubiKey Bio's own fingerprint (FIDO2 UV) or the password
+    # satisfies it. Proven on framework first. See
+    # docs/wiki/services/bitwarden-yubikey-unlock.md
+    bitwardenDesktop = {
+      enable = true;
+      yubikeyUnlock.enable = true;
+    };
     gpu.intel.enable = true;
     mounts.nfs.enable = true;
     mounts.nfsMusic.enable = true; # prom ZFS-direct NFS over LAN
