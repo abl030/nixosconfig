@@ -68,6 +68,33 @@
     }
   )
 
+  # tailscale floor for the post-quantum WireGuard handshake (1.106+). Applies
+  # only while nixpkgs is older, so it never downgrades; tailscalePqFloorFresh
+  # fails once nixpkgs catches up. nix/lib/tailscale-pq-floor.nix
+  (
+    _final: prev: let
+      floor = import ./lib/tailscale-pq-floor.nix;
+    in {
+      # Attribute names must not depend on prev (infinite recursion), so the
+      # version test lives inside the value.
+      tailscale =
+        if prev.lib.versionOlder prev.tailscale.version floor.version
+        then
+          prev.tailscale.overrideAttrs (_old: {
+            inherit (floor) version vendorHash;
+            src = prev.fetchFromGitHub {
+              owner = "tailscale";
+              repo = "tailscale";
+              tag = "v${floor.version}";
+              inherit (floor) hash;
+            };
+            # nixpkgs' 1.104 backport patches are upstream in 1.106.
+            patches = [];
+          })
+        else prev.tailscale;
+    }
+  )
+
   # claude-code overlay: use auto-updating flake (hourly GitHub Actions updates)
   (
     final: _prev: {

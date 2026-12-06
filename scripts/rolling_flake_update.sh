@@ -286,6 +286,25 @@ check_insecure_exemptions() {
     done
 }
 
+# Tailscale post-quantum floor (nix/lib/tailscale-pq-floor.nix): once nixpkgs
+# ships the floor version itself the overlay is a no-op. Warn and notify every
+# night until it is deleted; never block (populate_cache.sh skips the check).
+check_tailscale_floor() {
+    local upstream floor
+    [ -f nix/lib/tailscale-pq-floor.nix ] || return 0
+    if ! upstream="$(nix eval --impure --raw --expr '
+      (builtins.getFlake (toString ./.)).inputs.nixpkgs.legacyPackages.x86_64-linux.tailscale.version' 2>>"$WORK_DIR/tailscale-floor.log")" \
+        || ! floor="$(nix eval --raw --file nix/lib/tailscale-pq-floor.nix version 2>>"$WORK_DIR/tailscale-floor.log")"; then
+        SUMMARY_LINES+=("⚠️ tailscale floor — check did not evaluate; see $WORK_DIR/tailscale-floor.log")
+        HOLD_NOTIFY=1
+        return 0
+    fi
+    if [ "$(printf '%s\n%s\n' "$floor" "$upstream" | sort -V | head -1)" = "$floor" ]; then
+        SUMMARY_LINES+=("⚠️ stale tailscale floor — nixpkgs ships $upstream (floor $floor); delete nix/lib/tailscale-pq-floor.nix, its overlay, check and hooks")
+        HOLD_NOTIFY=1
+    fi
+}
+
 write_heartbeat() {
     local previous_epoch=0
     local now_epoch heartbeat_epoch timestamp tmp status failed_count summary_count
@@ -1563,6 +1582,7 @@ fi
 
 hold_summary || true
 check_insecure_exemptions || true
+check_tailscale_floor || true
 
 # Bundled notification only if something failed, or a package hold changed or
 # went stale, or an insecure exemption went stale (informational: no RCA,

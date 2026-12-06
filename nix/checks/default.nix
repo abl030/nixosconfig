@@ -46,6 +46,7 @@ in
   // import ./gnome-shell-libgvc.nix {inherit pkgs;}
   // import ./rolling-runtime.nix {inherit self lib pkgs;}
   // import ./insecure-exemptions.nix {inherit self lib pkgs hosts inputs;}
+  // import ./tailscale-pq-floor.nix {inherit lib pkgs inputs;}
   // (
     if !fullCheck
     then {}
