@@ -336,13 +336,13 @@
     "todo": "no recipe yet"
   },
   "secrets/hosts/doc2/unifi-mongodb.yaml:app_password": {
-    "todo": "no recipe yet"
+    "recipe": "unifi-mongodb-app-password"
   },
   "secrets/hosts/doc2/unifi-mongodb.yaml:app_username": {
     "todo": "no recipe yet"
   },
   "secrets/hosts/doc2/unifi-mongodb.yaml:root_password": {
-    "todo": "no recipe yet"
+    "recipe": "unifi-mongodb-root-password"
   },
   "secrets/hosts/doc2/unifi-mongodb.yaml:root_username": {
     "todo": "no recipe yet"
