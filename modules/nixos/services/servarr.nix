@@ -12,10 +12,30 @@
 {
   config,
   lib,
+  pkgs,
   hostConfig,
   ...
 }: let
   cfg = config.homelab.services.servarr;
+  apps = ["radarr" "sonarr" "prowlarr"];
+
+  # ExecStartPre: rewrite config.xml's <ApiKey> to the sops key the unit gets as
+  # <APP>__AUTH__APIKEY, so the file never keeps a rotated-out key that would come
+  # back if the override were dropped. Reads the value from the environment, not
+  # argv; writes only when the file changes, and leaves an odd file alone.
+  apiKeySync = app: let
+    var = "${lib.toUpper app}__AUTH__APIKEY";
+  in
+    pkgs.writeShellScript "${app}-apikey-sync" ''
+      set -eu
+      f=${config.services.${app}.dataDir}/config.xml
+      [ -s "$f" ] && [ -n "''${${var}:-}" ] || exit 0
+      [ "$(${pkgs.gnugrep}/bin/grep -c '<ApiKey>[^<]*</ApiKey>' "$f" || true)" = 1 ] || exit 0
+      out=$(${pkgs.gawk}/bin/awk -v var=${var} \
+        '{ sub(/<ApiKey>[^<]*<\/ApiKey>/, "<ApiKey>" ENVIRON[var] "</ApiKey>") } 1' "$f")
+      [ -n "$out" ] && [ "$out" != "$(cat "$f")" ] || exit 0
+      printf '%s\n' "$out" > "$f"
+    '';
 in {
   options.homelab.services.servarr = {
     enable = lib.mkEnableOption "the *arr stack (Radarr/Sonarr/Prowlarr) + the qBittorrent reverse-proxy";
@@ -77,16 +97,41 @@ in {
     };
     services.prowlarr.enable = true;
 
+    # API keys come from sops (<APP>__AUTH__APIKEY overrides config.xml), so sops
+    # is the source of truth and scripts/secret-rotation/<app>-api-key.sh can
+    # rotate them. Root-read EnvironmentFile (works for prowlarr's DynamicUser);
+    # restartUnits applies a new key on deploy. Copies: doc1 arr-api-keys.env.
+    # docs/wiki/infrastructure/secret-rotation.md
+    sops.secrets = lib.listToAttrs (map (app:
+      lib.nameValuePair "${app}-env" {
+        sopsFile = config.homelab.secrets.sopsFile "${app}.env";
+        format = "dotenv";
+        key = "";
+        mode = "0400";
+        restartUnits = ["${app}.service"];
+      })
+    apps);
+    services.radarr.environmentFiles = [config.sops.secrets."radarr-env".path];
+    services.sonarr.environmentFiles = [config.sops.secrets."sonarr-env".path];
+    services.prowlarr.environmentFiles = [config.sops.secrets."prowlarr-env".path];
+
     # Track stable releases. NixOS owns package updates, so mark the mechanism as
     # external; Servarr parses this enum case-sensitively (nixpkgs uses "external").
-    systemd.services.radarr.environment = {
-      RADARR__UPDATE__BRANCH = "master";
-      RADARR__UPDATE__MECHANISM = lib.mkForce "External";
-    };
-    systemd.services.sonarr.environment = {
-      SONARR__UPDATE__BRANCH = "main";
-      SONARR__UPDATE__MECHANISM = lib.mkForce "External";
-    };
+    systemd.services = lib.mkMerge [
+      (lib.genAttrs apps (app: {
+        serviceConfig.ExecStartPre = ["-${apiKeySync app}"];
+      }))
+      {
+        radarr.environment = {
+          RADARR__UPDATE__BRANCH = "master";
+          RADARR__UPDATE__MECHANISM = lib.mkForce "External";
+        };
+        sonarr.environment = {
+          SONARR__UPDATE__BRANCH = "main";
+          SONARR__UPDATE__MECHANISM = lib.mkForce "External";
+        };
+      }
+    ];
 
     homelab = {
       # LAN-wide *.ablz.au via this host's nginx + ACME. Loopback upstreams for the

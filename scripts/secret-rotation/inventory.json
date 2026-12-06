@@ -638,6 +638,15 @@
   "secrets/hosts/proxmox-vm/wix-api.env:WIX_SITE_ID": {
     "todo": "no recipe yet"
   },
+  "secrets/hosts/servarr/prowlarr.env:PROWLARR__AUTH__APIKEY": {
+    "todo": "no recipe yet"
+  },
+  "secrets/hosts/servarr/radarr.env:RADARR__AUTH__APIKEY": {
+    "todo": "no recipe yet"
+  },
+  "secrets/hosts/servarr/sonarr.env:SONARR__AUTH__APIKEY": {
+    "todo": "no recipe yet"
+  },
   "secrets/hosts/wsl/ops-sync-cifs.cred:data": {
     "todo": "no recipe yet"
   },
