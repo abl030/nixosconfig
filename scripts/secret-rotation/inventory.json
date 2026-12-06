@@ -607,7 +607,7 @@
     "config": "not a secret (identifier, path, URL or setting kept alongside secrets)"
   },
   "secrets/hosts/proxmox-vm/unifi-mcp.env:UNIFI_PASSWORD": {
-    "todo": "no recipe yet"
+    "recipe": "unifi-admin-password"
   },
   "secrets/hosts/proxmox-vm/unifi-mcp.env:UNIFI_PORT": {
     "config": "not a secret (identifier, path, URL or setting kept alongside secrets)"
