@@ -79,10 +79,7 @@ in {
             hostname = "s-a55";
             user = "u0_a357";
             port = 8022;
-            # P-384 fleet key first; the pre-PQ key stays offered until this
-            # device's authorized_keys has the new one (it was offline at the
-            # PQ migration — docs/wiki/infrastructure/post-quantum-crypto-migration.md).
-            identityFile = ["~/.ssh/id_ecdsa" "~/.ssh/id_ed25519_legacy_offline"];
+            identityFile = "~/.ssh/id_ecdsa"; # P-384 fleet key (PQ migration)
             extraOptions = {
               ServerAliveInterval = "30";
               ServerAliveCountMax = "3";
@@ -130,13 +127,13 @@ in {
               forwardX11Trusted = false;
             }
             // lib.optionalAttrs cfg.localAgent.enable {
-              # The personal key is non-default-named (~/.ssh/id_doc1). GNOME's
-              # gcr-ssh-agent auto-loaded it; a plain ssh-agent does NOT, and
-              # there is no default-named key for ssh to fall back on. So once
-              # gcr is gone we must point ssh at the key explicitly — otherwise
-              # it would offer nothing and lock us out. ssh loads it from disk,
-              # prompts once, then AddKeysToAgent caches it for 1h.
-              identityFile = "~/.ssh/id_doc1";
+              # The personal doc1 entry keys are non-default-named, so ssh must
+              # be pointed at them explicitly or it offers nothing and locks us
+              # out. doc1 requires BOTH (AuthenticationMethods
+              # publickey,publickey): the P-384 key, then the YubiKey FIDO key
+              # (fingerprint on every use, even from the agent).
+              # docs/wiki/infrastructure/post-quantum-crypto-migration.md
+              identityFile = ["~/.ssh/id_doc1_p384" "~/.ssh/id_doc1_sk"];
             };
         };
     };

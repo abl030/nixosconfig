@@ -171,6 +171,19 @@ in {
     # 2. Authorized Keys (Sourced from hosts.nix)
     users.users.${user}.openssh.authorizedKeys.keys = authorizedKeys;
 
+    # 2a. Two-key front door (doc1 only, hosts.nix `twoKeyLogin`): a login
+    # must present two different authorized keys, in practice the device's
+    # P-384 key plus its YubiKey FIDO key. The listed addresses (the phone,
+    # whose key is also from=-pinned to that address) need one key.
+    # mkAfter keeps the Match blocks last in sshd_config.
+    # See docs/wiki/infrastructure/post-quantum-crypto-migration.md
+    services.openssh.extraConfig = lib.mkIf (hostConfig ? twoKeyLogin) (lib.mkAfter ''
+      Match User ${user} Address ${lib.concatStringsSep "," hostConfig.twoKeyLogin.singleKeyAddresses}
+        AuthenticationMethods publickey
+      Match User ${user}
+        AuthenticationMethods publickey,publickey
+    '');
+
     # 3. Decrypt the Master Identity (System Level)
     # We do this here because only root can read the Host Key needed to decrypt it
     # Can be disabled for isolated/sandbox VMs via deployIdentity = false

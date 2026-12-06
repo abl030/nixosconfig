@@ -36,24 +36,30 @@ let
   # the doc1 stepping-stone. See issue #270.
   fleetKeys = [fleetIdentity];
 
-  # Phone (Termux on Galaxy A55) — separate identity, revocable if lost. Reaches
-  # the doc1 bastion only; never a sibling. (Old root@pihole key dropped in #270.)
-  phoneKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHmUU7BKMmjF53n0uCOg1w6uRe1erG13nembAiIE8ybN phone-fleet@s-a55";
+  # Phone (Termux on Galaxy A55): separate identity, revocable if lost, no
+  # passphrase (owner's choice). Reaches the doc1 bastion only, never a sibling,
+  # and only from its own tailnet address. That address is also the one-key
+  # carve-out in doc1's two-key rule (twoKeyLogin below).
+  phoneTailnetIp = "100.102.60.123";
+  phoneKey = "ecdsa-sha2-nistp384 AAAAE2VjZHNhLXNoYTItbmlzdHAzODQAAAAIbmlzdHAzODQAAABhBBfctrWaooD1N4Uo+WXx+QpeY4LIe1Lg0zFk86FSyDV7Zk59j7awWD/BQUrb1UfgmoHAjrYWOo3HWqXRSiHU9Al8BjeaZEUAblXfDRz1s6dXYdx1UWDxkumU3h/EZ6xOsw== phone-fleet@s-a55-p384";
 
-  # doc1 bastion entry keys — per-device, passphrase-protected, also on GitHub.
-  # Authorized on doc1 ONLY (the bastion's front door); siblings never trust these.
+  # doc1 bastion entry keys, two per workstation: ~/.ssh/id_doc1_p384 (ECDSA
+  # P-384) and ~/.ssh/id_doc1_sk (ed25519-sk on the owner's YubiKey,
+  # verify-required). doc1 demands two different keys per login (twoKeyLogin).
+  # Authorized on doc1 ONLY; siblings never trust these. The pre-2026-12 ed25519
+  # personal keys were removed as compromised (passphrase leaked); devices are
+  # re-added as their new keys arrive.
+  # docs/wiki/infrastructure/post-quantum-crypto-migration.md
   bastionDeviceKeys = [
-    "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBl/6XgvT5NLe1R0Yu0Lduy/4nYnyDgAufGFppUJfUom abl030@epimetheus-bastion"
-    "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIPyOTF8UNEwGkxNpzcdetGGShyX6aAG3BBk/8jLeCg11 abl030@framework-bastion"
-    "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEmXjAlxENRxMQ1qmw/K5nsLiHLFByywTqQdotRAye79 abl030@wsl-bastion"
   ];
 
-  # doc1's front door trusts ONLY these: the per-device entry keys + the phone,
-  # each pinned with from= so a key only works from inside the tailnet or home
-  # LAN — never the open internet. No fleet key / pihole inbound. The passphrase
-  # on each key is the real gate; from= bounds where it can be presented. #270.
+  # doc1's front door trusts ONLY these, each pinned with from= so a key only
+  # works from inside the tailnet or home LAN, never the open internet. No fleet
+  # key inbound. #270.
   bastionFrom = ''from="100.64.0.0/10,192.168.1.0/24"'';
-  bastionKeys = map (k: "${bastionFrom} ${k}") (bastionDeviceKeys ++ [phoneKey]);
+  bastionKeys =
+    map (k: "${bastionFrom} ${k}") bastionDeviceKeys
+    ++ [''from="${phoneTailnetIp}" ${phoneKey}''];
 
   gitSigningKeys = {
     epimetheusP384 = "ecdsa-sha2-nistp384 AAAAE2VjZHNhLXNoYTItbmlzdHAzODQAAAAIbmlzdHAzODQAAABhBEdNuTqJRiARHGU+xOHMCSIM4ttDM1FzZAzh3fya6PmGojz4Z/mnB54zTIDkIVCnnV3t/2tAv9t9OvDd9ttCY1VbNkD8A892AGw8qfb7wuJQeWcvoccmPRGX9ZOCt9duEw== git-signing:epimetheus";
@@ -297,6 +303,8 @@ in {
     # + phone, each from=-pinned to tailnet/LAN). No fleet/pihole inbound; the
     # fleet key it HOLDS (deployIdentity) is for reaching siblings, not entering.
     authorizedKeys = bastionKeys;
+    # Two different keys per login, except from the phone (one key).
+    twoKeyLogin.singleKeyAddresses = [phoneTailnetIp];
     # forgejo#2: the ONE bastion — passwordless sudo + the deploy-trigger key +
     # the `fleet-deploy` wrapper come from homelab.fleetDeploy.role = "bastion"
     # set in hosts/proxmox-vm/configuration.nix (the only host that may set it;
