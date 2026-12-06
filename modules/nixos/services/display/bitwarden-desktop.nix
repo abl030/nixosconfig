@@ -34,14 +34,22 @@ in {
         stays as the fallback in the same stack
       '';
 
-      requirePin = lib.mkOption {
-        type = lib.types.bool;
-        default = true;
+      verification = lib.mkOption {
+        type = lib.types.enum ["builtin" "pin" "touch"];
+        default = "builtin";
         description = ''
-          Require the key's FIDO2 PIN as well as a touch. polkit-1 also
-          gates admin actions such as pkexec, so a touch alone would let
-          anyone at the unlocked session with the key plugged in become
-          root. With the PIN the factor is the key plus something known.
+          What the key must check besides possession:
+
+          - `builtin`: FIDO2 user verification by the key itself, which is
+            the fingerprint on a YubiKey Bio. pam_u2f verifies the UV flag
+            in the signed assertion. Keys without built-in UV are skipped
+            and the stack falls through to fingerprint/password. Enrol with
+            `pamu2fcfg -V`.
+          - `pin`: FIDO2 PIN typed into the polkit dialog plus a touch
+            (`pamu2fcfg -N`).
+          - `touch`: presence only. polkit-1 also gates admin actions such
+            as pkexec, so this lets anyone at the unlocked session with the
+            key plugged in become root.
         '';
       };
 
@@ -90,7 +98,14 @@ in {
             cue = true;
             userpresence = 1;
           }
-          // lib.optionalAttrs yk.requirePin {pinverification = 1;};
+          // {
+            builtin = {userverification = 1;};
+            pin = {pinverification = 1;};
+            touch = {};
+          }
+          .${
+            yk.verification
+          };
       };
 
       security.pam.services.polkit-1.u2f.enable = true;
