@@ -600,8 +600,9 @@ in {
     };
 
     promHostKey = lib.mkOption {
-      type = lib.types.strMatching "ssh-ed25519 [A-Za-z0-9+/=]+";
-      default = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIKxgJAe0s4TmE6fPADxB4EAEERKZ5Q1B0kTQiqQuckVd";
+      # P-384 since the PQ migration (docs/wiki/infrastructure/post-quantum-crypto-migration.md).
+      type = lib.types.strMatching "ecdsa-sha2-nistp384 [A-Za-z0-9+/=]+";
+      default = "ecdsa-sha2-nistp384 AAAAE2VjZHNhLXNoYTItbmlzdHAzODQAAAAIbmlzdHAzODQAAABhBAZlfBCeAgrW495X7jY0Ub9A7Oixm8tzTDdAQS3Q/Y9Ti9HLMS31ijC3yuSE0pm4xVSArA7IZCWczQA8YRJPjqZjveq18ZYXIhiCv845KoFkAB5bAwYdldiqO7ypXQqJXg==";
       description = "Pinned SSH host public key for prom; first-use trust is forbidden.";
     };
 
