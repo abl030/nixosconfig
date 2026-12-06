@@ -11,7 +11,7 @@
 }: let
   cfg = config.homelab.ssh;
   hostConfig = allHosts.${hostname};
-  inherit (hostConfig) user homeDirectory authorizedKeys;
+  inherit (hostConfig) user homeDirectory;
 in {
   imports = [
     ./inhibitors.nix
@@ -168,8 +168,8 @@ in {
     networking.firewall.interfaces."tailscale0".allowedTCPPorts =
       lib.mkIf cfg.tailnetOnly [22];
 
-    # 2. Authorized Keys (Sourced from hosts.nix)
-    users.users.${user}.openssh.authorizedKeys.keys = authorizedKeys;
+    # 2. Authorized Keys: set once in profiles/base.nix from hosts.nix (a
+    # second assignment here would merge and render every key twice).
 
     # 2a. Two-key front door (doc1 only, hosts.nix `twoKeyLogin`): a login
     # must present two different authorized keys, in practice the device's
