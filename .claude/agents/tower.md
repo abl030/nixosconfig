@@ -18,9 +18,16 @@ fleet SSH member (native OpenSSH, key-only root). Just run:
 ssh root@tower 'command...'        # MagicDNS → tailnet; or root@192.168.1.2 for the LAN path
 ```
 
-Auth is the default key (`~/.ssh/id_ed25519` = fleet identity) — no `-i` needed. If you ever
-hit a host-key-changed error, the old Tailscale-SSH key is stale:
-`ssh-keygen -R tower; ssh-keygen -R 100.103.140.44`, then reconnect. Full SSH model + the
+Auth is the default key (`~/.ssh/id_ecdsa` = P-384 fleet identity) — no `-i` needed. doc1
+verifies tower by its P-384 host key (`/boot/config/ssh/ssh_host_ecdsa384_key`, pinned in
+doc1's known_hosts for `tower`, `192.168.1.2`, `100.103.140.44`). tower also serves an
+ML-DSA hybrid host key, but OpenSSH 10.4 names it `ssh-mldsa44-ed25519@openssh.com` and
+doc1's 10.6 only knows `ssh-mldsa44-ed25519`, so doc1 uses P-384 until Unraid ships 10.6;
+then pin the same key under the new name. Host-key config lives in
+`/boot/config/ssh/sshd_config` (backup `sshd_config.bak-20261206`); `HostKey` lines must sit
+before the `Match` block. Never "fix" a host-key-changed error with `ssh-keygen -R` blindly:
+check the fingerprint over an already-verified path first
+(docs/wiki/infrastructure/pq-exposure-register.md). Full SSH model + the
 flash persistence map + rollback: `docs/wiki/infrastructure/tower-unraid-fleet-ssh.md`.
 
 ## ⚠️ Operational gotchas (learned the hard way — read before poking)
