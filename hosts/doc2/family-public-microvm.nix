@@ -319,17 +319,13 @@ in {
           listenAddresses = [{addr = guestAddress;}];
           # On the volume: the root disk is rebuilt every boot, and doc1 pins
           # this key.
-          # ECDSA P-384 (PQ migration) is replacing the ed25519 pin; ed25519 goes once doc1
-          # pins the new key. docs/wiki/infrastructure/post-quantum-crypto-migration.md
+          # ECDSA P-384 since the PQ migration (ed25519 retired).
+          # docs/wiki/infrastructure/post-quantum-crypto-migration.md
           hostKeys = [
             {
               path = "${siteRoot}/ssh/ssh_host_ecdsa384_key";
               type = "ecdsa";
               bits = 384;
-            }
-            {
-              path = "${siteRoot}/ssh/ssh_host_ed25519_key";
-              type = "ed25519";
             }
           ];
           settings = {

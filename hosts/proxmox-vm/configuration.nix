@@ -342,7 +342,7 @@
         # family.barrett-lennard.com via doc2's familypub guest (#250).
         publicSite = {
           enable = true;
-          hostKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJ94hE47yW3YipoSFR/+8hfG3f8hUiHCQGopGz1pfGs/";
+          hostKey = "ecdsa-sha2-nistp384 AAAAE2VjZHNhLXNoYTItbmlzdHAzODQAAAAIbmlzdHAzODQAAABhBG8KVohXUHnNZ4/NwsziMkGbE8R+8j1jtCxkVwhB3+npwYQrs4AyVMwKr4FQqh0CF9j1KuaulonGq6YxyASR1934xKc118PgcC8wiY43msirC+6udrOc4Oxs7Uslunh1Fw==";
           reports.enable = true;
         };
         # tainsh.ablz.au (Rosie Tainsh's family): live since 2026-11-08, open
