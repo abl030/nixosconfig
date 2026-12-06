@@ -14,36 +14,45 @@ left to the retention job.
 
 Usage:
   ai-sessions projects
-  ai-sessions list   [-p PROJECT] [--since WHEN] [--grep TEXT] [--typed] [-n N]
+  ai-sessions list   [-p PROJECT] [--since WHEN] [--until WHEN] [--grep TEXT]
+                     [--typed] [--endings [CHARS]] [-n N]
   ai-sessions search WORD... [-p PROJECT] [--role ROLES] [--since WHEN]
-                     [--session ID] [--any] [--recent] [--raw] [--current] [-n N]
-  ai-sessions read   SESSION [--around SEQ | --from A --to B | --tail N]
-                     [--agent ID] [--role ROLES] [--full]
-  ai-sessions said   [SESSION] [-p PROJECT] [--since WHEN] [--context [CHARS]]
+                     [--until WHEN] [--session ID] [--sessions] [--any]
+                     [--recent] [--raw] [--current] [-n N]
+  ai-sessions read   SESSION... [--around SEQ | --from A --to B | --tail N]
+                     [--agent ID] [--role ROLES] [--brief] [--full]
+  ai-sessions said   [SESSION] [-p PROJECT] [--since WHEN] [--until WHEN]
+                     [--grep TEXT] [--context [CHARS]]
   ai-sessions query  "SQL" [-p PROJECT] [--full]
   ai-sessions schema
   ai-sessions archive [-p PROJECT] [--dry-run]
 
 PROJECT is `all`, a directory, a name under ~, or part of a project name; the
 default is the git repository you are standing in. SESSION is an id or the
-start of one and is found in any project. WHEN is 7d, 36h or 2026-12-01.
-Roles: user (what a person typed), assistant, thinking, tool_call,
-tool_result, task (a brief from a parent agent or a program, including the
-prompt of a `codex exec` run), notice (task and peer notifications,
-interruptions), summary (a context-compaction summary), meta.
+start of one and is found in any project. WHEN is 7d, 36h or 2026-12-01
+(--until a date includes that day).
+Roles: user (what a person typed), assistant (what it told them), thinking
+(its reasoning; in newer sessions short progress notes written between
+tool calls), tool_call, tool_result, task (a brief from a parent agent or a
+program, including the prompt of a `codex exec` run), notice (task and peer
+notifications, interruptions), summary (a context-compaction summary), meta.
 
 Finding things
-  A search hit reads SESSION[/AGENT] #SEQ. Open it with
-  `read SESSION --around SEQ`; AGENT is a subagent's thread, read with
-  `read SESSION/AGENT`. `read` shortens long text and says so; `--full` with
-  `--from N --to N` prints one event whole. `read SESSION --tail 5` is how a
-  session ended.
+  `search WORDS --sessions` lists the sessions that mention something, most
+  talked-about first; plain `search` lists the hits, what was said before
+  tool calls and their output. A hit reads SESSION[/AGENT] #SEQ: open it
+  with `read SESSION --around SEQ` (AGENT is a subagent's thread, read with
+  `read SESSION/AGENT`). `read` shortens long text and says so; `--full`
+  with `--from N --to N` prints one event whole, `--brief` gives a session
+  one line per event, `read A B C --tail 1 --role assistant` is how several
+  sessions ended and `list --endings` how each one in a project was left.
   What a person typed is short, misspelt and often never names the topic
   ("1.", "yes do it"), so a keyword search of --role user misses most of it.
-  Find the session by topic with no --role (or `list --grep`), then
-  `said SESSION --context` prints everything they typed there, each with the
-  end of the reply they were answering. For "did they ever say…" read it
-  all: `said --since 30d`.
+  Find the session by topic with no --role, then `said SESSION --context`
+  prints everything they typed there, each with the reply it answers (a
+  one-word answer gets the whole question). For "did they ever say…" read
+  it all: `said --since 30d`, narrowed if need be with --grep (--context
+  there adds the end of each reply and triples the size).
   No hit is not a no. Every search ends by saying which projects and dates
   it covered; the default is only the repository you are in (`-p all` for
   everything, `projects` to see what exists) and the session you are in is
@@ -71,7 +80,7 @@ HOME = os.path.expanduser("~")
 STATE = os.path.join(os.environ.get("XDG_STATE_HOME", os.path.join(HOME, ".local/state")), "ai-sessions")
 ARCHIVE = os.path.join(STATE, "archive")
 INDEX = os.path.join(os.environ.get("XDG_CACHE_HOME", os.path.join(HOME, ".cache")), "ai-sessions", "index.db")
-INDEX_VERSION = 2
+INDEX_VERSION = 3
 MAX_EVENT = 2_000_000  # characters kept per event; longer text keeps its head and tail
 BARE_KINDS = (b"ai-title", b"agent-name")
 PERSISTED = re.compile(r"Full output saved to: (\S+\.txt)")
@@ -558,7 +567,7 @@ DDL = (
     "drop table if exists sessions",
     """create table sessions(
       id integer primary key, path text unique, size int, mtime_ns int,
-      account text, project text, session text, agent text, cwd text, title text,
+      account text, project text, repo text, session text, agent text, cwd text, title text,
       started text, ended text, n_events int, n_user int, first_prompt text)""",
     "create index sessions_scope on sessions(account, project)",
     "create index sessions_id on sessions(session)",
@@ -567,13 +576,14 @@ DDL = (
       ts text, role text, tool text, text text)""",
     "create index events_thread on events(sid, seq)",
     "create index events_role on events(role, ts)",
+    "create index events_session on events(session, seq)",
     "create virtual table events_fts using fts5(text, content='events', content_rowid='id', tokenize='porter unicode61')",
     """create trigger events_ai after insert on events begin
       insert into events_fts(rowid, text) values (new.id, new.text); end""",
     """create trigger events_ad after delete on events begin
       insert into events_fts(events_fts, rowid, text) values ('delete', old.id, old.text); end""",
     "create table shadows(path text primary key, size int, mtime_ns int, account text, project text, session text, agent text)",
-    """create view log as select e.id, s.account, s.project, e.session, e.agent, e.seq, e.ts,
+    """create view log as select e.id, s.account, s.repo, s.project, e.session, e.agent, e.seq, e.ts,
       datetime(e.ts, 'localtime') as local, e.role, e.tool, e.text, s.title
       from events e join sessions s on s.id = e.sid""",
 )
@@ -659,9 +669,9 @@ def sync_index(db, projects):
                 continue
             prompts = [e["text"] for e in events if e["role"] in ("user", "task")]
             cur = db.execute(
-                "insert into sessions(path, size, mtime_ns, account, project, session, agent, cwd, title, started, ended, n_events, n_user, first_prompt)"
-                " values (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-                (path, on_disk[path][0], on_disk[path][1], account, project, session, agent,
+                "insert into sessions(path, size, mtime_ns, account, project, repo, session, agent, cwd, title, started, ended, n_events, n_user, first_prompt)"
+                " values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                (path, on_disk[path][0], on_disk[path][1], account, project, base_name(project), session, agent,
                  header.get("cwd"), header.get("title"), header.get("start"), header.get("end"), len(events),
                  sum(1 for e in events if e["role"] == "user"), prompts[0][:500] if prompts else None))
             sid = cur.lastrowid
@@ -736,8 +746,32 @@ def since_utc(when):
         try:
             moment = datetime.datetime.fromisoformat(when).astimezone()
         except ValueError:
-            die("can't read --since %r (use 7d, 36h or 2026-12-01)" % when)
+            die("can't read the time %r (use 7d, 36h or 2026-12-01)" % when)
     return moment.astimezone(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S")
+
+
+def until_utc(when):
+    """The end of a --until: a bare date takes in that whole day."""
+    if when and re.fullmatch(r"\d{4}-\d{2}-\d{2}", when):
+        try:
+            when = (datetime.date.fromisoformat(when) + datetime.timedelta(days=1)).isoformat()
+        except ValueError:
+            pass
+    return since_utc(when)
+
+
+def between_dates(args):
+    """The --since/--until of a command as (sql on a ts column named {ts}, params, words for the footer)."""
+    sql, params, words = "", [], ""
+    if args.since:
+        sql += " and {ts} >= ?"
+        params.append(since_utc(args.since))
+        words += ", --since %s" % args.since
+    if args.until:
+        sql += " and {ts} < ?"
+        params.append(until_utc(args.until))
+        words += ", --until %s" % args.until
+    return sql, params, words
 
 
 def one_line(text, width):
@@ -811,11 +845,13 @@ def cmd_list(args):
     projects = scope(args.project)
     db = prepare(projects)
     where, params = in_scope(projects)
-    sql = "select session, started, ended, n_user, project, account, title, first_prompt from sessions s where agent = '' and " + where
-    since = since_utc(args.since)
-    if since:
+    sql = "select session, started, ended, n_user, project, account, title, first_prompt, id from sessions s where agent = '' and " + where
+    if args.since:
         sql += " and ended >= ?"
-        params.append(since)
+        params.append(since_utc(args.since))
+    if args.until:
+        sql += " and started < ?"
+        params.append(until_utc(args.until))
     if args.grep:
         sql += " and (title like ? or first_prompt like ?)"
         params += ["%" + args.grep + "%"] * 2
@@ -823,15 +859,22 @@ def cmd_list(args):
         sql += " and n_user > 0"
     rows = db.execute(sql + " order by started desc limit ?", params + [args.n]).fetchall()
     print("SESSION   STARTED           MIN  YOU  PROJECT / TITLE / first prompt")
-    for session, started, ended, n_user, project, account, title, first in rows:
+    for session, started, ended, n_user, project, account, title, first, sid in rows:
         try:
             mins = int((datetime.datetime.fromisoformat(ended.replace("Z", "+00:00")) - datetime.datetime.fromisoformat(started.replace("Z", "+00:00"))).total_seconds() // 60)
         except (AttributeError, ValueError):
             mins = 0
         where_ = short(project) + ("" if account == "claude" else "@" + account.removeprefix("claude-"))
         print("%s  %s %4d %4d  %s | %s | %s" % (session[:8], local(started), mins, n_user, where_, title or "-", one_line(first, 90)))
+        if args.endings:
+            end = db.execute("select seq, text from events where sid = ? and role = 'assistant' order by seq desc limit 1", (sid,)).fetchone()
+            if end:
+                tail = " ".join(end[1].split())
+                print("          ended #%d: %s%s" % (end[0], "…" if len(tail) > args.endings else "", tail[-args.endings:]))
     print("-- %d shown, newest first, from %s. YOU is the messages a person typed (--typed hides sessions with none)." % (
         len(rows), covered(db, projects, args.project == "all")[0]))
+    if args.grep:
+        print("   --grep looks at titles and first prompts only. Sessions that mention it anywhere: ai-sessions search %s --sessions" % args.grep)
 
 
 def fts_query(words, raw, either=False):
@@ -860,54 +903,83 @@ def cmd_search(args):
         cond += " and e.session != ?"  # the asking session's own prompt and commands would match everything it asks
         params.append(here)
         left_out = "; the session you are in (%s) is left out, --current puts it back" % here[:8]
-    since = since_utc(args.since)
-    if since:
-        cond += " and e.ts >= ?"
-        params.append(since)
+    dated, dates, when = between_dates(args)
+    cond += dated.format(ts="e.ts")
+    params += dates
+    # What was said outranks tool calls and their output, which repeat it many times over.
+    order = "e.ts desc" if args.recent else "case e.role when 'user' then 0 when 'assistant' then 1 else 2 end, rank"
     try:
-        order = " order by %s limit ?" % ("e.ts desc" if args.recent else "rank")
-        rows = db.execute("select e.session, e.agent, e.seq, e.ts, e.role, e.tool, snippet(events_fts, 0, '>>', '<<', ' … ', 28)" + joins + cond + order,
-                          params + [args.n]).fetchall()
-        total = len(rows) if len(rows) < args.n else db.execute("select count(*)" + joins + cond, params).fetchone()[0]
+        if args.sessions:
+            grouped = " group by e.session order by sum(e.role in ('user', 'assistant')) desc, count(*) desc limit ?"
+            rows = db.execute("select e.session, count(*), sum(e.role = 'user'), sum(e.role = 'assistant'), max(e.ts)" + joins + cond + grouped,
+                              params + [args.n]).fetchall()
+            by_role = []
+        else:
+            picked = "select e.session, e.agent, e.seq, e.ts, e.role, e.tool, snippet(events_fts, 0, '>>', '<<', ' … ', 28)"
+            rows = db.execute(picked + joins + cond + " order by %s limit ?" % order, params + [args.n]).fetchall()
+            by_role = db.execute("select e.role, count(*)" + joins + cond + " group by e.role order by 2 desc", params).fetchall() if len(rows) >= args.n else []
     except sqlite3.OperationalError as err:
         die("search failed (%s); plain words work best, --raw takes FTS5 syntax" % err)
-    for sess, agent, seq, ts, role, tool, snip in rows:
-        print("%s #%d  %s  %s%s: %s" % (thread(sess, agent), seq, local(ts), role, " " + tool if tool else "", one_line(snip, 400)))
     looked, begins = covered(db, projects, args.project == "all" and not session)
     if session:
         looked = "session %s" % session[:8]
-    looked += (", --since %s" % args.since if args.since else "") + (", --role %s" % args.role if args.role else "") + left_out
-    if rows:
-        shown = "%d hit%s" % (total, "" if total == 1 else "s") if total == len(rows) else "%d of %d hits (-n %d for all)" % (len(rows), total, total)
+    looked += when + (", --role %s" % args.role if args.role else "") + left_out
+    if args.sessions and rows:
+        print("SESSION   LAST HIT          HITS  TYPED  SAID  PROJECT | TITLE")
+        for sess, hits, typed, said, last in rows:
+            main = db.execute("select project, account, title from sessions where session = ? order by agent limit 1", (sess,)).fetchone()
+            place = short(main[0]) + ("" if main[1] == "claude" else "@" + main[1].removeprefix("claude-"))
+            print("%s  %s %5d  %5d %5d  %s | %s" % (sess[:8], local(last), hits, typed, said, place, main[2] or "-"))
+        print("-- %d session%s%s in %s. TYPED and SAID are the hits in what the person typed and in the assistant's replies; the rest are tool calls and output."
+              " Next: ai-sessions said SESSION --context" % (len(rows), "" if len(rows) == 1 else "s", " (-n for more)" if len(rows) >= args.n else "", looked))
+    elif rows:
+        for sess, agent, seq, ts, role, tool, snip in rows:
+            print("%s #%d  %s  %s%s: %s" % (thread(sess, agent), seq, local(ts), role, " " + tool if tool else "", one_line(snip, 400)))
+        total = sum(n for _, n in by_role) or len(rows)
+        shown = "%d hit%s" % (total, "" if total == 1 else "s") if total == len(rows) else "%d of %d hits (%s; -n %d for all)" % (
+            len(rows), total, ", ".join("%s %d" % pair for pair in by_role), total)
         print("-- %s in %s. Open one: ai-sessions read SESSION --around SEQ" % (shown, looked))
     else:
-        print("-- 0 hits in %s." % looked)
         tries = ["fewer words"] + ([] if args.any or args.raw else ["--any (one of the words is enough)"]) + (
             [] if args.project == "all" or session else ["-p all (every project)"]) + (["no --role"] if args.role else [])
+        print("-- 0 hits in %s." % looked)
         print("   No hit is not a no. This log starts %s; anything older is not in it. %s. Try: %s. What a person typed is short and"
               " misspelt, so find the session by topic and read it: ai-sessions said SESSION --context" % (
                   begins, "The query went to FTS5 as written" if args.raw else "One of the words was enough" if args.any else "All the words had to be in one message",
                   "; ".join(tries)))
 
 
-def show(rows, caps):
+def show(rows, caps, mark=None, brief=False):
     """Print events in order; return the seq of the first one that had to be shortened."""
     cut = None
     for seq, ts, role, tool, text in rows:
+        head = "#%d %s %s%s" % (seq, local(ts, "%d %b %H:%M"), role, " " + tool if tool else "")
+        if brief:
+            print("%s: %s" % (head, one_line(text, 160)))
+            continue
         cap = caps.get(role, caps.get("*"))
+        if cap and seq == mark:
+            cap = max(cap, 8000)
         if cap and len(text) > cap:
             text = text[:cap] + " …[+%d chars]" % (len(text) - cap)
             cut = cut or seq
-        print("#%d %s %s%s" % (seq, local(ts, "%d %b %H:%M"), role, " " + tool if tool else ""))
+        print(head + ("   <== #%d" % seq if seq == mark else ""))
         print(text + "\n")
     return cut
 
 
 def cmd_read(args):
     roles = split_roles(args.role)
-    projects, session = find_session(args.session)
+    for number, wanted in enumerate(args.session):
+        if number:
+            print()
+        read_one(args, roles, wanted)
+
+
+def read_one(args, roles, wanted):
+    projects, session = find_session(wanted)
     db = prepare(projects)
-    agent = args.agent or (args.session.split("/")[1] if "/" in args.session else "")
+    agent = args.agent or (wanted.split("/")[1] if "/" in wanted else "")
     row = db.execute(
         "select id, agent, project, account, title, started, ended, cwd, n_events from sessions where session = ? and agent like ?"
         " order by agent = ? desc, agent, n_events desc limit 1", (session, agent + "%", agent)).fetchone()
@@ -915,32 +987,41 @@ def cmd_read(args):
         die("session %s has no thread %r" % (session[:8], agent))
     sid, agent, project, account, title, started, ended, cwd, n_events = row
     name = session[:8] + ("/" + agent[:8] if agent else "")
+    same_day = local(started, "%Y-%m-%d") == local(ended, "%Y-%m-%d")
     print("== %s%s | %s | %s | %s to %s | %d events | %s" % (
-        session, "/" + agent if agent else "", short(project), title or "-", local(started), local(ended, "%H:%M"), n_events, cwd or "?"))
+        session, "/" + agent if agent else "", short(project), title or "-", local(started), local(ended, "%H:%M" if same_day else "%Y-%m-%d %H:%M"),
+        n_events, cwd or "?"))
     subs = db.execute("select agent, title, n_events from sessions where session = ? and agent != '' order by started", (session,)).fetchall()
     if subs and not agent:
         print("   subagents: " + "; ".join("%s (%s, %d events)" % (a[:8], one_line(t, 50), n) for a, t, n in subs))
-    print()
     sql, params = "select seq, ts, role, tool, text from events where sid = ?", [sid]
     if roles:
         sql += " and role in (%s)" % ",".join("?" * len(roles))
         params += roles
     ranged = bool(args.around or args.start or args.end or args.tail)
     low, high = args.start or 1, args.end or n_events
+    span = args.context if args.context is not None else (3 if roles else 8)
     if args.around and roles:  # the nearest events of those roles, not a window the filter then empties
-        rows = db.execute(sql + " and seq <= ? order by seq desc limit ?", params + [args.around, args.context + 1]).fetchall()[::-1]
-        rows += db.execute(sql + " and seq > ? order by seq limit ?", params + [args.around, args.context]).fetchall()
+        rows = db.execute(sql + " and seq <= ? order by seq desc limit ?", params + [args.around, span + 1]).fetchall()[::-1]
+        rows += db.execute(sql + " and seq > ? order by seq limit ?", params + [args.around, span]).fetchall()
+        if rows:
+            print("   showing #%d to #%d: the %d %s events up to #%d and the %d after (--context N for more or fewer)" % (
+                rows[0][0], rows[-1][0], span + 1, "/".join(roles), args.around, span))
     else:
         if args.around:
-            low, high = max(low, args.around - args.context), min(high, args.around + args.context)
+            low, high = max(low, args.around - span), min(high, args.around + span)
+            print("   showing #%d to #%d: %d events either side of #%d (--context N for more or fewer)" % (low, high, span, args.around))
         sql += " and seq between ? and ?"
         params += [low, high]
         if args.tail:
             rows = db.execute(sql + " order by seq desc limit ?", params + [args.tail]).fetchall()[::-1]
         else:
             rows = db.execute(sql + " order by seq", params).fetchall()
+    print()
     if args.full:
         caps, hide = {}, ()
+    elif args.around:  # the event asked for at length, its neighbours for orientation
+        caps, hide = {"*": 600, "user": 8000, "assistant": 2500, "task": 2500}, () if roles else ("meta", "summary")
     elif ranged or roles:
         caps, hide = {"*": 2000, "user": 8000, "assistant": 8000, "task": 8000}, () if roles else ("meta", "summary")
     else:
@@ -952,8 +1033,10 @@ def cmd_read(args):
         if held:
             print("   #%d to #%d holds: %s." % (max(low, 1), min(high, n_events), ", ".join("%d %s" % (n, r) for r, n in held)))
         return
-    cut = show(rows, caps)
-    if cut:
+    cut = show(rows, caps, mark=args.around, brief=args.brief)
+    if args.brief:
+        print("\n-- one line per event. Read some whole: ai-sessions read %s --from SEQ --to SEQ" % name)
+    elif cut:
         print("-- text ending …[+N chars] was shortened. One event whole: ai-sessions read %s --from %d --to %d --full" % (name, cut, cut))
 
 
@@ -972,11 +1055,14 @@ def cmd_said(args):
     if session:
         sql += " and e.session = ?"
         params.append(session)
-    since = since_utc(args.since)
-    if since:
-        sql += " and e.ts >= ?"
-        params.append(since)
-    last, count = None, 0
+    dated, dates, when = between_dates(args)
+    sql += dated.format(ts="e.ts")
+    params += dates
+    terms = [t.strip() for t in (args.grep or "").split(",") if t.strip()]
+    if terms:
+        sql += " and (%s)" % " or ".join(["e.text like ?"] * len(terms))
+        params += ["%" + t + "%" for t in terms]
+    last, count, shown = None, 0, None
     for sess, title, seq, ts, text, sid in db.execute(sql + " order by s.started, e.seq", params).fetchall():
         if sess != last:
             print("== %s | %s" % (sess[:8], title or "-"))
@@ -985,11 +1071,21 @@ def cmd_said(args):
         print("#%d %s" % (seq, local(ts, "%d %b %H:%M")))
         if args.context:
             asked = db.execute("select seq, text from events where sid = ? and seq < ? and role = 'assistant' order by seq desc limit 1", (sid, seq)).fetchone()
-            if asked:
+            if asked and (sid, asked[0]) == shown:
+                print("  [answering #%d, as above]" % asked[0])
+            elif asked and session and len(text.strip()) <= 80:  # a short answer means nothing without the whole question
+                room = max(args.context, 3000)
+                body = asked[1].strip()[-room:]
+                print("  [answering #%d%s:" % (asked[0], ", its last %d characters" % room if len(asked[1].strip()) > room else ""))
+                print("\n".join("  | " + line for line in body.splitlines()) + "\n  ]")
+            elif asked:
                 tail = " ".join(asked[1].split())
                 print("  [answering #%d: %s%s]" % (asked[0], "…" if len(tail) > args.context else "", tail[-args.context:]))
+            shown = (sid, asked[0]) if asked else None
         print(text + "\n")
-    looked = "session %s" % session[:8] if session else covered(db, projects, args.project == "all")[0] + (", --since %s" % args.since if args.since else "")
+    looked = ("session %s" % session[:8] if session else covered(db, projects, args.project == "all")[0]) + when
+    if terms:
+        looked += ", holding %s" % " or ".join(repr(t) for t in terms)
     print("-- %d message%s typed by a person in %s. Main conversations only; a reply given through another tool is in that tool's result, not here." % (
         count, "" if count == 1 else "s", looked))
 
@@ -1014,26 +1110,31 @@ Archive: %s/<account>/<project>/<session>[.<agent>].jsonl.gz
 
 sessions  one row per transcript thread (agent = '' is the main conversation;
           account is claude, claude-<name> or codex)
-  id, account, project, session, agent, cwd, title, started, ended,
-  n_events, n_user (messages a person typed), first_prompt, path, size, mtime_ns
+  id, account, repo (the name `projects` and `list` print), project (the
+  directory name on disk, worktrees apart), session, agent, cwd, title,
+  started, ended, n_events, n_user (messages a person typed), first_prompt,
+  path, size, mtime_ns
 events    one row per piece of text, in order (seq) within its thread
   id, sid -> sessions.id, session, agent, seq, ts (UTC), role, tool, text
 log       events joined to their session: the easy table to query
-  id, account, project, session, agent, seq, ts (UTC), local (local time),
-  role, tool, text, title
+  id, account, repo, project, session, agent, seq, ts (UTC), local (local
+  time), role, tool, text, title
 events_fts  full-text index over events.text (rowid = events.id), stemmed
 shadows   shorter copies of a thread that also sits, whole, under another
           project (a session that moved into a worktree); not indexed
 
 Roles: %s
 The index holds every project anyone has listed, searched or queried, not
-only yours: filter with `project like '%%name%%'`. `query -p PROJECT` (default:
-this repository) only makes sure that project is indexed first; `-p all`
-indexes everything. Cells are cut at 400 characters unless --full.
+only yours: filter with `repo = 'name'`. `query -p PROJECT` (default: this
+repository) only makes sure that project is indexed first; `-p all` indexes
+everything. Cells are cut at 400 characters unless --full. Match a session
+with `session like 'abcd1234%%'`. Correlated subqueries over `log` are slow;
+group, or join sessions to events on events.sid = sessions.id.
 
 Examples
-  ai-sessions query "select role, count(*), sum(length(text)) from log where project like '%%nixosconfig%%' group by role"
-  ai-sessions query "select session, seq, local, text from log where role = 'user' and local between '2026-11-19' and '2026-11-20' order by local"
+  ai-sessions query "select role, count(*), sum(length(text)) from log where repo = 'nixosconfig' group by role"
+  ai-sessions query "select session, seq, local, text from log where repo = 'personal-assistant' and role = 'user' and local between '2026-11-19' and '2026-11-20' order by local"
+  ai-sessions query "select session, max(seq) as seq, local, substr(text, -300) from log where repo = 'personal-assistant' and agent = '' and role = 'assistant' group by session order by local"
   ai-sessions query "select session, seq, local, text from log where role = 'tool_call' and tool = 'Bash' and text like '%%--approved%%' order by ts desc limit 20"
   ai-sessions query "select e.session, e.seq, snippet(events_fts, 0, '[', ']', '…', 12) from events_fts join events e on e.id = events_fts.rowid where events_fts match 'land NEAR tax' limit 10"
 """ % (INDEX, ARCHIVE, ", ".join(ROLES)))
@@ -1057,8 +1158,11 @@ def main():
     p = sub.add_parser("list", help="sessions, newest first")
     project(p)
     p.add_argument("--since")
-    p.add_argument("--grep", help="only sessions whose title or first prompt contains this")
+    p.add_argument("--until")
+    p.add_argument("--grep", help="only sessions whose title or first prompt contains this (anything said in them: search WORDS --sessions)")
     p.add_argument("--typed", action="store_true", help="only sessions a person typed in (hides runs started by a program or an agent)")
+    p.add_argument("--endings", nargs="?", type=int, const=300, default=0, metavar="CHARS",
+                   help="under each session, the end of its last assistant message: how it was left (default 300 characters)")
     p.add_argument("-n", type=int, default=30)
     p.set_defaults(fn=cmd_list)
 
@@ -1067,8 +1171,10 @@ def main():
     project(p)
     p.add_argument("--role", help="comma-separated roles (default: everything but meta and summary)")
     p.add_argument("--since")
-    p.add_argument("--session")
-    p.add_argument("--recent", action="store_true", help="newest first instead of best match first")
+    p.add_argument("--until")
+    p.add_argument("--session", help="search one session only")
+    p.add_argument("--sessions", action="store_true", help="one line per session that mentions it, instead of one per hit")
+    p.add_argument("--recent", action="store_true", help="newest first, instead of what was said first and best match first")
     p.add_argument("--any", action="store_true", help="match text holding any one of the words, best matches first")
     p.add_argument("--raw", action="store_true", help='pass the query to FTS5 as written: one quoted argument such as \'refund OR "credit note"\', \'tax NEAR land\', \'invoic*\'')
     p.add_argument("--current", action="store_true", help="also search the session you are in (left out by default)")
@@ -1076,14 +1182,15 @@ def main():
     p.set_defaults(fn=cmd_search)
 
     p = sub.add_parser("read", help="read a session, or a window of it, in order")
-    p.add_argument("session")
+    p.add_argument("session", nargs="+")
     p.add_argument("--around", type=int, metavar="SEQ")
-    p.add_argument("--context", type=int, default=8, help="events either side of --around (default 8); with --role, that many events of those roles")
+    p.add_argument("--context", type=int, help="events either side of --around (default 8); with --role, that many events of those roles (default 3)")
     p.add_argument("--from", dest="start", type=int, metavar="SEQ")
     p.add_argument("--to", dest="end", type=int, metavar="SEQ")
     p.add_argument("--tail", type=int, metavar="N", help="the last N events (of --role, if given): how the session ended")
     p.add_argument("--agent", help="read a subagent's thread (id or start of one)")
     p.add_argument("--role", help="comma-separated roles to show")
+    p.add_argument("--brief", action="store_true", help="one line per event: an outline of the session")
     p.add_argument("--full", action="store_true", help="every role, nothing shortened")
     p.add_argument("-p", "--project", help=argparse.SUPPRESS)  # accepted and ignored: a session is found in any project
     p.set_defaults(fn=cmd_read)
@@ -1092,8 +1199,10 @@ def main():
     p.add_argument("session", nargs="?")
     project(p)
     p.add_argument("--since")
+    p.add_argument("--until")
+    p.add_argument("--grep", metavar="TEXT", help="only messages holding this text, any case; a,b,c for any of several")
     p.add_argument("--context", nargs="?", type=int, const=600, default=0, metavar="CHARS",
-                   help="before each message, the end of the assistant text it answers (default 600 characters)")
+                   help="before each message, the end of the assistant text it answers (default 600 characters; with one SESSION, 3000 before a short answer)")
     p.set_defaults(fn=cmd_said)
 
     p = sub.add_parser("query", help="read-only SQL over the index")
