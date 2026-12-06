@@ -23,6 +23,7 @@ Usage:
                      --at SEQ,SEQ] [--agent ID] [--role ROLES] [--brief] [--full]
   ai-sessions said   [SESSION] [-p PROJECT] [--since WHEN] [--until WHEN]
                      [--grep TEXT] [--context [CHARS]] [--brief [CHARS]]
+  ai-sessions asked  [SESSION] [-p PROJECT] [--since WHEN] [--until WHEN] [--open]
   ai-sessions query  "SQL" [-p PROJECT] [--full]
   ai-sessions schema
   ai-sessions archive [-p PROJECT] [--dry-run]
@@ -55,6 +56,10 @@ Finding things
   it all: `said --since 30d` (`--brief` when that is too long: one line a
   message), narrowed if need be with --grep (--context there adds the end
   of each reply and triples the size).
+  What was asked and never answered: `asked --since 30d` lists every reply
+  that ended on a question beside what was typed next, so the ones followed
+  by silence or by another subject stand out; `list --asking` is the short
+  form (sessions left on one). Then check each was not answered later.
   No hit is not a no. Every search ends by saying which projects and dates
   it covered; the default is only the repository you are in (`-p all` for
   everything, `projects` to see what exists) and the session you are in is
@@ -782,6 +787,30 @@ def one_line(text, width):
     return text if len(text) <= width else text[:width - 1] + "…"
 
 
+def asks(text):
+    """A reply left on a question: one near its end, or marked as waiting for an answer."""
+    return "?" in text[-700:] or "needs input:" in text
+
+
+def question_of(text, room):
+    """The end of a reply up to its last question mark: where the ask is."""
+    flat = " ".join(text.split())
+    cut = flat.rfind("?") + 1
+    if cut and len(flat) - cut < 700:
+        flat = flat[:cut]
+    return ("…" if len(flat) > room else "") + flat[-room:]
+
+
+def around_match(text, terms, width):
+    """One line of a message, moved along to the first of the terms when that is beyond the start."""
+    flat = " ".join((text or "").split())
+    at = [flat.lower().find(t.lower()) for t in terms if t.lower() in flat.lower()]
+    if len(flat) <= width or not at or min(at) < width * 2 // 3:
+        return one_line(flat, width)
+    start = max(0, min(at) - width // 3)
+    return "…" + flat[start:start + width - 2] + ("…" if start + width - 2 < len(flat) else "")
+
+
 def thread(row_session, row_agent):
     return row_session[:8] + ("/" + row_agent[:8] if row_agent else "")
 
@@ -868,7 +897,7 @@ def cmd_list(args):
             if end:
                 endings[row[8]] = end
     if args.asking:  # left on a question: the last thing said asks something, or is marked as waiting for an answer
-        rows = [r for r in rows if r[8] in endings and ("?" in endings[r[8]][1][-700:] or "needs input:" in endings[r[8]][1])][:args.n]
+        rows = [r for r in rows if r[8] in endings and asks(endings[r[8]][1])][:args.n]
     print("SESSION   STARTED           MIN  YOU  PROJECT / TITLE / first prompt")
     for session, started, ended, n_user, project, account, title, first, sid in rows:
         try:
@@ -885,7 +914,8 @@ def cmd_list(args):
         len(rows), covered(db, projects, args.project == "all")[0]))
     if args.asking:
         print("   --asking keeps the sessions whose last reply asks something. Whether it was answered later, elsewhere, is not checked:"
-              " ai-sessions said SESSION --context shows what was typed back, ai-sessions search WORDS --sessions --recent finds a later session.")
+              " ai-sessions search WORDS --sessions --recent finds a later session. Questions that were followed by a message on"
+              " something else are not here: ai-sessions asked --since WHEN lists every question with what was typed next.")
     if args.grep:
         print("   --grep looks at titles and first prompts only. Sessions that mention it anywhere: ai-sessions search %s --sessions" % args.grep)
 
@@ -960,9 +990,14 @@ def cmd_search(args):
         tries = ["fewer words"] + ([] if args.any or args.raw else ["--any (one of the words is enough)"]) + (
             [] if args.project == "all" or session else ["-p all (every project)"]) + (["no --role"] if args.role else [])
         print("-- 0 hits in %s." % looked)
-        print("   No hit is not a no. This log starts %s; anything older is not in it. %s. Try: %s. What a person typed is short and"
+        if session:
+            about = db.execute("select title, started, ended from sessions where session = ? order by n_events desc limit 1", (session,)).fetchone()
+            print("   That session is %r, %s to %s. If it is not the one you meant: ai-sessions search WORDS --sessions" % (
+                about[0] or "-", local(about[1]), local(about[2])))
+        print("   No hit is not a no. %s%s. Try: %s. What a person typed is short and"
               " misspelt, so find the session by topic and read it: ai-sessions said SESSION --context" % (
-                  begins, "The query went to FTS5 as written" if args.raw else "One of the words was enough" if args.any else "All the words had to be in one message",
+                  "" if session else "This log starts %s; anything older is not in it. " % begins,
+                  "The query went to FTS5 as written" if args.raw else "One of the words was enough" if args.any else "All the words had to be in one message",
                   "; ".join(tries)))
 
 
@@ -1080,11 +1115,25 @@ def cmd_said(args):
     dated, dates, when = between_dates(args)
     sql += dated.format(ts="e.ts")
     params += dates
-    terms = [t.strip() for t in (args.grep or "").split(",") if t.strip()]
-    if terms:
+    terms = [t.strip() for t in re.split(r"\\\||[|,]", args.grep or "") if t.strip()]
+    by_question = bool(terms and args.context)  # a short answer is kept when the question it answers holds the text
+    if terms and not by_question:
         sql += " and (%s)" % " or ".join(["e.text like ?"] * len(terms))
         params += ["%" + t + "%" for t in terms]
     rows = db.execute(sql + " order by s.started, e.seq", params).fetchall()
+    previous = "select seq, text from events where sid = ? and seq < ? and role = 'assistant' order by seq desc limit 1"
+    kept_for = set()
+    if by_question:
+        keep = []
+        for row in rows:
+            if any(t.lower() in row[4].lower() for t in terms):
+                keep.append(row)
+            elif len(row[4].strip()) <= 80:
+                asked = db.execute(previous, (row[5], row[2])).fetchone()
+                if asked and any(t.lower() in asked[1][-1500:].lower() for t in terms):
+                    keep.append(row)
+                    kept_for.add((row[5], row[2]))
+        rows = keep
     again: dict = {}  # a long message sent more than once in a session: a scheduled or repeated command
     for sess, _, seq, _, text, _ in rows:
         if len(text) >= 60:
@@ -1104,31 +1153,89 @@ def cmd_said(args):
         count += 1
         note = "   (sent %d more time%s, last at #%d: a scheduled or repeated command)" % (
             len(repeats) - 1, "" if len(repeats) == 2 else "s", repeats[-1]) if len(repeats) > 1 else ""
+        if (sid, seq) in kept_for:
+            note += "   (kept for the question it answers)"
         if args.brief:
-            print("#%d %s: %s%s" % (seq, local(ts, "%d %b %H:%M"), one_line(text, args.brief), note))
+            print("#%d %s: %s%s" % (seq, local(ts, "%d %b %H:%M"), around_match(text, terms, args.brief), note))
             continue
         print("#%d %s%s" % (seq, local(ts, "%d %b %H:%M"), note))
         if args.context:
-            asked = db.execute("select seq, text from events where sid = ? and seq < ? and role = 'assistant' order by seq desc limit 1", (sid, seq)).fetchone()
+            asked = db.execute(previous, (sid, seq)).fetchone()
+            whole = len(asked[1].strip()) if asked else 0
             if asked and (sid, asked[0]) == shown:
                 print("  [answering #%d, as above]" % asked[0])
             elif asked and session and len(text.strip()) <= 80:  # a short answer means nothing without the whole question
                 room = max(args.context, 1500)
                 body = asked[1].strip()[-room:]
-                print("  [answering #%d%s:" % (asked[0], ", its last %d characters" % room if len(asked[1].strip()) > room else ""))
+                print("  [answering #%d%s:" % (asked[0], ", the last %d of its %d characters" % (room, whole) if whole > room else ""))
                 print("\n".join("  | " + line for line in body.splitlines()) + "\n  ]")
             elif asked:
                 tail = " ".join(asked[1].split())
-                print("  [answering #%d: %s%s]" % (asked[0], "…" if len(tail) > args.context else "", tail[-args.context:]))
+                cut = len(tail) > args.context
+                size = ", the last %d of its %d characters" % (args.context, whole) if cut else ""
+                print("  [answering #%d%s: %s%s]" % (asked[0], size, "…" if cut else "", tail[-args.context:]))
             shown = (sid, asked[0]) if asked else None
         print(text + "\n")
     looked = ("session %s" % session[:8] if session else covered(db, projects, args.project == "all")[0]) + when
     if terms:
-        looked += ", holding %s" % " or ".join(repr(t) for t in terms)
+        looked += ", holding %s (anywhere, even inside a word)%s" % (
+            " or ".join(repr(t) for t in terms), ", or a short answer to a question holding it" if by_question else "")
     if copies:
         looked += "; %d more left out as copies in a resumed session" % copies
     print("-- %d message%s typed by a person in %s. Main conversations only; a reply given through another tool is in that tool's result, not here.%s" % (
         count, "" if count == 1 else "s", looked, " Whole messages: drop --brief, or ai-sessions read SESSION --at SEQ." if args.brief else ""))
+
+
+def cmd_asked(args):
+    if args.session:
+        projects, session = find_session(args.session)
+    else:
+        projects, session = scope(args.project), None
+    db = prepare(projects)
+    where, params = in_scope(projects)
+    sql = ("select e.session, s.title, e.seq, e.ts, e.role, e.text from events e join sessions s on s.id = e.sid"
+           " where e.agent = '' and e.role in ('user', 'assistant') and " + where)
+    if session:
+        sql += " and e.session = ?"
+        params.append(session)
+    dated, dates, when = between_dates(args)
+    sql += dated.format(ts="e.ts")
+    params += dates
+    pairs, held, seen = [], None, set()  # held: the last thing the assistant said before the next typed message
+
+    def close(reply):
+        if held and asks(held[4]) and (held[3], held[4]) not in seen:  # not a resumed session's copy of the same question
+            seen.add((held[3], held[4]))
+            pairs.append((held, reply))
+
+    for sess, title, seq, ts, role, text in db.execute(sql + " order by s.started, e.session, e.seq", params):
+        if held and held[0] != sess:
+            close(None)
+            held = None
+        if role == "assistant":
+            held = (sess, title, seq, ts, text)
+        else:
+            close((seq, text))
+            held = None
+    close(None)
+    last, silent = None, 0
+    for (sess, title, seq, ts, text), reply in pairs:
+        if args.open and reply:
+            continue
+        if sess != last:
+            print("== %s | %s" % (sess[:8], title or "-"))
+            last = sess
+        print("#%d %s asked: %s" % (seq, local(ts, "%d %b %H:%M"), question_of(text, args.chars)))
+        if reply:
+            print("     #%d typed next: %s" % (reply[0], one_line(reply[1], max(args.chars * 2 // 3, 80))))
+        else:
+            silent += 1
+            print("     nothing typed after it")
+    looked = ("session %s" % session[:8] if session else covered(db, projects, args.project == "all")[0]) + when
+    print("-- %d repl%s ended on a question in %s; %d had nothing typed after. The message typed next may be about something else,"
+          " and an answer in a later session or through another tool is not looked for: check before calling one open."
+          " Both whole: ai-sessions read SESSION --at SEQ,SEQ. Only the unanswered: --open" % (
+              len(pairs), "y" if len(pairs) == 1 else "ies", looked, silent))
 
 
 def cmd_query(args):
@@ -1182,8 +1289,17 @@ Examples
 """ % (INDEX, ARCHIVE, ", ".join(ROLES)))
 
 
+class Parser(argparse.ArgumentParser):
+    def error(self, message):
+        if message.startswith("unrecognized arguments"):
+            message += "\n  (to look for a word that starts with a dash, leave the dashes off: write, not --write)"
+        super().error(message)
+
+
 def main():
-    ap = argparse.ArgumentParser(prog="ai-sessions", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    if sys.argv[1:2] in (["said"], ["list"]):  # grep habits: -i is the default here
+        sys.argv[2:] = [a for a in sys.argv[2:] if a != "-i"]
+    ap = Parser(prog="ai-sessions", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
 
     def project(p):
@@ -1244,12 +1360,22 @@ def main():
     project(p)
     p.add_argument("--since")
     p.add_argument("--until")
-    p.add_argument("--grep", metavar="TEXT", help="only messages holding this text, any case; a,b,c for any of several")
+    p.add_argument("--grep", metavar="TEXT", help="only messages holding this text: anywhere, even inside a word, any case, no patterns;"
+                   " a,b or a|b for any of several. With --context a short answer is also kept when the question it answers holds the text")
     p.add_argument("--brief", nargs="?", type=int, const=200, default=0, metavar="CHARS",
-                   help="one line per message, its first 200 characters: for reading a long stretch whole")
+                   help="one line per message, 200 characters of it (from the --grep text if that is further in): for reading a long stretch whole")
     p.add_argument("--context", nargs="?", type=int, const=600, default=0, metavar="CHARS",
                    help="before each message, the end of the assistant text it answers (default 600 characters; with one SESSION, 1500 before a short answer)")
     p.set_defaults(fn=cmd_said)
+
+    p = sub.add_parser("asked", help="every reply that ended on a question, with what the person typed next")
+    p.add_argument("session", nargs="?")
+    project(p)
+    p.add_argument("--since")
+    p.add_argument("--until")
+    p.add_argument("--open", action="store_true", help="only the ones with nothing typed after them")
+    p.add_argument("--chars", type=int, default=300, metavar="N", help="how much of each question to show (default 300)")
+    p.set_defaults(fn=cmd_asked)
 
     p = sub.add_parser("query", help="read-only SQL over the index")
     p.add_argument("sql")
