@@ -88,6 +88,31 @@ in {
         }
       ];
 
+      # Host keys: ML-DSA-44+Ed25519 hybrid (PQ, preferred by OpenSSH 10.6
+      # clients) plus ECDSA P-384 for clients without ML-DSA support (pfSense
+      # 9.7, Forgejo's Go server, Termux). hosts.nix pins both. Ed25519 is
+      # transitional only. See docs/wiki/infrastructure/post-quantum-crypto-migration.md
+      hostKeys = [
+        {
+          type = "mldsa44-ed25519";
+          path = "/etc/ssh/ssh_host_mldsa44_ed25519_key";
+        }
+        {
+          type = "ecdsa";
+          bits = 384;
+          path = "/etc/ssh/ssh_host_ecdsa384_key";
+        }
+        {
+          type = "ed25519";
+          path = "/etc/ssh/ssh_host_ed25519_key";
+        }
+        {
+          type = "rsa";
+          bits = 4096;
+          path = "/etc/ssh/ssh_host_rsa_key";
+        }
+      ];
+
       settings = {
         PermitRootLogin =
           if cfg.secure

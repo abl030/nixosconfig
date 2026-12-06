@@ -26,8 +26,11 @@
     key = entry.key or "";
   in "${quotePrincipal principal} namespaces=\"git\" ${key}";
 
+  # ecdsa-sha2-nistp384 is the fleet signing type from the PQ migration;
+  # ssh-ed25519 is accepted only while old keys are being retired.
+  # docs/wiki/infrastructure/post-quantum-crypto-migration.md
   keyLooksValid = key:
-    builtins.match "ssh-ed25519 [A-Za-z0-9+/=]+( .*)?" key != null;
+    builtins.match "(ssh-ed25519|ecdsa-sha2-nistp384) [A-Za-z0-9+/=]+( .*)?" key != null;
 
   validationErrors = hosts: let
     allEntries = entries hosts;
@@ -35,10 +38,8 @@
     forgejoPrincipal = "forgejo-merge@doc2";
     botEntries = lib.filter (entry: (entry.principal or "") == botPrincipal) allEntries;
     forgejoEntries = lib.filter (entry: (entry.principal or "") == forgejoPrincipal) allEntries;
-    forgejoKeyEntries =
-      if lib.length forgejoEntries == 1 && lib.head forgejoEntries ? key
-      then lib.filter (entry: (entry.key or "") == (lib.head forgejoEntries).key) allEntries
-      else [];
+    forgejoKeys = lib.map (entry: entry.key or "") forgejoEntries;
+    forgejoKeyEntries = lib.filter (entry: lib.elem (entry.key or "") forgejoKeys) allEntries;
   in
     lib.flatten (
       lib.imap0 (
@@ -50,7 +51,7 @@
             "signing entry ${toString index} is missing key"
           ]
           ++ lib.optionals (entry ? key && !keyLooksValid entry.key) [
-            "signing entry ${toString index} has malformed ed25519 key: ${entry.key}"
+            "signing entry ${toString index} has malformed key (want ecdsa-sha2-nistp384 or ssh-ed25519): ${entry.key}"
           ]
       )
       allEntries
@@ -58,16 +59,17 @@
     ++ lib.optionals (botEntries == []) [
       "missing required nix bot <acme@ablz.au> signing principal"
     ]
-    ++ lib.optionals (lib.length botEntries > 1) [
-      "nix bot <acme@ablz.au> signing principal must appear exactly once"
+    # Two entries are allowed only for an old->new key rotation overlap.
+    ++ lib.optionals (lib.length botEntries > 2) [
+      "nix bot <acme@ablz.au> signing principal may appear at most twice (rotation overlap)"
     ]
     ++ lib.optionals (forgejoEntries == []) [
       "missing required forgejo-merge@doc2 signing principal"
     ]
-    ++ lib.optionals (lib.length forgejoEntries > 1) [
-      "forgejo-merge@doc2 signing principal must appear exactly once"
+    ++ lib.optionals (lib.length forgejoEntries > 2) [
+      "forgejo-merge@doc2 signing principal may appear at most twice (rotation overlap)"
     ]
-    ++ lib.optionals (lib.length forgejoKeyEntries > 1) [
+    ++ lib.optionals (lib.length forgejoKeyEntries > lib.length forgejoEntries) [
       "forgejo-merge@doc2 signing key must not be reused by another principal"
     ];
 in {

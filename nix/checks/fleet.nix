@@ -147,7 +147,7 @@
         fail=1
       fi
 
-      if ! ${pkgs.gnugrep}/bin/grep -q '^"nix bot <acme@ablz.au>" namespaces="git" ssh-ed25519 ' ${allowedSignersFile}; then
+      if ! ${pkgs.gnugrep}/bin/grep -Eq '^"nix bot <acme@ablz.au>" namespaces="git" (ssh-ed25519|ecdsa-sha2-nistp384) ' ${allowedSignersFile}; then
         echo "missing correctly quoted nix bot signing principal"
         fail=1
       fi
@@ -155,7 +155,7 @@
       tmp="$(${pkgs.coreutils}/bin/mktemp -d)"
       trap '${pkgs.coreutils}/bin/rm -rf "$tmp"' EXIT
       printf 'fixture' > "$tmp/msg"
-      ${pkgs.openssh}/bin/ssh-keygen -q -t ed25519 -N "" -C fixture -f "$tmp/key"
+      ${pkgs.openssh}/bin/ssh-keygen -q -t ecdsa -b 384 -N "" -C fixture -f "$tmp/key"
       ${pkgs.openssh}/bin/ssh-keygen -Y sign -f "$tmp/key" -n git "$tmp/msg" >/dev/null
       printf '"nix bot <acme@ablz.au>" namespaces="git" %s\n' "$(${pkgs.coreutils}/bin/cat "$tmp/key.pub")" > "$tmp/allowed"
       if ! ${pkgs.openssh}/bin/ssh-keygen -Y verify -f "$tmp/allowed" -I 'nix bot <acme@ablz.au>' -n git -s "$tmp/msg.sig" < "$tmp/msg" >/dev/null; then
