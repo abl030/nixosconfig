@@ -184,6 +184,33 @@ in {
     Install.WantedBy = ["timers.target"];
   };
 
+  # Weekly agent note audit: starts a background Claude session in each
+  # assistant repo that checks the repo's notes against the session log
+  # (ai-sessions) and corrects them. The launcher and the skill live in the
+  # repos; this only schedules it.
+  systemd.user.services.note-audit-weekly = {
+    Unit = {
+      Description = "Start the weekly agent note audit";
+      ConditionPathExists = "%h/personal-assistant/scripts/note-audit-weekly";
+    };
+    Service = {
+      Type = "oneshot";
+      WorkingDirectory = "%h/personal-assistant";
+      Environment = "PATH=/run/wrappers/bin:/etc/profiles/per-user/abl030/bin:/run/current-system/sw/bin";
+      ExecStart = "%h/personal-assistant/scripts/note-audit-weekly";
+      # The sessions belong to the Claude background daemon; never take it down with this unit.
+      KillMode = "process";
+    };
+  };
+  systemd.user.timers.note-audit-weekly = {
+    Unit.Description = "Weekly agent note audit";
+    Timer = {
+      OnCalendar = "Mon *-*-* 05:30:00";
+      Persistent = true;
+    };
+    Install.WantedBy = ["timers.target"];
+  };
+
   # Dad's incoming NAS share needs doc1's private user-owned Tailscale daemon.
   # Account, host fingerprint and recovery: docs/wiki/services/dadnas.md.
   programs.ssh.matchBlocks.dadnas = {
