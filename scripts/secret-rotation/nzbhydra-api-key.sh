@@ -33,16 +33,22 @@ _hydra_caps() { # <key file>
 
 # Set Hydra's main.apiKey to the value in <file>.
 _hydra_set_key() { # <key file>
-  local w code
+  local w code xsrf
   w=$(_arr_work)
-  (umask 077 && curl -s -o "$w/hydra.json" -w '%{http_code}' --max-time 30 "$HYDRA_URL/internalapi/config" > "$w/code") || return 1
+  # Hydra's Spring CSRF: echo the HYDRA-XSRF-TOKEN cookie as X-XSRF-TOKEN.
+  (umask 077 && curl -s -c "$w/hydra.jar" -o "$w/hydra.json" -w '%{http_code}' --max-time 30 "$HYDRA_URL/internalapi/config" > "$w/code") || return 1
   [ "$(cat "$w/code")" = 200 ] || { echo "Hydra config GET: HTTP $(cat "$w/code")" >&2; return 1; }
+  xsrf=$(awk '$6 == "HYDRA-XSRF-TOKEN" { print $7 }' "$w/hydra.jar" | tail -1)
   (umask 077 && jq --rawfile k "$1" '.main.apiKey = ($k|rtrimstr("\n"))' "$w/hydra.json" > "$w/hydra-put.json") || return 1
-  code=$(curl -s -o "$w/hydra-res.json" -w '%{http_code}' --max-time 60 -X PUT \
-    -H 'Content-Type: application/json' --data-binary "@$w/hydra-put.json" "$HYDRA_URL/internalapi/config")
-  shred -u "$w/hydra.json" "$w/hydra-put.json"
-  [ "$code" = 200 ] && [ "$(jq -r .ok "$w/hydra-res.json")" = true ] ||
-    { echo "Hydra config PUT: HTTP $code, $(jq -c '{ok,errorMessages}' "$w/hydra-res.json" 2>/dev/null)" >&2; return 1; }
+  code=$(printf 'header = "X-XSRF-TOKEN: %s"\n' "$xsrf" |
+    curl -s -b "$w/hydra.jar" -o "$w/hydra-res.json" -w '%{http_code}' --max-time 60 -X PUT --config - \
+      -H 'Content-Type: application/json' --data-binary "@$w/hydra-put.json" "$HYDRA_URL/internalapi/config")
+  shred -u "$w/hydra.json" "$w/hydra-put.json" "$w/hydra.jar"
+  # The reply echoes the whole config (secrets): read only the error list.
+  local errs
+  errs=$(jq -c '.errorMessages // ["no errorMessages field"]' "$w/hydra-res.json" 2>/dev/null || echo '["unparsable reply"]')
+  shred -u "$w/hydra-res.json"
+  [ "$code" = 200 ] && [ "$errs" = '[]' ] || { echo "Hydra config PUT: HTTP $code, errors $errs" >&2; return 1; }
 }
 
 # Prowlarr's NZBHydra2 indexer: set its apiKey to the value in <file>.
