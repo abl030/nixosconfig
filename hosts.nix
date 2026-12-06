@@ -55,11 +55,6 @@ let
   bastionFrom = ''from="100.64.0.0/10,192.168.1.0/24"'';
   bastionKeys = map (k: "${bastionFrom} ${k}") (bastionDeviceKeys ++ [phoneKey]);
 
-  gitSigningKeysRetiring = {
-    nixBot = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOzUflpYoSH5vtyQiEYy4vI/KiCQqkpDKV9EtZMUvpZV git-signing:nix-bot";
-    proxmox-vm = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIp/G54mPRjf5aZIZIrqFC065w1SHAz4oJethLkep0mO git-signing:proxmox-vm";
-  };
-
   gitSigningKeys = {
     epimetheusP384 = "ecdsa-sha2-nistp384 AAAAE2VjZHNhLXNoYTItbmlzdHAzODQAAAAIbmlzdHAzODQAAABhBEdNuTqJRiARHGU+xOHMCSIM4ttDM1FzZAzh3fya6PmGojz4Z/mnB54zTIDkIVCnnV3t/2tAv9t9OvDd9ttCY1VbNkD8A892AGw8qfb7wuJQeWcvoccmPRGX9ZOCt9duEw== git-signing:epimetheus";
     frameworkP384 = "ecdsa-sha2-nistp384 AAAAE2VjZHNhLXNoYTItbmlzdHAzODQAAAAIbmlzdHAzODQAAABhBCuZbM/a3+c3urLdiBrRta4nRK8RKszVJ5cUc1RSpx81vZCD7JiFNli6ThJfMTZyquuZuoGETi5OUF8PUwa/DTEc016lLm+TUVD6TkLOJa1v2cglaWdY12OOU8Nc0PKUFQ== git-signing:framework";
@@ -70,14 +65,6 @@ let
   };
 in {
   _signingPrincipals = [
-    # Retiring pre-PQ keys: still trusted ONLY so the rolling bot (whose anchor
-    # and last freshness heartbeat predate the cutover) can verify its range and
-    # re-anchor on a P-384 heartbeat. Remove both once fleet/freshness.json is
-    # signed by nixBotP384 (post-quantum-crypto-migration.md, "Stage 4").
-    {
-      principal = "nix bot <acme@ablz.au>";
-      key = gitSigningKeysRetiring.nixBot;
-    }
     {
       principal = "nix bot <acme@ablz.au>";
       key = gitSigningKeys.nixBotP384;
@@ -315,11 +302,6 @@ in {
     # set in hosts/proxmox-vm/configuration.nix (the only host that may set it;
     # fleetBastionRoleCheck enforces exactly one).
     signingKeys = [
-      {
-        # Retiring (see gitSigningKeysRetiring).
-        principal = "abl030@proxmox-vm";
-        key = gitSigningKeysRetiring.proxmox-vm;
-      }
       {
         principal = "abl030@proxmox-vm";
         key = gitSigningKeys."proxmox-vmP384";
