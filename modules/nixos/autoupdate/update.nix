@@ -64,13 +64,13 @@ in {
     checkAcPower = lib.mkOption {
       type = lib.types.bool;
       default = false;
-      description = "Only update if on AC power (useful for laptops).";
+      description = "Only run the timer-triggered (nightly) update on AC power (useful for laptops). Manual starts such as fleet-deploy bypass it.";
     };
 
     checkWifi = lib.mkOption {
       type = lib.types.listOf lib.types.str;
       default = [];
-      description = "List of allowed SSIDs. If empty, allows any connection.";
+      description = "Allowed SSIDs for the timer-triggered (nightly) update; empty allows any. Manual starts such as fleet-deploy bypass it.";
     };
 
     timeout = lib.mkOption {
@@ -277,8 +277,21 @@ in {
 
       log "--- STARTING SMART UPDATE SEQUENCE ---"
 
+      # The AC/SSID gates exist to keep the unattended nightly run off battery
+      # and foreign networks. systemd (>= 254) sets TRIGGER_UNIT only when a
+      # timer started the unit; a deliberate start (fleet-deploy's forced
+      # command, or `systemctl start` at the laptop) has no TRIGGER_UNIT and
+      # skips them. The verified-deploy checks are never skipped.
+      GATED=0
+      if [ "''${TRIGGER_UNIT:-}" = "nixos-upgrade.timer" ]; then
+        GATED=1
+      else
+        log "Manual start (no timer trigger): skipping AC/WiFi gates."
+      fi
+
       # 0. AC POWER GATE (runs first - fastest check)
       ${lib.optionalString cfg.checkAcPower ''
+        if [ "$GATED" -eq 1 ]; then
         log "Checking AC Power..."
         AC_ONLINE=0
         for supply in /sys/class/power_supply/AC* /sys/class/power_supply/ADP*; do
@@ -298,11 +311,12 @@ in {
           exit 0
         fi
         log "GATE PASS: AC Power Check (Plugged In)"
+        fi
       ''}
 
       # 1. SSID Gate
       ALLOWED_SSIDS="${lib.concatStringsSep "|" cfg.checkWifi}"
-      if [ -n "$ALLOWED_SSIDS" ]; then
+      if [ -n "$ALLOWED_SSIDS" ] && [ "$GATED" -eq 1 ]; then
         log "Checking Network..."
 
         # WAIT LOOP: Wait up to 45 seconds for NetworkManager to settle
