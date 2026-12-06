@@ -36,12 +36,13 @@ let
   # the doc1 stepping-stone. See issue #270.
   fleetKeys = [fleetIdentity];
 
-  # Phone (Termux on Galaxy A55): separate identity, revocable if lost, no
+  # Phone (Termux on Galaxy A55, OpenSSH >= 10.6): post-quantum
+  # ssh-mldsa44-ed25519 identity, separate and revocable if lost, no
   # passphrase (owner's choice). Reaches the doc1 bastion only, never a sibling,
   # and only from its own tailnet address. That address is also the one-key
   # carve-out in doc1's two-key rule (twoKeyLogin below).
   phoneTailnetIp = "100.102.60.123";
-  phoneKey = "ecdsa-sha2-nistp384 AAAAE2VjZHNhLXNoYTItbmlzdHAzODQAAAAIbmlzdHAzODQAAABhBBfctrWaooD1N4Uo+WXx+QpeY4LIe1Lg0zFk86FSyDV7Zk59j7awWD/BQUrb1UfgmoHAjrYWOo3HWqXRSiHU9Al8BjeaZEUAblXfDRz1s6dXYdx1UWDxkumU3h/EZ6xOsw== phone-fleet@s-a55-p384";
+  phoneKey = "ssh-mldsa44-ed25519 AAAAE3NzaC1tbGRzYTQ0LWVkMjU1MTkAAAVAMnP/U1jP75CJkYzhHCrErfdUA81u5llghfveZo3UBczHfWPIFWh7aWVcgZbXIWSouf7sScYtFW1A6V9OTX9vWMgs5NZLBDpssnKWKZRPhyUlOsz/Rlz5Sl0O3HiCthNx1raGRHkHF26XAr2I51qIt1txgTSCCQu3B0aGRgGsU9udgpk9l4QfPoYuR/Ew3VOpYIIwQL4UBHL5Rbvm2KJr99Duq/sd0fuE5ELeRzqDh3aStGaQ24oayX1zxTYrQ88PgWPWJlyD39dyu/NydMTYuppPjTbVzayf+5JtRWnXzY1VDxY/3WWNRfZ5DMVvWXg8B2xw4YrYwHS2v9o439IS/VGuR24E9z0snUYe2YRxFfHsMJHDDT+L7GwdptbS6w5u8BXr2bmj1tBvQAvU5vUExGp7jSpQkKGlA9YKaToWWx7bjxp0hTB6pV8HEbzHcA1xnJp4/gGAsM7C7k5Khu9s8bxcn3FEbjpd9sDXIa0xoix5gejzFiQYX8ADq55xbnXdtQJYupGJ16Jad3k8IKHXZ0nA6JlL8rwQFcgCc/xEeomRrH5zznybovxR9NCbE0fDlrc+t2RdRgeGf4Puhgocq602dXJDkZeGyGaxUPj8Bs+TVL72RVXpKJKdc+5XXjS4yeWlEp41nE2T/VX9A0Nbdd8OMaljGnudDuoEJrosMf/L1Cfjb0G5DwZZLGEhPM4a9eF57rj49P6pI6eQthb385Bkh05Opq4hgdJ8as8jFO3fd5kPuA5ch487uFWMEnFw71BIbcQR21d8hxmRUhOvvj4JQtetFUlmYCOQXW3mWVRryY/KqLqiuV7j3aHuELoSJKWPiMBB8cu/3bgU08A2YCLGna65YhOrYxwrRNiFqRv5sEulhVAN9b3Gy2sGur4jgNxG0SRel418bp2GGt/dCQgxLPbJtSiMR2Zkft4X9iTBuGjFS3ZEtHprXEh2VmJRn+odLluzNUKvgaK/vXKJAL8ieVk8/PgEbStX16oCf6yoZMYjkGGJ/9VaOpCylPz+M9MPgc2qzAmkUtcAkKLt2ptubfWS2bTlycS2g+2FP1VHgFpf6k8EA+jf+2SAZOP8GYNYuNko751kGhixn/6KIWhWwONz7qwaQdsRDn+3dp24BZOJuu4HJm4kx7hdxy4rAXDufQ0QR9KiM6nT++1NS4lYe4AXX8Dbo6TjSmwNxLTN4O7K1JwHwYp/X6kSFaeb1VLwzstY5ftC3MNd8jckcb8iWpvcZdFddmaXlMv+4+aPUF9chei5qz2uAn4MNQv0CsPxzf0vPlN60tVtxpRpLxJirRW66hpyHC+b8GkMGx8oHJ4hgag/rzkgZ7w/dAaR4UWt3K10uitMl3lD3bMnn4KjJrNwBZK+KcNDShJgsrCmKUteaibj+q2Zo+N39+aIhvvyu9mDBQiPXTiKRu55cKbxg+0XgJd3vESBpfnwyiG3QKRApg2VzRarw0FDuEZOXVU1AjixLpcmkWi8YUTC8Q8Q+4mLjEGmskdAnO5+aP3XktzeZsDQcOgiuNeo6PlJI9OPjBylqFNuYe8YYJXczaWtxqjqUgtMULeyYWg/v3HVMMJwZBsK7mEffGwF1Xx3pOHFgjhI9oAumQuezX9bZ2rSgcuntqsPUKbk6nqow83z7rjhcFp39eGVelR/jdOiTuWhBOKLYZ7LcGkS4zE7iymRn4UwqHwuJX+xumJKJ6nfyIc1vGT2GMtJHGudpkz6BXN/g+B7+ZPnr0u65jcRllhIvNmkJH6//+Kp7RjiJvmrWclJP7WC9Y0ZVzq1Fjwk phone-fleet@s-a55-mldsa";
 
   # doc1 bastion entry keys, two per workstation: a post-quantum
   # ~/.ssh/id_doc1_mldsa (ssh-mldsa44-ed25519; OpenSSH >= 10.6 on both ends;
