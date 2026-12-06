@@ -17,9 +17,23 @@
   # Nix binaries carry their own loader and libs, so they run unchanged inside
   # the Ubuntu image once /nix/store is mounted read-only.
   # See docs/wiki/services/whisper-gpu-reset.md.
+  #
+  # Tdarr Node 3.x builds its GPU health-check command in the compiled Rust
+  # worker with a hardcoded `-hwaccel_device /dev/dri/renderD128`. Only
+  # cfg.renderDevice exists in the container, so the wrapper rewrites that one
+  # exact argument; anything else passes through untouched.
+  # See docs/wiki/services/tdarr-node.md ("GPU health checks").
   ffmpegWrapper = pkgs.writeShellScript "tdarr-nix-ffmpeg" ''
     export LIBVA_DRIVERS_PATH=${config.hardware.graphics.package}/lib/dri
     export LIBVA_DRIVER_NAME=radeonsi
+    ${lib.optionalString (cfg.renderDevice != "/dev/dri/renderD128") ''
+      args=()
+      for a in "$@"; do
+        if [ "$a" = /dev/dri/renderD128 ]; then a=${lib.escapeShellArg cfg.renderDevice}; fi
+        args+=("$a")
+      done
+      set -- "''${args[@]}"
+    ''}
     exec ${cfg.ffmpegPackage}/bin/ffmpeg "$@"
   '';
 in {
@@ -89,16 +103,15 @@ in {
       '';
     };
 
-    vaapiHealthcheckFilter = lib.mkOption {
+    gpuHealthcheckExtraArgs = lib.mkOption {
       type = lib.types.str;
-      default = "hwdownload,format=nv12";
+      default = "-noautoscale";
       description = ''
-        FFmpeg filter script content for Tdarr GPU thorough health checks.
-        Tdarr's VAAPI health check decodes to GPU frames and then writes to a
-        null sink; on this AMD iGPU path it must download frames back to software
-        before the null output, otherwise FFmpeg can fail with Parsed_null_0 /
-        auto_scale_0 conversion errors on valid files. Keep this as a filter
-        script because Tdarr splits comma-containing extra args.
+        Output args seeded into Tdarr's thoroughHealthCheckGpuExtraArgs. The
+        health check decodes to VAAPI frames and writes them to a null sink.
+        `-noautoscale` stops ffmpeg inserting a scaler, so the frames stay on
+        the GPU (decode engine only). The old `hwdownload,format=nv12` filter
+        cost about 19% of the iGPU compute ring that whisper shares.
       '';
     };
   };
@@ -188,7 +201,8 @@ in {
       # ring); sources VCN can't decode fall back to software decode + upload.
       # f+ rewrites the file so content changes actually land.
       "f+ ${cfg.dataDir}/configs/vaapi-hevc.filter 0644 tdarr tdarr - format=nv12|vaapi,hwupload"
-      "f+ ${cfg.dataDir}/configs/vaapi-healthcheck.filter 0644 tdarr tdarr - ${cfg.vaapiHealthcheckFilter}"
+      # Retired hwdownload health-check filter (see gpuHealthcheckExtraArgs).
+      "r ${cfg.dataDir}/configs/vaapi-healthcheck.filter"
       "Z ${cfg.dataDir}/configs - tdarr tdarr - -"
       "Z ${cfg.dataDir}/logs - tdarr tdarr - -"
     ];
@@ -197,27 +211,6 @@ in {
       requires = ["mnt-data.mount"];
       after = ["mnt-data.mount" "network-online.target"];
       wants = ["network-online.target"];
-
-      postStart = ''
-        set -eu
-        for _ in $(seq 1 30); do
-          if ${pkgs.podman}/bin/podman exec tdarr-node test -f /app/Tdarr_Node/srcug/node/workers/healthCheckUtils.js; then
-            break
-          fi
-          sleep 1
-        done
-
-        # Tdarr Node 2.81.01 hardcodes VAAPI health checks to renderD128 in its
-        # bundled worker code. The igpu LXC's actual AMD iGPU node is renderD129;
-        # keep the upstream image but patch the runtime file after container start
-        # so GPU health checks exercise the real device.
-        ${pkgs.podman}/bin/podman exec tdarr-node /bin/sh -lc ${lib.escapeShellArg ''
-          set -eu
-          f=/app/Tdarr_Node/srcug/node/workers/healthCheckUtils.js
-          cp -a "$f" "$f.nixos-prepatch" 2>/dev/null || true
-          perl -0pi -e 's#/dev/dri/renderD128#${cfg.renderDevice}#g' "$f"
-        ''}
-      '';
     };
 
     systemd.services.tdarr-node-gpu-healthcheck-config = {
@@ -241,7 +234,7 @@ in {
         node_name = ${builtins.toJSON cfg.nodeName}
         updates = {
             "thoroughHealthCheckGpuExtraInputArgs": "",
-            "thoroughHealthCheckGpuExtraArgs": "-filter_script:v /app/configs/vaapi-healthcheck.filter",
+            "thoroughHealthCheckGpuExtraArgs": ${builtins.toJSON cfg.gpuHealthcheckExtraArgs},
         }
 
         def call(method, path, data=None, timeout=10):
