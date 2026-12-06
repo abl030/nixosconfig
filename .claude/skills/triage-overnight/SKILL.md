@@ -167,7 +167,7 @@ curl -sG 'https://loki.ablz.au/loki/api/v1/query_range' \
 # A watchdog "recovering" line names the failed service — query THAT unit in the
 # ±5min window for the real cause (e.g. mailarchive failing on transient Gmail IMAP, not NFS).
 #
-# alert-bridge (app 7 = claude) rules fire off Loki errorPatterns; the Grafana
+# alert-bridge (app 9 = claude; was app 7 before the 2026-12 token rotation) rules fire off Loki errorPatterns; the Grafana
 # alert rules that page live in grafana.service logs:
 #   {host="doc2", unit="grafana.service"} |~ "fromAlert=true"
 ```
