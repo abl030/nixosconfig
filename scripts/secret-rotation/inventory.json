@@ -30,16 +30,19 @@
     "todo": "no recipe yet"
   },
   "secrets/hosts/doc2/book-trials-bootstrap.json:bookkeep": {
-    "todo": "no recipe yet"
+    "todo": "abs_api_key/abs_key_id: no recipe yet",
+    "also": "password: bookkeep-admin-password; booklore_password: bookkeep-booklore-password"
   },
   "secrets/hosts/doc2/book-trials-bootstrap.json:booklore": {
-    "todo": "no recipe yet"
+    "recipe": "booklore-admin-password",
+    "also": "opds_password: booklore-opds-password"
   },
   "secrets/hosts/doc2/book-trials-bootstrap.json:chaptarr": {
-    "todo": "no recipe yet"
+    "recipe": "chaptarr-admin-password"
   },
   "secrets/hosts/doc2/book-trials-bootstrap.json:readmeabook": {
-    "todo": "no recipe yet"
+    "todo": "abs_api_key/abs_key_id: no recipe yet",
+    "also": "password: readmeabook-admin-password"
   },
   "secrets/hosts/doc2/bookkeep.env:BOOKKEEP_SECRET_KEY": {
     "exempt": "derives bookkeep's Fernet key; rotating it makes stored encrypted fields unreadable"
@@ -267,7 +270,7 @@
     "todo": "no recipe yet"
   },
   "secrets/hosts/doc2/shelfarr-bootstrap.json:password": {
-    "todo": "no recipe yet"
+    "recipe": "shelfarr-admin-password"
   },
   "secrets/hosts/doc2/shelfarr-bootstrap.json:username": {
     "todo": "no recipe yet"
@@ -300,7 +303,7 @@
     "todo": "no recipe yet"
   },
   "secrets/hosts/doc2/storyteller-bootstrap.json:password": {
-    "todo": "no recipe yet"
+    "recipe": "storyteller-admin-password"
   },
   "secrets/hosts/doc2/storyteller-bootstrap.json:username": {
     "todo": "no recipe yet"
