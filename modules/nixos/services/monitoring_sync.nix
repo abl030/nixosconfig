@@ -1201,6 +1201,10 @@ in {
           owner = "root";
           group = "root";
           mode = "0400";
+          # The sync reads the login once per run; a rotated password must
+          # re-run it, also on locked hosts with no remote sudo
+          # (scripts/secret-rotation/kuma-admin-password.sh).
+          restartUnits = ["homelab-monitoring-sync.service"];
         };
       }
       // lib.optionalAttrs cfg.deployOperatorApiKey {

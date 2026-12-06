@@ -401,6 +401,9 @@ in {
       format = "dotenv";
       owner = "kopia";
       mode = "0400";
+      # The servers read their Basic-auth login only at start; restart them
+      # when the file changes (scripts/secret-rotation/kopia-server-password.sh).
+      restartUnits = lib.mapAttrsToList (name: _: "kopia-${name}.service") cfg.instances;
     };
 
     # Monitoring secret for Uptime Kuma json-query auth

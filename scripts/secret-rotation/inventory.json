@@ -153,7 +153,7 @@
     "todo": "no recipe yet"
   },
   "secrets/hosts/doc2/kopia.env:KOPIA_SERVER_PASSWORD": {
-    "todo": "no recipe yet"
+    "recipe": "kopia-server-password"
   },
   "secrets/hosts/doc2/kopia.env:KOPIA_SERVER_USER": {
     "todo": "no recipe yet"
@@ -420,7 +420,7 @@
     "todo": "no recipe yet"
   },
   "secrets/hosts/kopia/kopia.env:KOPIA_SERVER_PASSWORD": {
-    "todo": "no recipe yet"
+    "recipe": "kopia-server-password"
   },
   "secrets/hosts/kopia/kopia.env:KOPIA_SERVER_USER": {
     "todo": "no recipe yet"
@@ -666,10 +666,10 @@
     "todo": "no recipe yet"
   },
   "secrets/uptime-kuma-api.env:KUMA_API_KEY": {
-    "todo": "no recipe yet"
+    "recipe": "kuma-api-key"
   },
   "secrets/uptime-kuma.env:KUMA_PASSWORD": {
-    "todo": "no recipe yet"
+    "recipe": "kuma-admin-password"
   },
   "secrets/uptime-kuma.env:KUMA_USERNAME": {
     "todo": "no recipe yet"
