@@ -3,7 +3,8 @@
 # numeric usage (models, tokens, limit %) to ~/.local/state/ai-usage first.
 # Claude's own cleanupPeriodDays (30) still owns ~/.claude/projects; this only
 # archives usage from those transcripts before Claude deletes them.
-# The text of every Claude Code session outlives all of that: before each prune
+# The text of every Claude Code session outlives all of that, and so does the
+# text of Codex sessions from the first run on a host onward: before each prune
 # ai-sessions copies it (no images, no request payloads) to
 # ~/.local/state/ai-sessions, and searches it afterwards.
 # See docs/wiki/claude-code/usage-limit-ledger.md and session-archive.md.
@@ -35,7 +36,7 @@ in {
     keepSessionText = lib.mkOption {
       type = lib.types.bool;
       default = true;
-      description = "Copy the text of Claude Code sessions to ~/.local/state/ai-sessions before each prune. A failed copy stops that day's prune.";
+      description = "Copy the text of Claude Code and Codex sessions to ~/.local/state/ai-sessions before each prune. A failed copy stops that day's prune.";
     };
   };
 
