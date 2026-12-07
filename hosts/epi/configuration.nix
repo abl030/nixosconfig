@@ -114,7 +114,18 @@
     # controller sits at I/O 0x0a40, which the DSDT reserves as PNP0C02
     # motherboard resources; the driver refuses to attach otherwise.
     # See docs/wiki/infrastructure/epi-thermals.md.
-    extraModulePackages = [config.boot.kernelPackages.it87];
+    #
+    # Install it under updates/ rather than kernel/drivers/hwmon: since nixpkgs
+    # moved it87 to the kernel's modules_install (Dec 2026) it lands as
+    # it87.ko.xz at exactly the in-tree module's path and the modules tree
+    # refuses to build. depmod searches updates/ first, so ours wins.
+    extraModulePackages = [
+      (config.boot.kernelPackages.it87.overrideAttrs (old: {
+        makeFlags =
+          builtins.filter (f: !(lib.hasPrefix "INSTALL_MOD_DIR=" f)) old.makeFlags
+          ++ ["INSTALL_MOD_DIR=updates"];
+      }))
+    ];
     kernelModules = ["it87"];
     extraModprobeConfig = ''
       options it87 ignore_resource_conflict=1
