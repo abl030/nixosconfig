@@ -208,7 +208,7 @@
     "todo": "no recipe yet"
   },
   "secrets/hosts/doc2/ntopng.env:NTOPNG_PASSWORD": {
-    "todo": "no recipe yet"
+    "recipe": "ntopng-admin-password"
   },
   "secrets/hosts/doc2/ntopng.env:NTOPNG_USER": {
     "config": "not a secret (identifier, path, URL or setting kept alongside secrets)"
@@ -667,7 +667,7 @@
     "rotated": "by hand 2026-12-06, nixosconfig 60f8e0e7; no recipe yet"
   },
   "secrets/ntfy-server.env:NTFY_AUTH_USERS": {
-    "todo": "no recipe yet"
+    "recipe": "ntfy-user-password"
   },
   "secrets/uptime-kuma-api.env:KUMA_API_KEY": {
     "recipe": "kuma-api-key"
