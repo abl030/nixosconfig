@@ -229,7 +229,7 @@
     "rotated": "by hand 2026-12-06, nixosconfig e918f835 (copy synced in eb3cff00); no recipe yet"
   },
   "secrets/hosts/doc2/pfsense-exporter.env:PFSENSE_API_KEY": {
-    "todo": "no recipe yet"
+    "recipe": "pfsense-exporter-api-key"
   },
   "secrets/hosts/doc2/readmeabook.env:CONFIG_ENCRYPTION_KEY": {
     "exempt": "encrypts readmeabook's stored config"
@@ -541,7 +541,7 @@
     "config": "not a secret (identifier, path, URL or setting kept alongside secrets)"
   },
   "secrets/hosts/proxmox-vm/pfsense-mcp.env:PFSENSE_API_KEY": {
-    "todo": "no recipe yet"
+    "recipe": "pfsense-mcp-api-key"
   },
   "secrets/hosts/proxmox-vm/pfsense-mcp.env:PFSENSE_HOST": {
     "config": "not a secret (identifier, path, URL or setting kept alongside secrets)"
