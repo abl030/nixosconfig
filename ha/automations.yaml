@@ -510,7 +510,7 @@
   conditions: []
   actions:
   - variables:
-      pending: '{{ expand(''update.hacs_update'', ''update.apexcharts_card_update'',
+      pending: '{{ expand(''update.hacs_update'',
         ''update.sma_devices_plus_update'') | selectattr(''state'', ''eq'', ''on'')
         | map(attribute=''entity_id'') | list }}'
   - condition: template

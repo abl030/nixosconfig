@@ -348,7 +348,7 @@ views:
           name: Actual Profit Since ROI
           icon: mdi:cash-plus
 
-  # ===== §3. 140kWh Battery Sweet Spot + ROI + Apex chart (all sizes) =====
+  # ===== §3. 140kWh Battery Sweet Spot + ROI + SoC gauges (all sizes) =====
   - type: vertical-stack
     cards:
     - type: markdown
@@ -371,76 +371,141 @@ views:
         - **Years to ROI**: {{ states('sensor.battery_140kwh_years_to_roi') }} years
         - **ROI date**: {{ states('sensor.battery_140kwh_roi_date') }}
         - **Projection refreshed**: {{ 'awaiting first month-end' if states('input_datetime.battery_140kwh_projection_last_refreshed') == '1970-01-01' else states('input_datetime.battery_140kwh_projection_last_refreshed') }}
-    - type: custom:apexcharts-card
-      chart_type: radialBar
-      header:
-        title: Battery SoC (% Full)
-        show: true
-      series:
-      - entity: sensor.virtual_battery_soc_200kwh_display
+    - type: heading
+      heading: Battery SoC (% Full)
+      heading_style: title
+    - type: grid
+      columns: 4
+      square: false
+      cards:
+      - type: gauge
+        entity: sensor.virtual_battery_soc_200kwh_display
         name: 200kWh
+        min: 0
         max: 200000
-        color: '#4CAF50'
-      - entity: sensor.virtual_battery_soc_190kwh_display
+        needle: false
+        severity:
+          green: 0
+      - type: gauge
+        entity: sensor.virtual_battery_soc_190kwh_display
         name: 190kWh
+        min: 0
         max: 190000
-        color: '#4CAF50'
-      - entity: sensor.virtual_battery_soc_180kwh_display
+        needle: false
+        severity:
+          green: 0
+      - type: gauge
+        entity: sensor.virtual_battery_soc_180kwh_display
         name: 180kWh
+        min: 0
         max: 180000
-        color: '#4CAF50'
-      - entity: sensor.virtual_battery_soc_170kwh_display
+        needle: false
+        severity:
+          green: 0
+      - type: gauge
+        entity: sensor.virtual_battery_soc_170kwh_display
         name: 170kWh
+        min: 0
         max: 170000
-        color: '#4CAF50'
-      - entity: sensor.virtual_battery_soc_160kwh_display
+        needle: false
+        severity:
+          green: 0
+      - type: gauge
+        entity: sensor.virtual_battery_soc_160kwh_display
         name: 160kWh
+        min: 0
         max: 160000
-        color: '#4CAF50'
-      - entity: sensor.virtual_battery_soc_150kwh_display
+        needle: false
+        severity:
+          green: 0
+      - type: gauge
+        entity: sensor.virtual_battery_soc_150kwh_display
         name: 150kWh
+        min: 0
         max: 150000
-        color: '#4CAF50'
-      - entity: sensor.virtual_battery_soc_140kwh_display
+        needle: false
+        severity:
+          green: 0
+      - type: gauge
+        entity: sensor.virtual_battery_soc_140kwh_display
         name: 140kWh
+        min: 0
         max: 140000
-        color: '#4CAF50'
-      - entity: sensor.virtual_battery_soc_130kwh_display
+        needle: false
+        severity:
+          green: 0
+      - type: gauge
+        entity: sensor.virtual_battery_soc_130kwh_display
         name: 130kWh
+        min: 0
         max: 130000
-        color: '#4CAF50'
-      - entity: sensor.virtual_battery_soc_120kwh_display
+        needle: false
+        severity:
+          green: 0
+      - type: gauge
+        entity: sensor.virtual_battery_soc_120kwh_display
         name: 120kWh
+        min: 0
         max: 120000
-        color: '#4CAF50'
-      - entity: sensor.virtual_battery_soc_110kwh_display
+        needle: false
+        severity:
+          green: 0
+      - type: gauge
+        entity: sensor.virtual_battery_soc_110kwh_display
         name: 110kWh
+        min: 0
         max: 110000
-        color: '#4CAF50'
-      - entity: sensor.virtual_battery_soc_100kwh_display
+        needle: false
+        severity:
+          green: 0
+      - type: gauge
+        entity: sensor.virtual_battery_soc_100kwh_display
         name: 100kWh
+        min: 0
         max: 100000
-        color: '#4CAF50'
-      - entity: sensor.virtual_battery_soc_90kwh_display
+        needle: false
+        severity:
+          green: 0
+      - type: gauge
+        entity: sensor.virtual_battery_soc_90kwh_display
         name: 90kWh
+        min: 0
         max: 90000
-        color: '#4CAF50'
-      - entity: sensor.virtual_battery_soc_80kwh_display
+        needle: false
+        severity:
+          green: 0
+      - type: gauge
+        entity: sensor.virtual_battery_soc_80kwh_display
         name: 80kWh
+        min: 0
         max: 80000
-        color: '#4CAF50'
-      - entity: sensor.virtual_battery_soc_70kwh_display
+        needle: false
+        severity:
+          green: 0
+      - type: gauge
+        entity: sensor.virtual_battery_soc_70kwh_display
         name: 70kWh
+        min: 0
         max: 70000
-        color: '#4CAF50'
-      - entity: sensor.virtual_battery_soc_60kwh_display
+        needle: false
+        severity:
+          green: 0
+      - type: gauge
+        entity: sensor.virtual_battery_soc_60kwh_display
         name: 60kWh
+        min: 0
         max: 60000
-        color: '#4CAF50'
-      - entity: sensor.virtual_battery_soc_50kwh_display
+        needle: false
+        severity:
+          green: 0
+      - type: gauge
+        entity: sensor.virtual_battery_soc_50kwh_display
         name: 50kWh
+        min: 0
         max: 50000
-        color: '#4CAF50'
+        needle: false
+        severity:
+          green: 0
 
   # ===== §4. Plan Comparison =====
   # Single delta table — BF cost minus BFPlus cost.
