@@ -995,11 +995,11 @@
     "yt-dlp-src": {
       "flake": false,
       "locked": {
-        "lastModified": 1796562761,
-        "narHash": "sha256-Ua6I14oqQ63Kcj+D3X/gqbwBvSqe6+5cJuyyeCovwnI=",
+        "lastModified": 1796598232,
+        "narHash": "sha256-AroQG7MwAWuAh/6CDRWdpvqPofQ9BqXHyR3rt9VfzBo=",
         "owner": "yt-dlp",
         "repo": "yt-dlp",
-        "rev": "2dac3f3f757706cf711f5dd8cef4ef8a8d845575",
+        "rev": "8a9aca7067428e6f51179854f51da86d2c8dfab9",
         "type": "github"
       },
       "original": {
