@@ -5,6 +5,6 @@
     "since": "2026-11-16",
     "added_by": "rolling-flake-update",
     "reason": "auto: input hermes-agent (hermes-agent-0.0.0) failed to build on nixpkgs 5d2b81a7a3be3e2f832879028e4d60abbf58e9a0",
-    "tracking": ""
+    "tracking": "nousresearch/hermes-agent#154275 (fix PR #152542)"
   }
 }

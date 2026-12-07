@@ -747,6 +747,22 @@ drv_pname() {
         || true
 }
 
+# Kernels and anything compiled against one (out-of-tree modules, the modules
+# tree, initrd) are never auto-held: pinning them to an older nixpkgs splits
+# the boot set, and a kernel failure needs a human decision. Operator decision,
+# 2026-12-08. Matches by name, or by a dependency on a kernel's dev output.
+drv_is_kernel() {
+    local dname
+    dname="$(drv_name "$1")"
+    [[ "$dname" =~ ^(initrd-)?linux-[0-9] ]] && return 0
+    nix derivation show "$1" 2>/dev/null | jq -e '
+        [.. | objects | ((.inputDrvs? // {}), (.inputs?.drvs? // {}))
+         | objects | to_entries[]
+         | select((.key | test("-linux-[0-9][^/]*\\.drv$"))
+                  and ((.value.outputs? // .value) | tostring | test("\\bdev\\b")))]
+        | length > 0' >/dev/null 2>&1
+}
+
 # Fixed-output derivations are fetches. Most fetch failures are network blips
 # or hash drift and must never become a hold; fod_failure_is_deterministic
 # separates out the ones that are real nixpkgs regressions.
@@ -926,6 +942,10 @@ auto_hold_failures() {
     fi
     for drv in "${roots[@]}"; do
         dname="$(drv_name "$drv")"
+        if drv_is_kernel "$drv"; then
+            log "🧊 auto-hold refused: $dname is a kernel or kernel module; kernels are never auto-held."
+            return 1
+        fi
         if drv_is_fixed_output "$drv"; then
             if ! fod_failure_is_deterministic "$drv"; then
                 log "🧊 auto-hold refused: $dname is a fetch (fixed-output) failure that $FOD_VERDICT."
@@ -998,6 +1018,10 @@ auto_hold_failures() {
         for top in "${tops[@]}"; do
             dname="$(drv_name "$top")"
             pname="$(drv_pname "$top")"
+            if drv_is_kernel "$top"; then
+                log "🧊 auto-hold refused: $dname is a kernel or kernel module; kernels are never auto-held."
+                return 1
+            fi
             if ! valid_hold_name "$pname" || ! drv_is_top_level "$ref" "$dname" "$pname"; then
                 log "🧊 auto-hold refused: $dname failed above a library but is not nixpkgs' top-level $pname."
                 return 1
