@@ -33,11 +33,12 @@ _ha_mcp_token_hashes() {
 _hermes() { XDG_RUNTIME_DIR=/run/user/$(id -u) systemctl --user "$@" hermes-gateway.service; }
 
 # Restart Hermes when its own drain count says it is idle (as
-# hermes-gateway-refresh does); wait up to 15 minutes for that.
+# hermes-gateway-refresh does); wait up to an hour for that (on 2026-12-07 it
+# stayed busy for over 30 minutes and the first run stopped here).
 _hermes_restart_idle() {
   local i pid
   _hermes is-active --quiet || { echo "Hermes gateway not running: nothing to restart" >&2; return 0; }
-  for i in $(seq 1 45); do
+  for i in $(seq 1 180); do
     pid=$(_hermes show -p MainPID --value)
     if jq -e --argjson pid "$pid" '.pid == $pid and .gateway_state == "running" and .active_agents == 0' \
       "$HOME/.hermes/gateway_state.json" >/dev/null 2>&1; then

@@ -6,7 +6,7 @@
     "exempt": "atuin end-to-end key: encrypts the synced shell history; rotating it orphans every existing record"
   },
   "secrets/atuin-session:data": {
-    "todo": "no recipe yet"
+    "recipe": "atuin-session"
   },
   "secrets/beets-discogs.yaml:discogs_user_token": {
     "todo": "no recipe yet"
@@ -82,7 +82,7 @@
     "todo": "no recipe yet"
   },
   "secrets/hosts/doc2/gwm-archiver.env:WT_PASS": {
-    "todo": "no recipe yet"
+    "todo": "owner: third-party publisher subscriber login (winetitles.com.au); change it on the site, then sops-set"
   },
   "secrets/hosts/doc2/gwm-archiver.env:WT_USER": {
     "config": "not a secret (identifier, path, URL or setting kept alongside secrets)"
@@ -247,13 +247,13 @@
     "rotated": "by hand 2026-12-06, nixosconfig e918f835; no recipe yet"
   },
   "secrets/hosts/doc2/shelfarr-bootstrap.json:abs_api_key": {
-    "todo": "no recipe yet"
+    "recipe": "abs-shelfarr-api-key"
   },
   "secrets/hosts/doc2/shelfarr-bootstrap.json:abs_key_id": {
     "config": "not a secret (identifier, path, URL or setting kept alongside secrets)"
   },
   "secrets/hosts/doc2/shelfarr-bootstrap.json:abs_password": {
-    "todo": "no recipe yet"
+    "recipe": "abs-shelfarr-password"
   },
   "secrets/hosts/doc2/shelfarr-bootstrap.json:abs_user_id": {
     "config": "not a secret (identifier, path, URL or setting kept alongside secrets)"
@@ -262,7 +262,7 @@
     "config": "not a secret (identifier, path, URL or setting kept alongside secrets)"
   },
   "secrets/hosts/doc2/shelfarr-bootstrap.json:nzbget_restricted_password": {
-    "todo": "no recipe yet"
+    "recipe": "nzbget-shelfarr-password"
   },
   "secrets/hosts/doc2/shelfarr-bootstrap.json:nzbget_restricted_username": {
     "config": "not a secret (identifier, path, URL or setting kept alongside secrets)"
@@ -274,7 +274,7 @@
     "config": "not a secret (identifier, path, URL or setting kept alongside secrets)"
   },
   "secrets/hosts/doc2/shelfarr-calibre.json:password": {
-    "todo": "no recipe yet"
+    "recipe": "shelfarr-calibre-password"
   },
   "secrets/hosts/doc2/slskd.env:SLSKD_API_KEY": {
     "rotated": "by hand 2026-12-06, nixosconfig 60f8e0e7; no recipe yet"
@@ -454,7 +454,7 @@
     "config": "not a secret (identifier, path, URL or setting kept alongside secrets)"
   },
   "secrets/hosts/proxmox-vm/audiobookshelf-mcp.env:AUDIOBOOKSHELF_TOKEN": {
-    "todo": "no recipe yet"
+    "recipe": "abs-mcp-api-key"
   },
   "secrets/hosts/proxmox-vm/audiobookshelf-mcp.env:AUDIOBOOKSHELF_URL": {
     "config": "not a secret (identifier, path, URL or setting kept alongside secrets)"
@@ -505,7 +505,7 @@
     "todo": "no recipe yet"
   },
   "secrets/hosts/proxmox-vm/homeassistant-mcp.env:HA_TOKEN": {
-    "todo": "no recipe yet"
+    "recipe": "ha-mcp-token"
   },
   "secrets/hosts/proxmox-vm/immich-api-token.yaml:token": {
     "rotated": "by hand 2026-12-06, nixosconfig 60f8e0e7; no recipe yet"
@@ -625,7 +625,7 @@
     "todo": "no recipe yet"
   },
   "secrets/hosts/proxmox-vm/winery-history.env:HA_TOKEN": {
-    "todo": "no recipe yet"
+    "recipe": "ha-winery-token"
   },
   "secrets/hosts/proxmox-vm/wix-api.env:WIX_ACCOUNT_ID": {
     "config": "not a secret (identifier, path, URL or setting kept alongside secrets)"
