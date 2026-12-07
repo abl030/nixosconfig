@@ -658,7 +658,7 @@
     "todo": "no recipe yet"
   },
   "secrets/nix-netrc:data": {
-    "todo": "no recipe yet"
+    "todo": "recipe nix-netrc-pat ready; needs the owner to mint the new GitHub fine-grained PAT (no API)"
   },
   "secrets/ntfy-server.env:NTFY_AUTH_ACCESS": {
     "config": "not a secret (topic ACL rules)"
