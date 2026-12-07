@@ -89,7 +89,7 @@ onboarding:
     tool_progress_prompt: true
 skills:
   external_dirs:
-    - /home/abl030/nixosconfig/hermes/skills
+    - /home/abl030/.hermes/nixosconfig-live/hermes/skills
 command_allowlist:
   - shell command via -c/-lc flag
   - git force push (rewrites remote history)

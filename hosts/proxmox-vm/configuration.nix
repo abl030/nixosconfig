@@ -8,6 +8,7 @@
     ./hardware-configuration.nix
     ./forgejo-push.nix
     ./hermes-gateway.nix
+    ./hermes-self-edits.nix
     ./agent-browser.nix
     ./cullen-wan-hourly.nix
     ./cullen-shares.nix

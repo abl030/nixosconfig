@@ -136,13 +136,12 @@ fleet work is tracked in Forgejo issue #232.
   stale. Save uncommitted changes as patches and unmerged refs as a `git bundle`
   under `~/.cache/`, then remove them. Skip only what a running process is using.
   Close superseded bot PRs with a comment naming the commit that replaced them.
-- Uncommitted changes under `hermes/` in the main checkout are Hermes
-  self-edits: it loads `hermes/skills` via `external_dirs` and
-  `~/.hermes/config.yaml` symlinks into `hermes/config/default/`. Whenever you
-  finish work or clean up, read the diff (no secret values, no weakened safety
-  rail), build `checks.x86_64-linux.aiPortabilityCheck` (it pins alert-rca's
-  checkout-safety commands), then commit and push it yourself without asking.
-  Stop and report only if the review trips.
+- Hermes never writes to the main checkout: it loads skills and config from its
+  own clone, `~/.hermes/nixosconfig-live`, and `hermes-self-edit-sync` turns its
+  self-edits into a `hermes/self-edits-*` PR. Review those like any PR (no
+  secret values, no weakened safety rail; `aiPortabilityCheck` result is in the
+  body) and merge signed. Uncommitted `hermes/` changes in the main checkout are
+  now someone's real work, not Hermes'. See `docs/wiki/services/hermes-agent.md`.
 - For a real data or service migration, perform the migration in-session unless
   the user explicitly asks for staging. Use preflight checks, backups,
   verification, and a rollback command rather than permanent deferral machinery.

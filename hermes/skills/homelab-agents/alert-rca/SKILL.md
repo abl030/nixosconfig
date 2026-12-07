@@ -355,16 +355,23 @@ print the token:
 
 ```bash
 set -euo pipefail
+summary=$(mktemp "$TMPDIR/gotify-summary.XXXXXX")
+chmod 600 "$summary"
+printf '%s' '<summary>' >"$summary"
+test "$(wc -c < "$summary")" -le 500
+
+# Create delivery state only after the final body passes the byte limit, so a
+# rejected draft cannot leave ambiguous empty POST/readback files.
 response=$(mktemp "$TMPDIR/gotify-response.XXXXXX")
 readback=$(mktemp "$TMPDIR/gotify-readback.XXXXXX")
-# Do not install an EXIT cleanup trap: preserve both files if POST/readback
+# Do not install an EXIT cleanup trap: preserve all files if POST/readback
 # verification fails so the same message ID can be repaired without reposting.
 chmod 600 "$response" "$readback"
 TOKEN=$(grep '^GOTIFY_TOKEN=' /run/secrets/gotify/token | cut -d= -f2-)
 code=$(curl --fail-with-body -sS -o "$response" -w '%{http_code}' -X POST \
   "http://192.168.1.35:8050/message?token=$TOKEN" \
   --data-urlencode "title=RCA: <alertname>" \
-  --data-urlencode "message=<summary>" \
+  --data-urlencode "message@$summary" \
   --data-urlencode "priority=5")
 id=$(python3 - "$response" <<'PY'
 import json, sys
@@ -374,7 +381,7 @@ PY
 test "$code" = 200
 ssh -o BatchMode=yes doc2 "sudo /run/current-system/sw/bin/gotify-triage msg $id" >"$readback"
 # Parse and compare id/title/message as described below, then and only then:
-rm -f "$response" "$readback"
+rm -f "$summary" "$response" "$readback"
 ```
 
 Treat a successful POST without matching readback as incomplete external-state

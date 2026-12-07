@@ -7,15 +7,20 @@ This directory holds the git-tracked Hermes pieces for the doc1/default profile 
 - `config/default/config.yaml` — the default-profile Hermes config used on doc1. It contains no API tokens; secrets remain in `~/.hermes/.env`, `~/.hermes/auth.json`, and `/run/secrets/...`.
 - `skills/homelab-agents/*/SKILL.md` — Hermes skills migrated from `.claude/agents/*.md` so the Claude-style homelab subagents are visible to Hermes and tracked in git.
 
-## Live symlink
+## Live checkout
 
-On doc1, `~/.hermes/config.yaml` is symlinked to:
+On doc1 Hermes reads this directory from its own clone, not the operator checkout:
+`~/.hermes/config.yaml` is symlinked to
 
 ```text
-/home/abl030/nixosconfig/hermes/config/default/config.yaml
+/home/abl030/.hermes/nixosconfig-live/hermes/config/default/config.yaml
 ```
 
-So future `hermes config ...`, `hermes mcp ...`, and skill-dir changes that edit config will appear as a normal git diff in this repo.
+and `skills.external_dirs` points at `~/.hermes/nixosconfig-live/hermes/skills`.
+Edits Hermes makes there (`hermes config ...`, skill self-improvement) reach this
+repo as a `hermes/self-edits-*` PR opened hourly by `hermes-self-edit-sync`
+(`hosts/proxmox-vm/hermes-self-edits.nix`). Edit these files in a normal
+worktree and land them on master; the sync carries them into the clone.
 
 ## MCP layout
 
