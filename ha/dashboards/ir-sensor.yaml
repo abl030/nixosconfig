@@ -379,145 +379,145 @@ views:
       square: false
       cards:
       - type: gauge
-        entity: sensor.virtual_battery_soc_200kwh_display
+        entity: sensor.virtual_battery_soc_200kwh_percent
         name: 200kWh
         min: 0
-        max: 200000
+        max: 100
         needle: false
         segments:
         - from: 0
           color: '#4CAF50'
       - type: gauge
-        entity: sensor.virtual_battery_soc_190kwh_display
+        entity: sensor.virtual_battery_soc_190kwh_percent
         name: 190kWh
         min: 0
-        max: 190000
+        max: 100
         needle: false
         segments:
         - from: 0
           color: '#4CAF50'
       - type: gauge
-        entity: sensor.virtual_battery_soc_180kwh_display
+        entity: sensor.virtual_battery_soc_180kwh_percent
         name: 180kWh
         min: 0
-        max: 180000
+        max: 100
         needle: false
         segments:
         - from: 0
           color: '#4CAF50'
       - type: gauge
-        entity: sensor.virtual_battery_soc_170kwh_display
+        entity: sensor.virtual_battery_soc_170kwh_percent
         name: 170kWh
         min: 0
-        max: 170000
+        max: 100
         needle: false
         segments:
         - from: 0
           color: '#4CAF50'
       - type: gauge
-        entity: sensor.virtual_battery_soc_160kwh_display
+        entity: sensor.virtual_battery_soc_160kwh_percent
         name: 160kWh
         min: 0
-        max: 160000
+        max: 100
         needle: false
         segments:
         - from: 0
           color: '#4CAF50'
       - type: gauge
-        entity: sensor.virtual_battery_soc_150kwh_display
+        entity: sensor.virtual_battery_soc_150kwh_percent
         name: 150kWh
         min: 0
-        max: 150000
+        max: 100
         needle: false
         segments:
         - from: 0
           color: '#4CAF50'
       - type: gauge
-        entity: sensor.virtual_battery_soc_140kwh_display
+        entity: sensor.virtual_battery_soc_140kwh_percent
         name: 140kWh
         min: 0
-        max: 140000
+        max: 100
         needle: false
         segments:
         - from: 0
           color: '#4CAF50'
       - type: gauge
-        entity: sensor.virtual_battery_soc_130kwh_display
+        entity: sensor.virtual_battery_soc_130kwh_percent
         name: 130kWh
         min: 0
-        max: 130000
+        max: 100
         needle: false
         segments:
         - from: 0
           color: '#4CAF50'
       - type: gauge
-        entity: sensor.virtual_battery_soc_120kwh_display
+        entity: sensor.virtual_battery_soc_120kwh_percent
         name: 120kWh
         min: 0
-        max: 120000
+        max: 100
         needle: false
         segments:
         - from: 0
           color: '#4CAF50'
       - type: gauge
-        entity: sensor.virtual_battery_soc_110kwh_display
+        entity: sensor.virtual_battery_soc_110kwh_percent
         name: 110kWh
         min: 0
-        max: 110000
+        max: 100
         needle: false
         segments:
         - from: 0
           color: '#4CAF50'
       - type: gauge
-        entity: sensor.virtual_battery_soc_100kwh_display
+        entity: sensor.virtual_battery_soc_100kwh_percent
         name: 100kWh
         min: 0
-        max: 100000
+        max: 100
         needle: false
         segments:
         - from: 0
           color: '#4CAF50'
       - type: gauge
-        entity: sensor.virtual_battery_soc_90kwh_display
+        entity: sensor.virtual_battery_soc_90kwh_percent
         name: 90kWh
         min: 0
-        max: 90000
+        max: 100
         needle: false
         segments:
         - from: 0
           color: '#4CAF50'
       - type: gauge
-        entity: sensor.virtual_battery_soc_80kwh_display
+        entity: sensor.virtual_battery_soc_80kwh_percent
         name: 80kWh
         min: 0
-        max: 80000
+        max: 100
         needle: false
         segments:
         - from: 0
           color: '#4CAF50'
       - type: gauge
-        entity: sensor.virtual_battery_soc_70kwh_display
+        entity: sensor.virtual_battery_soc_70kwh_percent
         name: 70kWh
         min: 0
-        max: 70000
+        max: 100
         needle: false
         segments:
         - from: 0
           color: '#4CAF50'
       - type: gauge
-        entity: sensor.virtual_battery_soc_60kwh_display
+        entity: sensor.virtual_battery_soc_60kwh_percent
         name: 60kWh
         min: 0
-        max: 60000
+        max: 100
         needle: false
         segments:
         - from: 0
           color: '#4CAF50'
       - type: gauge
-        entity: sensor.virtual_battery_soc_50kwh_display
+        entity: sensor.virtual_battery_soc_50kwh_percent
         name: 50kWh
         min: 0
-        max: 50000
+        max: 100
         needle: false
         segments:
         - from: 0

@@ -636,6 +636,104 @@ template:
         state_class: measurement
         state: "{{ states('input_number.virtual_battery_soc_200kwh') | float(0) | round(0) }}"
 
+      # SoC as % of each battery's capacity (dashboard gauges)
+      - name: "Virtual Battery SoC 50kWh Percent"
+        unique_id: virtual_battery_soc_50kwh_percent
+        unit_of_measurement: "%"
+        icon: mdi:battery
+        state_class: measurement
+        state: "{{ (states('input_number.virtual_battery_soc_50kwh') | float(0) / 50000 * 100) | round(1) }}"
+      - name: "Virtual Battery SoC 60kWh Percent"
+        unique_id: virtual_battery_soc_60kwh_percent
+        unit_of_measurement: "%"
+        icon: mdi:battery
+        state_class: measurement
+        state: "{{ (states('input_number.virtual_battery_soc_60kwh') | float(0) / 60000 * 100) | round(1) }}"
+      - name: "Virtual Battery SoC 70kWh Percent"
+        unique_id: virtual_battery_soc_70kwh_percent
+        unit_of_measurement: "%"
+        icon: mdi:battery
+        state_class: measurement
+        state: "{{ (states('input_number.virtual_battery_soc_70kwh') | float(0) / 70000 * 100) | round(1) }}"
+      - name: "Virtual Battery SoC 80kWh Percent"
+        unique_id: virtual_battery_soc_80kwh_percent
+        unit_of_measurement: "%"
+        icon: mdi:battery
+        state_class: measurement
+        state: "{{ (states('input_number.virtual_battery_soc_80kwh') | float(0) / 80000 * 100) | round(1) }}"
+      - name: "Virtual Battery SoC 90kWh Percent"
+        unique_id: virtual_battery_soc_90kwh_percent
+        unit_of_measurement: "%"
+        icon: mdi:battery
+        state_class: measurement
+        state: "{{ (states('input_number.virtual_battery_soc_90kwh') | float(0) / 90000 * 100) | round(1) }}"
+      - name: "Virtual Battery SoC 100kWh Percent"
+        unique_id: virtual_battery_soc_100kwh_percent
+        unit_of_measurement: "%"
+        icon: mdi:battery
+        state_class: measurement
+        state: "{{ (states('input_number.virtual_battery_soc_100kwh') | float(0) / 100000 * 100) | round(1) }}"
+      - name: "Virtual Battery SoC 110kWh Percent"
+        unique_id: virtual_battery_soc_110kwh_percent
+        unit_of_measurement: "%"
+        icon: mdi:battery
+        state_class: measurement
+        state: "{{ (states('input_number.virtual_battery_soc_110kwh') | float(0) / 110000 * 100) | round(1) }}"
+      - name: "Virtual Battery SoC 120kWh Percent"
+        unique_id: virtual_battery_soc_120kwh_percent
+        unit_of_measurement: "%"
+        icon: mdi:battery
+        state_class: measurement
+        state: "{{ (states('input_number.virtual_battery_soc_120kwh') | float(0) / 120000 * 100) | round(1) }}"
+      - name: "Virtual Battery SoC 130kWh Percent"
+        unique_id: virtual_battery_soc_130kwh_percent
+        unit_of_measurement: "%"
+        icon: mdi:battery
+        state_class: measurement
+        state: "{{ (states('input_number.virtual_battery_soc_130kwh') | float(0) / 130000 * 100) | round(1) }}"
+      - name: "Virtual Battery SoC 140kWh Percent"
+        unique_id: virtual_battery_soc_140kwh_percent
+        unit_of_measurement: "%"
+        icon: mdi:battery
+        state_class: measurement
+        state: "{{ (states('input_number.virtual_battery_soc_140kwh') | float(0) / 140000 * 100) | round(1) }}"
+      - name: "Virtual Battery SoC 150kWh Percent"
+        unique_id: virtual_battery_soc_150kwh_percent
+        unit_of_measurement: "%"
+        icon: mdi:battery
+        state_class: measurement
+        state: "{{ (states('input_number.virtual_battery_soc_150kwh') | float(0) / 150000 * 100) | round(1) }}"
+      - name: "Virtual Battery SoC 160kWh Percent"
+        unique_id: virtual_battery_soc_160kwh_percent
+        unit_of_measurement: "%"
+        icon: mdi:battery
+        state_class: measurement
+        state: "{{ (states('input_number.virtual_battery_soc_160kwh') | float(0) / 160000 * 100) | round(1) }}"
+      - name: "Virtual Battery SoC 170kWh Percent"
+        unique_id: virtual_battery_soc_170kwh_percent
+        unit_of_measurement: "%"
+        icon: mdi:battery
+        state_class: measurement
+        state: "{{ (states('input_number.virtual_battery_soc_170kwh') | float(0) / 170000 * 100) | round(1) }}"
+      - name: "Virtual Battery SoC 180kWh Percent"
+        unique_id: virtual_battery_soc_180kwh_percent
+        unit_of_measurement: "%"
+        icon: mdi:battery
+        state_class: measurement
+        state: "{{ (states('input_number.virtual_battery_soc_180kwh') | float(0) / 180000 * 100) | round(1) }}"
+      - name: "Virtual Battery SoC 190kWh Percent"
+        unique_id: virtual_battery_soc_190kwh_percent
+        unit_of_measurement: "%"
+        icon: mdi:battery
+        state_class: measurement
+        state: "{{ (states('input_number.virtual_battery_soc_190kwh') | float(0) / 190000 * 100) | round(1) }}"
+      - name: "Virtual Battery SoC 200kWh Percent"
+        unique_id: virtual_battery_soc_200kwh_percent
+        unit_of_measurement: "%"
+        icon: mdi:battery
+        state_class: measurement
+        state: "{{ (states('input_number.virtual_battery_soc_200kwh') | float(0) / 200000 * 100) | round(1) }}"
+
   # --- Trigger-based sensors: Monthly savings rollups (23:59:55) ---
   - trigger:
       - platform: time
