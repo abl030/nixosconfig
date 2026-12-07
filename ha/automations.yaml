@@ -647,3 +647,24 @@
         message: Zigbee still down after chip restart — needs a hand
       action: notify.gotify_battery
   mode: single
+- id: '1796478430599'
+  alias: Zigbee coordinator firmware available
+  description: Gotify when SMLIGHT publishes new SLZB-06 core or Zigbee firmware.
+    Install Zigbee firmware from the coordinator's own UI after a Z2M backup, never
+    from HA.
+  triggers:
+  - trigger: state
+    entity_id:
+    - update.slzb_06p7_core_firmware
+    - update.slzb_06p7_zigbee_firmware
+    from: 'off'
+    to: 'on'
+  conditions: []
+  actions:
+  - action: notify.gotify_battery
+    data:
+      title: Zigbee coordinator firmware available
+      message: '{{ state_attr(trigger.entity_id, ''friendly_name'') }}: {{ state_attr(trigger.entity_id,
+        ''installed_version'') }} -> {{ state_attr(trigger.entity_id, ''latest_version'')
+        }}. Ask Claude to check it before installing (don''t press install in HA).'
+  mode: queued
