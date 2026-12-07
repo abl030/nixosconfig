@@ -384,128 +384,144 @@ views:
         min: 0
         max: 200000
         needle: false
-        severity:
-          green: 0
+        segments:
+        - from: 0
+          color: '#4CAF50'
       - type: gauge
         entity: sensor.virtual_battery_soc_190kwh_display
         name: 190kWh
         min: 0
         max: 190000
         needle: false
-        severity:
-          green: 0
+        segments:
+        - from: 0
+          color: '#4CAF50'
       - type: gauge
         entity: sensor.virtual_battery_soc_180kwh_display
         name: 180kWh
         min: 0
         max: 180000
         needle: false
-        severity:
-          green: 0
+        segments:
+        - from: 0
+          color: '#4CAF50'
       - type: gauge
         entity: sensor.virtual_battery_soc_170kwh_display
         name: 170kWh
         min: 0
         max: 170000
         needle: false
-        severity:
-          green: 0
+        segments:
+        - from: 0
+          color: '#4CAF50'
       - type: gauge
         entity: sensor.virtual_battery_soc_160kwh_display
         name: 160kWh
         min: 0
         max: 160000
         needle: false
-        severity:
-          green: 0
+        segments:
+        - from: 0
+          color: '#4CAF50'
       - type: gauge
         entity: sensor.virtual_battery_soc_150kwh_display
         name: 150kWh
         min: 0
         max: 150000
         needle: false
-        severity:
-          green: 0
+        segments:
+        - from: 0
+          color: '#4CAF50'
       - type: gauge
         entity: sensor.virtual_battery_soc_140kwh_display
         name: 140kWh
         min: 0
         max: 140000
         needle: false
-        severity:
-          green: 0
+        segments:
+        - from: 0
+          color: '#4CAF50'
       - type: gauge
         entity: sensor.virtual_battery_soc_130kwh_display
         name: 130kWh
         min: 0
         max: 130000
         needle: false
-        severity:
-          green: 0
+        segments:
+        - from: 0
+          color: '#4CAF50'
       - type: gauge
         entity: sensor.virtual_battery_soc_120kwh_display
         name: 120kWh
         min: 0
         max: 120000
         needle: false
-        severity:
-          green: 0
+        segments:
+        - from: 0
+          color: '#4CAF50'
       - type: gauge
         entity: sensor.virtual_battery_soc_110kwh_display
         name: 110kWh
         min: 0
         max: 110000
         needle: false
-        severity:
-          green: 0
+        segments:
+        - from: 0
+          color: '#4CAF50'
       - type: gauge
         entity: sensor.virtual_battery_soc_100kwh_display
         name: 100kWh
         min: 0
         max: 100000
         needle: false
-        severity:
-          green: 0
+        segments:
+        - from: 0
+          color: '#4CAF50'
       - type: gauge
         entity: sensor.virtual_battery_soc_90kwh_display
         name: 90kWh
         min: 0
         max: 90000
         needle: false
-        severity:
-          green: 0
+        segments:
+        - from: 0
+          color: '#4CAF50'
       - type: gauge
         entity: sensor.virtual_battery_soc_80kwh_display
         name: 80kWh
         min: 0
         max: 80000
         needle: false
-        severity:
-          green: 0
+        segments:
+        - from: 0
+          color: '#4CAF50'
       - type: gauge
         entity: sensor.virtual_battery_soc_70kwh_display
         name: 70kWh
         min: 0
         max: 70000
         needle: false
-        severity:
-          green: 0
+        segments:
+        - from: 0
+          color: '#4CAF50'
       - type: gauge
         entity: sensor.virtual_battery_soc_60kwh_display
         name: 60kWh
         min: 0
         max: 60000
         needle: false
-        severity:
-          green: 0
+        segments:
+        - from: 0
+          color: '#4CAF50'
       - type: gauge
         entity: sensor.virtual_battery_soc_50kwh_display
         name: 50kWh
         min: 0
         max: 50000
         needle: false
-        severity:
-          green: 0
+        segments:
+        - from: 0
+          color: '#4CAF50'
 
   # ===== §4. Plan Comparison =====
   # Single delta table — BF cost minus BFPlus cost.
