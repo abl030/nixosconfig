@@ -286,7 +286,7 @@
     "config": "not a secret (identifier, path, URL or setting kept alongside secrets)"
   },
   "secrets/hosts/doc2/soularr.env:JELLYFIN_TOKEN": {
-    "todo": "no recipe yet"
+    "recipe": "jellyfin-api-key"
   },
   "secrets/hosts/doc2/soularr.env:PLEX_TOKEN": {
     "todo": "no recipe yet"
