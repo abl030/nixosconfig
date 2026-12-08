@@ -1,9 +1,9 @@
 {
-  "epoch": 1796657079,
-  "timestamp": "2026-12-07T15:24:39Z",
+  "epoch": 1796742392,
+  "timestamp": "2026-12-08T15:06:32Z",
   "actor": "nix bot <acme@ablz.au>",
   "host": "proxmox-vm",
-  "status": "partial_failure",
-  "failed_groups": 1,
+  "status": "green",
+  "failed_groups": 0,
   "summary_lines": 8
 }
