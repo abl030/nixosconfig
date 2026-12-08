@@ -32,6 +32,9 @@
   candidatePath = [
     pkgs.bash
     pkgs.coreutils
+    # daily_flake_update.sh preserve_check_bundles (cratedigger #1462) uses find;
+    # without it the red-night bundle copy silently found nothing (2026-12-09).
+    pkgs.findutils
     pkgs.gh
     pkgs.git
     pkgs.jq
