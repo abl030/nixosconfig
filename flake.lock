@@ -137,11 +137,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796248670,
-        "narHash": "sha256-avUe3pciSjzOBlzGJ68gYbaJ2pv/q1RVQwc576ws0aw=",
+        "lastModified": 1796771538,
+        "narHash": "sha256-0DMED9C8l4kBjQSnrazQt5HsEq76nYsxzUNSoLFnN3c=",
         "owner": "abl030",
         "repo": "cratedigger",
-        "rev": "ad3fe739bd38e77eadafd6e0e6a3c7a704d044c2",
+        "rev": "a19ba7a252c9087e79242531d6b86341a83e07e7",
         "type": "github"
       },
       "original": {
@@ -933,11 +933,11 @@
     "trackerslist": {
       "flake": false,
       "locked": {
-        "lastModified": 1796684965,
-        "narHash": "sha256-pXCehbwqBfUp5VnBgqRyJCylS/IAPugk92IkFVFfr88=",
+        "lastModified": 1796771366,
+        "narHash": "sha256-0gbbk/i7zyAA/5Zf9eH0v9LGjzBJ6iUaUW6CNBAC4UY=",
         "owner": "ngosang",
         "repo": "trackerslist",
-        "rev": "d83e6bf6b7c61305891c2d624543fce54a24d72e",
+        "rev": "0310013001d9da1de6b09f1a8a9b2d631f2ab3d4",
         "type": "github"
       },
       "original": {
