@@ -77,11 +77,11 @@
     "claude-plugin-compound-engineering": {
       "flake": false,
       "locked": {
-        "lastModified": 1796716850,
-        "narHash": "sha256-uDBCP9uXdmjlzsJ4xS5gi0Ix0DW/P0VS/RjVY571Uy0=",
+        "lastModified": 1796748048,
+        "narHash": "sha256-huxK6siZd0rCWYZX2UO0ZmzgiuJ/DOdDxV9l1cLQ9Fk=",
         "owner": "EveryInc",
         "repo": "compound-engineering-plugin",
-        "rev": "7d9443658b9d9ed67b325378bbc540e6905c8f04",
+        "rev": "ae7c28d916447db080e7ad173e8a5778ac4eb39a",
         "type": "github"
       },
       "original": {
@@ -114,11 +114,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796350529,
-        "narHash": "sha256-rGiD0Lyd9Dz0i4QA7dnSLcOQ1aNuugSffBTJvZ946QU=",
+        "lastModified": 1796782389,
+        "narHash": "sha256-r5dJXALyUcjlQjprNXD/V3YFfDKBIUXehL8DgWg2Xk0=",
         "owner": "sadjow",
         "repo": "codex-cli-nix",
-        "rev": "36c2183cc060813fdd4259c8e7f536fef929ae1b",
+        "rev": "154f2d9382d1749fb67b2178a0c1ed5686229d13",
         "type": "github"
       },
       "original": {
