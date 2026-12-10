@@ -859,6 +859,27 @@ release_holds() {
     fi
 }
 
+# Print the evaluation error that breaks input $1's default package on candidate
+# nixpkgs $2, and succeed, only when all three hold: it fails to evaluate there,
+# that same error text is in build log $4, and it evaluates on base rev $3. The
+# log match keeps an input without a default package (home-manager, sops-nix)
+# or with an unrelated failure from being held. $5 collects probe output.
+input_eval_error() {
+    local inp="$1" ref="$2" base_rev="$3" glog="$4" probe="$5" iref out msg
+    iref="$(locked_input_ref flake.lock "$inp")" || return 1
+    if out="$(NIXPKGS_ALLOW_UNFREE=1 nix eval --override-input nixpkgs "$ref" --impure --raw "$iref#default.drvPath" 2>&1)"; then
+        return 1
+    fi
+    printf '[%s] %s on %s:\n%s\n' "$TAG" "$inp" "$ref" "$out" >>"$probe"
+    msg="$(printf '%s\n' "$out" | sed 's/\x1b\[[0-9;]*m//g' \
+        | sed -nE 's/^ *error: +(.+)$/\1/p' | sed -n '$p')"
+    [ "${#msg}" -ge 12 ] || return 1
+    sed 's/\x1b\[[0-9;]*m//g' "$glog" | grep -Fq -- "$msg" || return 1
+    NIXPKGS_ALLOW_UNFREE=1 nix eval --override-input nixpkgs "github:NixOS/nixpkgs/$base_rev" --impure --raw \
+        "$iref#default.drvPath" >>"$probe" 2>&1 || return 1
+    printf '%s\n' "${msg:0:160}"
+}
+
 # After a failed core build, hold any flake input whose own package failed
 # (a failed drv named <input> or <input>-<version>) and whose nixpkgs follows
 # ours: pin its nixpkgs to the rev it last built on, so it stays exactly as it
@@ -876,7 +897,6 @@ auto_hold_inputs() {
     base_rev="${base_rev##*/}"
     [[ "$base_rev" =~ ^[0-9a-f]{40}$ ]] || return 1
     mapfile -t failed < <(build_failures "$glog" root; build_failures "$glog" dependent)
-    [ "${#failed[@]}" -gt 0 ] || return 1
     for inp in $(nixpkgs_following_inputs); do
         valid_hold_name "$inp" || continue
         for drv in "${failed[@]}"; do
@@ -888,6 +908,20 @@ auto_hold_inputs() {
             fi
         done
     done
+    # No failed drv names an input: the failure may be at evaluation, where no
+    # drv exists (2026-12-09/10: codex-cli-nix still asked for the removed libz,
+    # so core reverted two nights running with "0 root build failure(s)").
+    if [ "${#picks[@]}" -eq 0 ]; then
+        local probe err
+        probe="$WORK_DIR/input-eval-probe.log"
+        for inp in $(nixpkgs_following_inputs); do
+            valid_hold_name "$inp" || continue
+            err="$(input_eval_error "$inp" "$ref" "$base_rev" "$glog" "$probe")" || continue
+            picks+=("$inp")
+            reasons+=("auto: input $inp failed to evaluate on nixpkgs ${ref##*/}: $err")
+            log "🧊 input hold: $inp fails to evaluate on ${ref##*/} (\"$err\") and evaluates on $base_rev."
+        done
+    fi
     [ "${#picks[@]}" -gt 0 ] || return 1
     if [ "${#picks[@]}" -gt "$HOLD_MAX_AUTO" ]; then
         log "🧊 input hold refused: ${#picks[@]} inputs failed; only 1-$HOLD_MAX_AUTO can be held."

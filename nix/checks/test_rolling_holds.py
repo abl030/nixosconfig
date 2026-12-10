@@ -5,7 +5,8 @@ The hold functions are taken from the real script source. `nix` is a shell
 function that answers from fixture files, so no build, network or store access
 happens. Covers release, auto-hold (including every refusal guard and the climb from a
 non-top-level library to the top-level package above it), input holds (a
-flake input whose nixpkgs follows ours, pinned to the rev it last built on), the
+flake input whose nixpkgs follows ours, pinned to the rev it last built on,
+found by a failed drv name or by an evaluation-error probe), the
 nixpkgs-held re-pin, and the nightly hold summary.
 """
 import json
@@ -25,7 +26,7 @@ FUNCTIONS = (
     "locked_input_ref", "valid_hold_name", "held_names", "held_inputs", "nixpkgs_following_inputs",
     "follows_line", "pinned_line", "replace_input_line", "pin_held_nixpkgs", "drv_name", "drv_pname",
     "drv_is_fixed_output", "fod_failure_is_deterministic", "build_failures", "drv_depends_on", "drv_is_top_level",
-    "release_holds", "auto_hold_inputs", "auto_hold_failures",
+    "release_holds", "input_eval_error", "auto_hold_inputs", "auto_hold_failures",
     "hold_summary",
 )
 BASE_REV = "a" * 40
@@ -96,6 +97,13 @@ nix() {
       local v
       v="$(jq -er --arg k "$3" '.[$k]' evals.json)" || return 1
       printf '%s' "$v" ;;
+    "eval --override-input")
+      # Input eval probe: eval --override-input nixpkgs <ref> --impure --raw <input ref>#default.drvPath
+      local v
+      v="$(jq -er --arg k "$4 $7" '.[$k]' input-evals.json)" || {
+        echo "error: flake does not provide attribute 'default'" >&2; return 1; }
+      case "$v" in error:*) printf '       %s\n' "$v" >&2; return 1 ;; esac
+      printf '%s' "$v" ;;
     "build --no-link")
       local attr="${4##*#}"
       # Input release: build --no-link --impure --override-input nixpkgs <ref> <input ref>
@@ -144,7 +152,7 @@ def store(drv):
     return f"/nix/store/{'0' * 32}-{drv}.drv"
 
 
-def run_case(root, bash, functions, *, held, body, log_text="", drvs=None, evals=None,
+def run_case(root, bash, functions, *, held, body, log_text="", drvs=None, evals=None, input_evals=None,
              buildable=(), held_rev=OLD_HELD_REV, closures=None, realise=None, hermes_follows="nixpkgs"):
     for name in ("calls", "messages"):
         (root / name).write_text("")
@@ -163,6 +171,7 @@ def run_case(root, bash, functions, *, held, body, log_text="", drvs=None, evals
     for drv, data in (drvs or {}).items():
         (root / "drvs" / f"{'0' * 32}-{drv}.drv.json").write_text(data)
     (root / "evals.json").write_text(json.dumps(evals or {}))
+    (root / "input-evals.json").write_text(json.dumps(input_evals or {}))
     (root / "buildable").write_text("".join(f"{b}\n" for b in buildable))
     (root / "build.log").write_text(log_text)
     (root / "nix/held-packages.json").write_text(json.dumps(held))
@@ -370,6 +379,31 @@ def main():
                          failure("home-manager-path", DEP_FAIL), ""):
             out = run_case(root, bash, functions, held={}, body=inputs_body, log_text=log_text)
             assert rc() == "1" and out["held"] == {} and follows in out["flake"], (log_text, out)
+        # Evaluation-time failure (2026-12-09/10): codex-cli-nix asked for the
+        # removed libz, so no drv failed and nothing named the input. The probe
+        # holds an input that fails to evaluate on the candidate with the error
+        # in the log and evaluates on the base rev.
+        libz = "error: 'libz' has been removed as it is an unmaintained fork of zlib."
+        eval_log = ("\x1b[31;1merror:\x1b[0m\n       … while evaluating the option `home.activation.installPackages.data':\n"
+                    f"       \x1b[31;1merror:\x1b[0m {libz[7:]}\n")
+        cand_key, base_key = f"{CAND} {HERMES_REF}#default.drvPath", f"github:NixOS/nixpkgs/{BASE_REV} {HERMES_REF}#default.drvPath"
+        good = {cand_key: libz, base_key: "/nix/store/x-hermes.drv"}
+        out = run_case(root, bash, functions, held={}, body=inputs_body, log_text=eval_log, input_evals=good)
+        assert rc() == "0", out["messages"]
+        assert out["held"]["hermes-agent"]["kind"] == "input" and out["held"]["hermes-agent"]["rev"] == BASE_REV, out
+        assert "failed to evaluate" in out["held"]["hermes-agent"]["reason"], out
+        assert "'libz' has been removed" in out["held"]["hermes-agent"]["reason"], out
+        assert pinned in out["flake"] and follows not in out["flake"], out["flake"]
+        # Refused: base fails too (holding cannot help); the error is not the
+        # one in the log; the candidate evaluates fine.
+        for label, evals_, text in (
+            ("base fails", {cand_key: libz, base_key: libz}, eval_log),
+            ("other error", {cand_key: "error: attribute 'foo' missing", base_key: "/nix/store/x"}, eval_log),
+            ("not in log", good, "error: something else entirely broke\n"),
+            ("evaluates", {cand_key: "/nix/store/y", base_key: "/nix/store/x"}, eval_log),
+        ):
+            out = run_case(root, bash, functions, held={}, body=inputs_body, log_text=text, input_evals=evals_)
+            assert rc() == "1" and out["held"] == {} and follows in out["flake"], (label, out)
         # A block whose layout is not the one-line follows form is refused untouched.
         out = run_case(root, bash, functions, held={}, body=inputs_body, log_text=hermes_log,
                        hermes_follows="nixpkgs-other")
