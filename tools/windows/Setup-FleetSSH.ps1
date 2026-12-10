@@ -148,7 +148,7 @@ $ErrorActionPreference = 'Stop'
 
 # Bump on every behaviour change: it is printed in the diagnostic panel, so a
 # photo of a failure says which version produced it.
-$FleetSshVersion = '2026-11-24 (clear stale OpenSSH before MSI)'
+$FleetSshVersion = '2026-12-10 (MSI matches OS architecture)'
 
 # Well-known SIDs, used instead of names throughout: "Administrators" and
 # "SYSTEM" are localised, and name-based ACL code breaks on a non-English
@@ -244,6 +244,31 @@ function Get-InstallerOutcome {
         1641    { return 'reboot' }
         default { return 'fail' }
     }
+}
+
+function Get-OpenSshMsiArch {
+    <#
+      Which Win32-OpenSSH MSI fits this OS: 'Win64', 'Win32' or 'ARM64'. The
+      wrong one makes msiexec exit 1633 (a 32-bit Idealpos till, Win 10 LTSB
+      14393, 2026-12-10). Any of the three architecture readings saying ARM64
+      wins, because an emulated x64 process on ARM64 reports AMD64 in its own
+      environment; the registry value is the native one.
+        -NativeArch       HKLM\...\Session Manager\Environment PROCESSOR_ARCHITECTURE
+        -ProcessArch      $env:PROCESSOR_ARCHITECTURE
+        -ProcessArchW6432 $env:PROCESSOR_ARCHITEW6432 (set in a 32-bit process on 64-bit Windows)
+    #>
+    param([bool] $Is64BitOs, [string] $NativeArch, [string] $ProcessArch, [string] $ProcessArchW6432)
+    if (@($NativeArch, $ProcessArch, $ProcessArchW6432) -contains 'ARM64') { return 'ARM64' }
+    if (-not $Is64BitOs) { return 'Win32' }
+    return 'Win64'
+}
+
+function Get-OpenSshMsiFallbackUrl {
+    # Known-good pinned MSI per architecture, for when api.github.com is
+    # unreachable. Every URL here was checked to exist (HTTP 200) when pinned.
+    param([string] $Arch)
+    $tag = '10.4.0.0p1-Preview'; $ver = '10.4.0.0'
+    return "https://github.com/PowerShell/Win32-OpenSSH/releases/download/$tag/OpenSSH-$Arch-v$ver.msi"
 }
 
 function Get-OpenSshCapabilityName {
@@ -673,6 +698,18 @@ if ($blankPassword) { Write-Info "Account appears to have no password set." }
 
 # ------------------------------------------------------------ OpenSSH server ---
 Write-Step "OpenSSH Server"
+function Get-HostMsiArch {
+    # Reads the inputs for Get-OpenSshMsiArch: environment and one registry
+    # value, nothing that can block.
+    $native = $null
+    try {
+        $native = (Get-ItemProperty -LiteralPath 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\Environment' `
+                       -Name PROCESSOR_ARCHITECTURE -ErrorAction Stop).PROCESSOR_ARCHITECTURE
+    } catch {}
+    return Get-OpenSshMsiArch -Is64BitOs ([Environment]::Is64BitOperatingSystem) -NativeArch $native `
+               -ProcessArch $env:PROCESSOR_ARCHITECTURE -ProcessArchW6432 $env:PROCESSOR_ARCHITEW6432
+}
+
 function Show-ManualInstallHelp {
     # Reached when the MSI could not be fetched or installed (no route to
     # GitHub, a signature that does not verify, a held MSI mutex), or with
@@ -685,12 +722,13 @@ function Show-ManualInstallHelp {
     Write-Host ""
     Write-Host "  Install it by hand, then re-run this script -- it will pick up from here." -ForegroundColor Yellow
     Write-Host ""
-    Write-Host "  1. On any machine, download the latest OpenSSH-Win64 MSI:" -ForegroundColor White
+    $arch = Get-HostMsiArch
+    Write-Host "  1. On any machine, download the latest OpenSSH-$arch MSI (this PC needs $arch):" -ForegroundColor White
     Write-Host "       https://github.com/PowerShell/Win32-OpenSSH/releases/latest" -ForegroundColor Cyan
-    Write-Host "       (grab OpenSSH-Win64-v<version>.msi -- the .msi is by far the easiest)"
+    Write-Host "       (grab OpenSSH-$arch-v<version>.msi -- the .msi is by far the easiest)"
     Write-Host ""
     Write-Host "  2. Copy it to this machine and install it (double-click, or):" -ForegroundColor White
-    Write-Host "       msiexec /i OpenSSH-Win64-v<version>.msi ADDLOCAL=Server" -ForegroundColor Cyan
+    Write-Host "       msiexec /i OpenSSH-$arch-v<version>.msi ADDLOCAL=Server" -ForegroundColor Cyan
     Write-Host ""
     Write-Host "  3. Re-run the one-liner in an elevated PowerShell:" -ForegroundColor White
     Write-Host "       [Net.ServicePointManager]::SecurityProtocol='Tls12'; iex (irm '$GHURL')" -ForegroundColor Cyan
@@ -748,17 +786,20 @@ function Get-OpenSshMsi {
       -NoMsiDownload opts out entirely.
     #>
     [Net.ServicePointManager]::SecurityProtocol = 'Tls12'
-    $msi = Join-Path $env:TEMP 'OpenSSH-Win64-fleet.msi'
+    $arch = Get-HostMsiArch
+    $script:MsiArch = $arch
+    Write-Info "OS architecture: $arch (64-bit OS: $([Environment]::Is64BitOperatingSystem))."
+    $msi = Join-Path $env:TEMP "OpenSSH-$arch-fleet.msi"
     $url = $null
 
     # Prefer whatever is current; fall back to a known-good pin, because
     # api.github.com is blocked on some sites where raw.githubusercontent is not.
     try {
         $rel = Invoke-RestMethod 'https://api.github.com/repos/PowerShell/Win32-OpenSSH/releases/latest' -TimeoutSec 20
-        $url = ($rel.assets | Where-Object { $_.name -like 'OpenSSH-Win64*.msi' } | Select-Object -First 1).browser_download_url
+        $url = ($rel.assets | Where-Object { $_.name -like "OpenSSH-$arch-*.msi" } | Select-Object -First 1).browser_download_url
     } catch {}
     if (-not $url) {
-        $url = 'https://github.com/PowerShell/Win32-OpenSSH/releases/download/10.0.0.0p2-Preview/OpenSSH-Win64-v10.0.0.0.msi'
+        $url = Get-OpenSshMsiFallbackUrl -Arch $arch
         Write-Info "Release API unreachable; using the pinned build."
     }
 
@@ -822,6 +863,13 @@ function Install-OpenSshMsi {
         'reboot' { Write-Warn "msiexec exited ${rc}: installed, but Windows wants a reboot."; return $true }
     }
     Write-Warn "msiexec exited $rc."
+    if ($rc -eq 1633) {
+        # ERROR_INSTALL_PLATFORM_UNSUPPORTED: the MSI is for another architecture.
+        $m = "1633: wrong architecture MSI ($($script:MsiArch) MSI, $(Get-HostMsiArch) OS)"
+        Write-Fail $m
+        $script:InstallErrorText = @($m) + @(Get-MsiLogContext -LogPath $log -Header "msiexec /i exited $rc")
+        return $false
+    }
     $script:InstallErrorText = @(Get-MsiLogContext -LogPath $log -Header "msiexec /i exited $rc")
     return $false
 }

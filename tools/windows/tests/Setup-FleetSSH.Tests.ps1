@@ -43,7 +43,8 @@ foreach ($f in Get-ChildItem (Join-Path $root '*.ps1')) {
 # ---- load only the pure helpers out of the script ---------------------------
 $ast = [System.Management.Automation.Language.Parser]::ParseFile($script, [ref]$null, [ref]$null)
 $want = 'Test-EntraAccount', 'Select-ThirdPartyFirewall', 'Get-SelfTestVerdict', 'Get-SshLoginName', 'Test-ServiceDeletePending', 'Get-ElevationArgs', 'Format-DiagnosticPanel',
-        'Get-InstallerOutcome', 'Get-OpenSshCapabilityName', 'Select-OpenSshProductCode', 'Select-MsiFailureContext'
+        'Get-InstallerOutcome', 'Get-OpenSshCapabilityName', 'Select-OpenSshProductCode', 'Select-MsiFailureContext',
+        'Get-OpenSshMsiArch', 'Get-OpenSshMsiFallbackUrl'
 foreach ($name in $want) {
     $fn = $ast.FindAll({ param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq $name }, $true) |
           Select-Object -First 1
@@ -83,6 +84,17 @@ Assert-Equal 'reboot' (Get-InstallerOutcome 3010) 'installer: 3010 reboot'
 Assert-Equal 'reboot' (Get-InstallerOutcome 1641) 'installer: 1641 reboot'
 Assert-Equal 'absent' (Get-InstallerOutcome 1605) 'installer: 1605 product already gone'
 Assert-Equal 'fail'   (Get-InstallerOutcome 1603) 'installer: 1603 fail'
+
+# ---- MSI architecture (32-bit Idealpos till, 2026-12-10: Win64 MSI -> 1633) ---
+Assert-Equal 'Win64' (Get-OpenSshMsiArch -Is64BitOs $true  -NativeArch 'AMD64' -ProcessArch 'AMD64' -ProcessArchW6432 '')    'msi arch: x64'
+Assert-Equal 'Win64' (Get-OpenSshMsiArch -Is64BitOs $true  -NativeArch 'AMD64' -ProcessArch 'x86'   -ProcessArchW6432 'AMD64') 'msi arch: 32-bit PowerShell on x64 still Win64'
+Assert-Equal 'Win32' (Get-OpenSshMsiArch -Is64BitOs $false -NativeArch 'x86'   -ProcessArch 'x86'   -ProcessArchW6432 '')    'msi arch: 32-bit Windows'
+Assert-Equal 'Win32' (Get-OpenSshMsiArch -Is64BitOs $false -NativeArch $null   -ProcessArch 'x86'   -ProcessArchW6432 $null) 'msi arch: 32-bit, registry unreadable'
+Assert-Equal 'ARM64' (Get-OpenSshMsiArch -Is64BitOs $true  -NativeArch 'ARM64' -ProcessArch 'ARM64' -ProcessArchW6432 '')    'msi arch: ARM64 native'
+Assert-Equal 'ARM64' (Get-OpenSshMsiArch -Is64BitOs $true  -NativeArch 'ARM64' -ProcessArch 'AMD64' -ProcessArchW6432 '')    'msi arch: emulated x64 process on ARM64'
+Assert-Equal 'ARM64' (Get-OpenSshMsiArch -Is64BitOs $true  -NativeArch $null   -ProcessArch 'x86'   -ProcessArchW6432 'ARM64') 'msi arch: x86 process on ARM64'
+Assert-Equal 'https://github.com/PowerShell/Win32-OpenSSH/releases/download/10.4.0.0p1-Preview/OpenSSH-Win32-v10.4.0.0.msi' (Get-OpenSshMsiFallbackUrl -Arch 'Win32') 'msi fallback: Win32 pin'
+Assert-Equal 'https://github.com/PowerShell/Win32-OpenSSH/releases/download/10.4.0.0p1-Preview/OpenSSH-ARM64-v10.4.0.0.msi' (Get-OpenSshMsiFallbackUrl -Arch 'ARM64') 'msi fallback: ARM64 pin'
 Assert-Equal @('OpenSSH.Server~~~~0.0.1.0', 'OpenSSH.Client~~~~0.0.1.0') (Get-OpenSshCapabilityName -PackageNames @(
     'OpenSSH-Server-Package~31bf3856ad364e35~amd64~~10.0.26100.1',
     'OpenSSH-Client-Package~31bf3856ad364e35~amd64~~10.0.26100.1',
