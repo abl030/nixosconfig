@@ -76,6 +76,12 @@ in {
       description = "systemd OnCalendar spec for the incremental Vinsight sync timer.";
     };
 
+    upstreamHost = lib.mkOption {
+      type = lib.types.nullOr lib.types.str;
+      default = null;
+      description = "Serve the public FQDN from another host's copy of the dashboards (http://<upstreamHost>:<port>) instead of this host's app. /api/tank-thermal stays on this host's app, which keeps the tank collector and its Vinsight mirror.";
+    };
+
     tankControllerEndpoint = lib.mkOption {
       type = lib.types.str;
       default = "opc.tcp://192.168.107.194:4840";
@@ -189,10 +195,11 @@ in {
     };
 
     homelab.localProxy.hosts = [
-      {
-        host = cfg.fqdn;
-        inherit (cfg) port;
-      }
+      ({
+          host = cfg.fqdn;
+          inherit (cfg) port;
+        }
+        // lib.optionalAttrs (cfg.upstreamHost != null) {inherit (cfg) upstreamHost;})
     ];
 
     # See #253 audit. Skipped — small FastAPI dashboard with no
@@ -203,6 +210,12 @@ in {
     # Redirect the root path to the dashboards index. Uses an exact match so
     # it takes precedence over localProxy's prefix `/` proxy without breaking
     # /api or /dashboards/* (those continue to fall through to the proxy).
-    services.nginx.virtualHosts.${cfg.fqdn}.locations."= /".return = "301 /dashboards/";
+    services.nginx.virtualHosts.${cfg.fqdn}.locations = {
+      "= /".return = "301 /dashboards/";
+      "/api/tank-thermal" = lib.mkIf (cfg.upstreamHost != null) {
+        proxyPass = "http://127.0.0.1:${toString cfg.port}";
+        recommendedProxySettings = true;
+      };
+    };
   };
 }
