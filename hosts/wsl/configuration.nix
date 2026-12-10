@@ -45,8 +45,8 @@ in {
   security.sudo.wheelNeedsPassword = lib.mkForce true;
 
   homelab = {
-    # Cullen WAN latency/loss record (docs/wiki/services/cullen-wan-usage.md).
-    services.cullenWanPing.enable = true;
+    # The Cullen WAN ping record moved to the Cullen-owned server CW-NIX01 (10 Dec 2026);
+    # docs/wiki/services/cullen-wan-usage.md.
     nixCaches = {
       enable = true;
       profile = "internal";
@@ -96,6 +96,10 @@ in {
       nfsMusic.enable = false;
     };
     services.cullen-dashboard.enable = true;
+    # cullen.ablz.au is served from the Cullen-owned server's copy (CW-NIX01, LAN :8421);
+    # only the tank-thermal API stays here with the OPC UA collector until the
+    # SiteManager forwards to that server too.
+    services.cullen-dashboard.upstreamHost = "192.168.100.203";
     # Read-only, self-expiring copy-paste board; snippets are written from doc1
     # over SSH (no web write path). Anyone on the site LAN can read it.
     services.pasteBoard = {

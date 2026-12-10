@@ -10,7 +10,6 @@
     ./hermes-gateway.nix
     ./hermes-self-edits.nix
     ./agent-browser.nix
-    ./cullen-wan-hourly.nix
     ./cullen-shares.nix
     ../../modules/nixos/services/podcast.nix
     ../../modules/nixos/lib/kaslr-fingerprint.nix
