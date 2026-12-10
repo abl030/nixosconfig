@@ -1,20 +1,18 @@
 ## Phone notifications
 
-The user may leave the terminal while substantial work runs. Notify only at a
-semantic boundary:
+The only automatic pings are Claude Code's approval hooks (a command or MCP
+request waiting for the user to authorise it). Do not send your own pings on
+finishing or on needing input (2026-12-11: about a hundred a day had become
+noise).
 
-- **Claude Code:** run `ai-gotify-notify finished Claude` exactly once after a
-  meaningful work arc is fully complete and verified. Run
-  `ai-gotify-notify input Claude` immediately before asking for a decision or
-  missing information that blocks further progress. Use `finished`, not the
-  older `complete`: the background-job worktree guard refuses `complete`.
-- **Codex:** do not run the publisher from the sandbox. At the very end of the
-  final response, append exactly one invisible marker for the native external
-  callback: `<!-- ai-gotify:complete -->` after a meaningful, verified work arc,
-  or `<!-- ai-gotify:input -->` when asking for a decision or missing information
-  that blocks further progress. Never append both.
-- Do not notify or add a marker for ordinary conversational answers,
-  acknowledgements, progress updates, elapsed-time thresholds, subagent
-  completion, or routine tool approvals. Native hooks handle approval prompts.
-- Do not wait merely to send a notification. Notification failure never changes
-  the work result, and retries are unnecessary.
+Ping only when the user asks for it in this session ("ping me when done",
+"let me know on my phone"), once, at the point they asked for:
+
+- **Claude Code:** `ai-gotify-notify finished Claude` when the requested work
+  is complete and verified, or `ai-gotify-notify input Claude` if they asked to
+  be told when you are blocked. Use `finished`, not `complete`: the
+  background-job worktree guard refuses `complete`.
+- **Codex:** do not run the publisher from the sandbox. At the very end of that
+  final response, append exactly one invisible marker for the native callback:
+  `<!-- ai-gotify:complete -->` or `<!-- ai-gotify:input -->`. Never both.
+- Notification failure never changes the work result; do not retry or wait.

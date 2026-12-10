@@ -155,7 +155,9 @@ in {
   # One shared semantic policy for both clients. Keep their global instruction
   # files mutable because Codex plugins and users may maintain unrelated blocks.
   # Claude's old elapsed-time hooks are removed surgically; permission and MCP
-  # elicitation notifications replace them. idle_prompt is intentionally omitted
+  # elicitation notifications replace them. These approval pings are the only
+  # automatic ones (operator decision 2026-12-11): the policy block no longer
+  # asks agents to ping on finishing or needing input unless the user asks. idle_prompt is intentionally omitted
   # because it fires after ordinary completed turns and recreates the noise this
   # policy is designed to avoid.
   home.activation.aiAgentNotifications = lib.mkIf (hostname == "proxmox-vm") (lib.hm.dag.entryAfter ["claudeConfig" "codexConfig"] ''
