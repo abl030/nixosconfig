@@ -15,7 +15,7 @@
 # Each scenario rolls back, boots, copies the working-tree script in, runs it as
 # a scheduled task (as SYSTEM, or as a user with an elevated token -- the two
 # real ways it runs), then checks the panel RESULT, the exit code, and a REAL
-# key login from doc1 with the fleet key (~/.ssh/id_ed25519).
+# key login from doc1 with the fleet key (~/.ssh/id_ecdsa, P-384).
 #
 # Not covered here (no Entra tenant / no OEM suite in the lab): Entra detection
 # and third-party firewall detection. Those are unit-tested offline
@@ -29,7 +29,7 @@ VMID="${VMID:-960}"
 TEMPLATE="${TEMPLATE:-117}"
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SCRIPT="$HERE/../Setup-FleetSSH.ps1"
-FLEETKEY="$HOME/.ssh/id_ed25519"
+FLEETKEY="$HOME/.ssh/id_ecdsa"
 PW_ADMIN='Fleet-Test-Admin-1!'
 PW_USER='Fleet-Test-User-1!'
 

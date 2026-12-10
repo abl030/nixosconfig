@@ -52,6 +52,13 @@ foreach ($name in $want) {
     . ([scriptblock]::Create($fn.Extent.Text))
 }
 
+# ---- default -PublicKey is the P-384 fleet key (doc1 moved off Ed25519, 2026-12-06)
+$pk = $ast.ParamBlock.Parameters | Where-Object { $_.Name.VariablePath.UserPath -eq 'PublicKey' }
+$pkDefault = "$($pk.DefaultValue.Value)"
+Assert-Equal 'ecdsa-sha2-nistp384' ($pkDefault -split '\s+')[0] 'default key: ecdsa-sha2-nistp384'
+Assert-Equal 'master-fleet-identity' ($pkDefault -split '\s+')[2] 'default key: master-fleet-identity comment'
+Assert-Equal $true ($pkDefault -match '^(ssh-ed25519|ssh-rsa|ecdsa-sha2-\S+|sk-ssh-ed25519@openssh\.com)\s+\S+') 'default key: passes the script key-format check'
+
 # ---- Test-EntraAccount (#240) -----------------------------------------------
 Assert-Equal $true  (Test-EntraAccount -Sid 'S-1-12-1-1234567890-1234567890-1234567890-1234567890' -Name 'AzureAD\someone') 'entra: S-1-12-1 SID + AzureAD name'
 Assert-Equal $true  (Test-EntraAccount -Sid 'S-1-12-1-1-2-3-4' -Name 'someone')        'entra: SID alone is enough'

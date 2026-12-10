@@ -132,7 +132,7 @@
 [CmdletBinding()]
 param(
     [string] $TargetUser = $env:USERNAME,
-    [string] $PublicKey  = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDGR7mbMKs8alVN4K1ynvqT5K3KcXdeqlV77QQS0K1qy master-fleet-identity',
+    [string] $PublicKey  = 'ecdsa-sha2-nistp384 AAAAE2VjZHNhLXNoYTItbmlzdHAzODQAAAAIbmlzdHAzODQAAABhBJGtuf5SnPd15Io+v5NYLieF3cNjTD1KWSBVXnZkzxNfC5vRFpJvmD1wDcFLHYLcWHM9ZVUyPBhNauaolZb/3/k488L3XZGr0ndylhrzzn09icQxV8gODQ+YYK6arBw/5g== master-fleet-identity',
     [switch] $AllowBlankPasswordAuth,
     [switch] $AllowPasswordAuth,
     [switch] $AnyRemote,
@@ -148,7 +148,7 @@ $ErrorActionPreference = 'Stop'
 
 # Bump on every behaviour change: it is printed in the diagnostic panel, so a
 # photo of a failure says which version produced it.
-$FleetSshVersion = '2026-12-10 (MSI matches OS architecture)'
+$FleetSshVersion = '2026-12-10 (P-384 fleet key)'
 
 # Well-known SIDs, used instead of names throughout: "Administrators" and
 # "SYSTEM" are localised, and name-based ACL code breaks on a non-English
