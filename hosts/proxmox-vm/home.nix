@@ -88,7 +88,9 @@ in {
     Install.WantedBy = ["default.target"];
   };
 
-  # Cullen staff MCP gateway (test phase on doc1; moves to the on-site VM).
+  # Cullen staff MCP gateway: moved to the on-site VM CW-NIX01 on 10 Dec 2026 (cullen-it gateway.nix). Kept defined
+  # but not started (no WantedBy) for a rollback: `scripts/gateway-to-vm back`, then `systemctl --user start
+  # cullen-gateway` (cullen-assistant knowledge/systems/cullen-gateway.md). Removed after a quiet week.
   # Runs straight from ~/cullen-gateway like brain; tokens + data stay outside
   # git. Proxy (tailnet-only, device allow list) in configuration.nix.
   # Docs: ~/cullen-gateway/README.md.
@@ -112,7 +114,6 @@ in {
       KillMode = "process";
       TimeoutStopSec = "30min";
     };
-    Install.WantedBy = ["default.target"];
   };
 
   # Weekly check that the Cullen staff knowledge base still matches the
