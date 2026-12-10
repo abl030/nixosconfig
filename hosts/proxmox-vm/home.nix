@@ -137,6 +137,28 @@ in {
     Install.WantedBy = ["timers.target"];
   };
 
+  # Staff gateway on the on-site VM: its access requests and problem cards wait
+  # in a queue there; this pulls them into brain over SSH (forced-command key).
+  # The VM never connects here.
+  systemd.user.services.brain-queue-pull = {
+    Unit.Description = "Pull the on-site staff gateway's brain queue into brain";
+    Service = {
+      Type = "oneshot";
+      WorkingDirectory = "%h/cullen-assistant";
+      ExecStart = "%h/cullen-assistant/scripts/brain-queue-pull";
+      Environment = ["PATH=/run/wrappers/bin:/etc/profiles/per-user/abl030/bin:/run/current-system/sw/bin"];
+      SuccessExitStatus = [0 3]; # 3 = VM unreachable: nothing lost, next run retries
+    };
+  };
+  systemd.user.timers.brain-queue-pull = {
+    Unit.Description = "Pull the on-site staff gateway's brain queue every 5 minutes";
+    Timer = {
+      OnCalendar = "*:0/5";
+      Persistent = true;
+    };
+    Install.WantedBy = ["timers.target"];
+  };
+
   systemd.user.services.fleet-notes-sync = {
     Unit = {
       Description = "Commit and push uncommitted fleet-notes changes";
