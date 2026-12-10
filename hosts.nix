@@ -318,7 +318,9 @@ in {
     # fleet key it HOLDS (deployIdentity) is for reaching siblings, not entering.
     authorizedKeys = bastionKeys;
     # Two different keys per login, except from the phone (one key).
-    twoKeyLogin.singleKeyAddresses = [phoneTailnetIp];
+    # TEMPORARY (2026-12-10): framework's tailnet IP is also one-key while the
+    # owner's YubiKey is away from home. Remove "100.78.17.73" once it is back.
+    twoKeyLogin.singleKeyAddresses = [phoneTailnetIp "100.78.17.73"];
     # forgejo#2: the ONE bastion — passwordless sudo + the deploy-trigger key +
     # the `fleet-deploy` wrapper come from homelab.fleetDeploy.role = "bastion"
     # set in hosts/proxmox-vm/configuration.nix (the only host that may set it;
