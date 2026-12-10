@@ -66,58 +66,8 @@
       port = 8870;
       tailscaleOnly = true;
     }
-    # Cullen staff MCP gateway (home.nix user unit). Uploads up to 50 MB.
-    {
-      host = "cullen-mcp.ablz.au";
-      port = 8872;
-      tailscaleOnly = true;
-      maxBodySize = "60m";
-      proxyTimeout = "120s";
-    }
-    # Same gateway for one staff LAN PC, relayed by the Cullen
-    # laptop until the gateway moves on site: laptop :8443 (firewalled to
-    # that PC only) forwards TLS here. Name = device, so the gateway can bind
-    # the PC's token to its LAN address.
-    {
-      host = "cullen-mcp-pc002.ablz.au";
-      port = 8874; # the gateway's relay listener (--extra-port)
-      tailscaleOnly = true;
-      maxBodySize = "60m";
-      proxyTimeout = "120s";
-    }
-    # Ruby's laptop (MELSLAPTOP 192.168.100.92), same laptop :8443 relay.
-    {
-      host = "cullen-mcp-ruby.ablz.au";
-      port = 8875; # second relay listener (--extra-port): nginx needs a distinct backend
-      tailscaleOnly = true;
-      maxBodySize = "60m";
-      proxyTimeout = "120s";
-    }
   ];
-  # Outer fence for the gateway: only known devices reach it at all. The app
-  # binds each user's token to their own addresses (roles.json in the
-  # cullen-gateway repo); keep this list in step with it.
-  services.nginx.virtualHosts."cullen-mcp.ablz.au".locations."/".extraConfig = lib.mkAfter ''
-    allow 100.75.246.114;
-    allow fd7a:115c:a1e0::1a33:f672;
-    deny all;
-    proxy_set_header X-Cullen-Lan-Client "";
-  '';
-  # Per-device relay vhost: only the laptop may connect; every request is
-  # tagged with the one LAN device the laptop's firewall lets through.
-  services.nginx.virtualHosts."cullen-mcp-pc002.ablz.au".locations."/".extraConfig = lib.mkAfter ''
-    allow 100.75.246.114;
-    allow fd7a:115c:a1e0::1a33:f672;
-    deny all;
-    proxy_set_header X-Cullen-Lan-Client 192.168.100.148;
-  '';
-  services.nginx.virtualHosts."cullen-mcp-ruby.ablz.au".locations."/".extraConfig = lib.mkAfter ''
-    allow 100.75.246.114;
-    allow fd7a:115c:a1e0::1a33:f672;
-    deny all;
-    proxy_set_header X-Cullen-Lan-Client 192.168.100.92;
-  '';
-  # The Cullen laptop's doc1:443 grant exists for brain and cullen-mcp only. voice.ablz.au is
+  # The Cullen laptop's doc1:443 grant exists for brain only (the staff gateway moved to CW-NIX01, 10 Dec 2026). voice.ablz.au is
   # the other tailnet-bound vhost and is unauthenticated, so fence it off here.
   # Keep in sync with host:cullen / host:cullen-v6 in tailscale/acl.hujson.
   services.nginx.virtualHosts."voice.ablz.au".locations."/".extraConfig = ''

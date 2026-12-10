@@ -88,34 +88,6 @@ in {
     Install.WantedBy = ["default.target"];
   };
 
-  # Cullen staff MCP gateway: moved to the on-site VM CW-NIX01 on 10 Dec 2026 (cullen-it gateway.nix). Kept defined
-  # but not started (no WantedBy) for a rollback: `scripts/gateway-to-vm back`, then `systemctl --user start
-  # cullen-gateway` (cullen-assistant knowledge/systems/cullen-gateway.md). Removed after a quiet week.
-  # Runs straight from ~/cullen-gateway like brain; tokens + data stay outside
-  # git. Proxy (tailnet-only, device allow list) in configuration.nix.
-  # Docs: ~/cullen-gateway/README.md.
-  systemd.user.services.cullen-gateway = {
-    Unit.Description = "Cullen staff MCP gateway (cullen-mcp.ablz.au)";
-    Service = {
-      WorkingDirectory = "%h/cullen-gateway";
-      ExecStart = "${pkgs.python3.withPackages (p: [p.mcp p.openpyxl])}/bin/python3 -m gateway.server --port=8872 --extra-port=8874 --extra-port=8875";
-      # The import scripts it runs need the user's normal tools (nix, ssh, git, python3 + openpyxl, duckdb).
-      # GATEWAY_RIG_LOCK: every driver rehearsal runs on the Ezy rig `rehearse` (ezy-api 362f0ca), so only its lock
-      # makes a staff rig/live job wait; `ezy test` on the rig `api` (.rig.lock) no longer refuses staff.
-      Environment = [
-        "PATH=/run/wrappers/bin:/etc/profiles/per-user/abl030/bin:/run/current-system/sw/bin"
-        "GATEWAY_RIG_LOCK=%h/cullen-ezy/work/.rig-rehearse.lock"
-      ];
-      Restart = "always";
-      RestartSec = "5s";
-      # A restart drains: the gateway refuses new jobs and waits for the running one (up to 25 min for a live Ezy
-      # write). KillMode=process: SIGTERM goes to the gateway alone, never to a driver mid-APPLY; a live run the
-      # drain gives up on finishes by itself and the next start finds it (job "left-running"). gateway README.
-      KillMode = "process";
-      TimeoutStopSec = "30min";
-    };
-  };
-
   # Weekly check that the Cullen staff knowledge base still matches the
   # processes it summarises; puts one card on brain if anything is stale.
   # Docs: cullen-assistant knowledge/systems/cullen-gateway.md.
