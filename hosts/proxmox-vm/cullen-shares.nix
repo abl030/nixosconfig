@@ -3,6 +3,8 @@
 #
 #   /mnt/cullen/z  = //192.168.100.201/Data      read-write
 #   /mnt/cullen/y  = //192.168.100.201/Accounts  read-only (client side)
+#   /mnt/cullen/t  = //192.168.100.201/AgentTest$  read-write: the agents'
+#                    test area (z selftest), never business data
 #
 # Replaces the "Z broker" (an SSH + PowerShell job runner on CW-DC01) that
 # cullen-assistant used for live reads/writes; it hung too often and cost
@@ -57,6 +59,12 @@ in {
 
   fileSystems."/mnt/cullen/z" = {
     device = "//192.168.100.201/Data";
+    fsType = "cifs";
+    options = common;
+  };
+
+  fileSystems."/mnt/cullen/t" = {
+    device = "//192.168.100.201/AgentTest$";
     fsType = "cifs";
     options = common;
   };
