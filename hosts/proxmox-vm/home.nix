@@ -88,6 +88,21 @@ in {
     Install.WantedBy = ["default.target"];
   };
 
+  # ezy.ablz.au: a scratch copy of the Ezy ERP under Wine (no network), shown in a
+  # browser by Xpra on 127.0.0.1:14500. Proxy: configuration.nix.
+  # Docs: cullen-assistant scripts/ezy-web.
+  systemd.user.services.ezy-web = {
+    Unit.Description = "ezy.ablz.au (Ezy copy in a browser)";
+    Service = {
+      WorkingDirectory = "%h/cullen-assistant";
+      ExecStart = "%h/cullen-assistant/scripts/ezy-web serve";
+      Environment = ["PATH=/run/wrappers/bin:/etc/profiles/per-user/abl030/bin:/run/current-system/sw/bin"];
+      Restart = "always";
+      RestartSec = "10s";
+    };
+    Install.WantedBy = ["default.target"];
+  };
+
   # Weekly: bring the Cullen staff knowledge base back in line with the
   # processes it summarises (unattended Claude edit, leak scan, review pass,
   # commit); a brain card only for what is left for a person.

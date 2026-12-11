@@ -66,6 +66,14 @@
       port = 8870;
       tailscaleOnly = true;
     }
+    # ezy.ablz.au: Xpra HTML5 session (home.nix ezy-web), password-protected.
+    # Reached by the same clients as brain (incl. the Cullen laptop's doc1:443 grant).
+    {
+      host = "ezy.ablz.au";
+      port = 14500;
+      tailscaleOnly = true;
+      websocket = true;
+    }
   ];
   # The Cullen laptop's doc1:443 grant exists for brain only (the staff gateway moved to CW-NIX01, 10 Dec 2026). voice.ablz.au is
   # the other tailnet-bound vhost and is unauthenticated, so fence it off here.
