@@ -75,7 +75,7 @@
       websocket = true;
     }
   ];
-  # The Cullen laptop's doc1:443 grant exists for brain only (the staff gateway moved to CW-NIX01, 10 Dec 2026). voice.ablz.au is
+  # The Cullen laptop's doc1:443 grant exists for brain and ezy.ablz.au (password-protected) (the staff gateway moved to CW-NIX01, 10 Dec 2026). voice.ablz.au is
   # the other tailnet-bound vhost and is unauthenticated, so fence it off here.
   # Keep in sync with host:cullen / host:cullen-v6 in tailscale/acl.hujson.
   services.nginx.virtualHosts."voice.ablz.au".locations."/".extraConfig = ''

@@ -222,7 +222,7 @@
     { "src": ["ipset:cullen"], "dst": ["readmeabook", "readmeabook-v6"], "ip": ["tcp:80", "tcp:443"] },
     // cullen → doc1 Hermes webhook (8644): negative alert routing (RCA) from wsl.
     { "src": ["ipset:cullen"], "dst": ["doc1"], "ip": ["tcp:8644"] },
-    // cullen → doc1:443 (IPv4 host only) for brain.ablz.au, Andy's dashboard — a
+    // cullen → doc1:443 (IPv4 host only) for brain.ablz.au, Andy's dashboard, and ezy.ablz.au (Xpra, password) — a
     // tailscaleOnly vhost bound to doc1's tailnet IP. doc1's LAN-bound vhosts were
     // already reachable via 192.168.1.29:443; the only other tailnet-bound vhost,
     // voice.ablz.au (unauthenticated transcript SSE), denies the cullen addresses in
