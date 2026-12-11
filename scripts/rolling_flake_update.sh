@@ -874,7 +874,10 @@ input_eval_error() {
     msg="$(printf '%s\n' "$out" | sed 's/\x1b\[[0-9;]*m//g' \
         | sed -nE 's/^ *error: +(.+)$/\1/p' | sed -n '$p')"
     [ "${#msg}" -ge 12 ] || return 1
-    sed 's/\x1b\[[0-9;]*m//g' "$glog" | grep -Fq -- "$msg" || return 1
+    # grep without -q: an early exit on a match far up a large log breaks sed's
+    # pipe, and pipefail would read that as no match (2026-12-11: codex-cli-nix
+    # was found and then dropped with "sed: couldn't write ... Broken pipe").
+    sed 's/\x1b\[[0-9;]*m//g' "$glog" | grep -F -- "$msg" >/dev/null || return 1
     NIXPKGS_ALLOW_UNFREE=1 nix eval --override-input nixpkgs "github:NixOS/nixpkgs/$base_rev" --impure --raw \
         "$iref#default.drvPath" >>"$probe" 2>&1 || return 1
     printf '%s\n' "${msg:0:160}"
@@ -945,7 +948,8 @@ auto_hold_inputs() {
 
 # Whether derivation $2 is in the build closure of derivation $1.
 drv_depends_on() {
-    nix-store --query --requisites "$1" 2>/dev/null | grep -Fxq -- "$2"
+    # No -q: see input_eval_error; a closure lists thousands of paths.
+    nix-store --query --requisites "$1" 2>/dev/null | grep -Fx -- "$2" >/dev/null
 }
 
 # Whether a failed drv is nixpkgs' unmodified top-level <pname>, the only kind

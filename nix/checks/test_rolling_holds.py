@@ -394,6 +394,17 @@ def main():
         assert "failed to evaluate" in out["held"]["hermes-agent"]["reason"], out
         assert "'libz' has been removed" in out["held"]["hermes-agent"]["reason"], out
         assert pinned in out["flake"] and follows not in out["flake"], out["flake"]
+        # The error near the top of a large log (2026-12-11: line 347 of 109 KB).
+        # grep -q quits at the match, sed gets SIGPIPE, and pipefail used to read
+        # that as "not in the log", so the hold was dropped.
+        big_log = eval_log + "".join(f"       building '/nix/store/{i:032d}-filler.drv'...\n" for i in range(4000))
+        out = run_case(root, bash, functions, held={}, body=inputs_body, log_text=big_log, input_evals=good)
+        assert rc() == "0" and out["held"]["hermes-agent"]["kind"] == "input", out["messages"]
+        # Same for a closure query: a match at the top of thousands of paths.
+        big = [f"dep{i}" for i in range(20000)]
+        out = run_case(root, bash, functions, held={}, closures={"top": big},
+                       body=f'rc=0; drv_depends_on {store("top")} {store("dep0")} || rc=$?; echo "$rc" > rc\n')
+        assert rc() == "0", out["messages"]
         # Refused: base fails too (holding cannot help); the error is not the
         # one in the log; the candidate evaluates fine.
         for label, evals_, text in (
