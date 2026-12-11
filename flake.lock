@@ -61,11 +61,11 @@
         "systems": "systems"
       },
       "locked": {
-        "lastModified": 1796914900,
-        "narHash": "sha256-1NsxoKY/abDniet5MRzL51H+KTSpkNER5DDTTWG3E1A=",
+        "lastModified": 1796940506,
+        "narHash": "sha256-wMSCtD0ba76gH9vqcjwuYCy5CwHO7yvjFlWQgT1Hv50=",
         "owner": "sadjow",
         "repo": "claude-code-nix",
-        "rev": "687d4d5172ad7c6689e078ce8de38a121dfbfd21",
+        "rev": "fafb8840b61ba65cd1baccd19e004b1265929652",
         "type": "github"
       },
       "original": {
@@ -77,11 +77,11 @@
     "claude-plugin-compound-engineering": {
       "flake": false,
       "locked": {
-        "lastModified": 1796748048,
-        "narHash": "sha256-huxK6siZd0rCWYZX2UO0ZmzgiuJ/DOdDxV9l1cLQ9Fk=",
+        "lastModified": 1796950816,
+        "narHash": "sha256-XNrVx4pb5hkuAZpltpHKU2H+J2s0MVcWyWSbyHxDh7o=",
         "owner": "EveryInc",
         "repo": "compound-engineering-plugin",
-        "rev": "ae7c28d916447db080e7ad173e8a5778ac4eb39a",
+        "rev": "6e78c80ad2dfeb225c4a22ddaa1eb77ee14840d2",
         "type": "github"
       },
       "original": {
@@ -114,11 +114,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796782389,
-        "narHash": "sha256-r5dJXALyUcjlQjprNXD/V3YFfDKBIUXehL8DgWg2Xk0=",
+        "lastModified": 1796998326,
+        "narHash": "sha256-rAo0/N9ERq/LYyUlGbeDF4N5XItUdon9EDjTk4XFvu4=",
         "owner": "sadjow",
         "repo": "codex-cli-nix",
-        "rev": "154f2d9382d1749fb67b2178a0c1ed5686229d13",
+        "rev": "adf82af1a0a6c3764a9bb902e2676858bcc98020",
         "type": "github"
       },
       "original": {
