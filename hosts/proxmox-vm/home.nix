@@ -217,6 +217,9 @@ in {
     forwardAgent = false;
     extraOptions = {
       IdentitiesOnly = "yes";
+      # Pin to the key types in known_hosts. The global list asks for RSA first,
+      # which DSM offers but was never recorded, so ssh reported a changed key.
+      HostKeyAlgorithms = "ssh-ed25519,ecdsa-sha2-nistp256";
       ProxyCommand = "/run/wrappers/bin/sudo -n -u dadnas-tailnet ${pkgs.tailscale}/bin/tailscale --socket=/run/dadnas-tailnet/tailscaled.sock nc %h %p";
     };
   };
@@ -235,6 +238,8 @@ in {
     forwardAgent = false;
     extraOptions = {
       IdentitiesOnly = "yes";
+      # Only its ed25519 key is recorded; see the dadnas block above.
+      HostKeyAlgorithms = "ssh-ed25519";
       ProxyCommand = "/run/wrappers/bin/sudo -n -u dadnas-tailnet ${pkgs.tailscale}/bin/tailscale --socket=/run/dadnas-tailnet/tailscaled.sock nc %h %p";
     };
   };
