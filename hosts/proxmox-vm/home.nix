@@ -181,6 +181,28 @@ in {
     Install.WantedBy = ["timers.target"];
   };
 
+  # Carbon dashboard: Cullen's own server serves the page; this sends it there
+  # when ~/cullen-carbon/dashboard/index.html changes (forced-command key on the
+  # VM, which accepts only the page). The VM never connects here.
+  systemd.user.services.carbon-push = {
+    Unit.Description = "Push the carbon dashboard page to the on-site server";
+    Service = {
+      Type = "oneshot";
+      WorkingDirectory = "%h/cullen-assistant";
+      ExecStart = "%h/cullen-assistant/scripts/carbon-push";
+      Environment = ["PATH=/run/wrappers/bin:/etc/profiles/per-user/abl030/bin:/run/current-system/sw/bin"];
+      SuccessExitStatus = [0 3]; # 3 = VM unreachable: the next run retries
+    };
+  };
+  systemd.user.timers.carbon-push = {
+    Unit.Description = "Push the carbon dashboard page every 15 minutes if changed";
+    Timer = {
+      OnCalendar = "*:0/15";
+      Persistent = true;
+    };
+    Install.WantedBy = ["timers.target"];
+  };
+
   systemd.user.services.fleet-notes-sync = {
     Unit = {
       Description = "Commit and push uncommitted fleet-notes changes";
