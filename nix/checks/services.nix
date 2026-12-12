@@ -285,6 +285,7 @@
   # redirects, and no longer binds the cullen-carbon checkout into nginx.
   cullenCarbonMovedCheck = let
     doc1 = self.nixosConfigurations.proxmox-vm.config;
+    doc2 = self.nixosConfigurations.doc2.config;
     cc = doc1.homelab.services.cullenCarbon;
     static = doc1.services.nginx.virtualHosts."cullen-carbon-static";
     binds = doc1.systemd.services.nginx.serviceConfig.BindReadOnlyPaths or [];
@@ -297,6 +298,7 @@
         *) echo "carbon.ablz.au does not redirect" >&2; exit 1 ;;
       esac
       test '${lib.boolToString (lib.any (b: lib.hasInfix "cullen-carbon" b) (lib.toList binds))}' = false
+      test '${lib.boolToString (lib.elem "--accept-routes=true" doc2.services.tailscale.extraSetFlags)}' = true
       touch $out
     '';
 

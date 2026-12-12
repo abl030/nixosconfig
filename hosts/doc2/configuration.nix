@@ -91,7 +91,12 @@
     # (polkit-scoped to start ONLY nixos-upgrade.service) AND keeps the narrow
     # read-only/deploy-hygiene NOPASSWD allowlist, with no passwordless sudo.
     # Nothing to set here; the default IS the doc2 model.
-    tailscale.enable = true;
+    tailscale = {
+      enable = true;
+      # Kuma monitors Cullen-owned services reached through the on-site
+      # laptop's 192.168.100.0/24 subnet route.
+      acceptRoutes = true;
+    };
 
     # tainsh.ablz.au (Rosie Tainsh's family) on the familypub guest: its own
     # nginx server and tunnel ingress. Live from 2026-11-08 at the user's word.

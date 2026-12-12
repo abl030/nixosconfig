@@ -65,6 +65,12 @@ in {
       '';
     };
 
+    acceptRoutes = lib.mkOption {
+      type = lib.types.bool;
+      default = false;
+      description = "Accept subnet routes advertised by other tailnet nodes.";
+    };
+
     exitNodeToggle = {
       enable = lib.mkEnableOption ''
         passwordless `exit-on` / `exit-off` commands for roaming hosts on
@@ -89,7 +95,10 @@ in {
       useRoutingFeatures = "both";
       # Make nixos-fw the real gate for the tailnet (default off; see option).
       # Applied via tailscaled-set.service -> `tailscale set --netfilter-mode`.
-      extraSetFlags = ["--netfilter-mode=${cfg.netfilterMode}"];
+      extraSetFlags = [
+        "--netfilter-mode=${cfg.netfilterMode}"
+        "--accept-routes=${lib.boolToString cfg.acceptRoutes}"
+      ];
     };
 
     # 2. Firewall Configuration
