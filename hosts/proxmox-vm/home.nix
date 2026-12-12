@@ -71,6 +71,10 @@ in {
     pkgs.libreoffice
     # S3 client for the off-site backup watcher (scripts/offsite-watch).
     pkgs.awscli2
+    # Password manager CLI (bw). Never unlocked unattended: a person unlocks it
+    # for a few minutes at a time and a user timer runs `bw lock` after. No
+    # master password or API key is stored on the host.
+    pkgs.bitwarden-cli
   ];
 
   # brain.ablz.au: Andy's task tracker (+ Messages tab). The code runs straight
