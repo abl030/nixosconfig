@@ -5,6 +5,7 @@
   ...
 }: let
   cfg = config.homelab.services.beancount;
+  favaHost = "books.ablz.au";
   bookRepoSsh = "ssh://forgejo@git.ablz.au:2222/abl030/books.git";
   cloneDir = "${cfg.dataDir}/books";
   sshKey = config.sops.secrets."beancount/deploy-key".path;
@@ -132,7 +133,7 @@ in {
           unitConfig.RequiresMountsFor = [cfg.dataDir];
           serviceConfig =
             {
-              ExecStart = "${pkgs.fava}/bin/fava --host 127.0.0.1 --port ${toString cfg.port} ${cloneDir}/${cfg.journalFile}";
+              ExecStart = "${pkgs.fava}/bin/fava --host 127.0.0.1 --trusted-host ${favaHost} --port ${toString cfg.port} ${cloneDir}/${cfg.journalFile}";
               User = "fava";
               Group = "fava";
               NoNewPrivileges = true; # fava (python) web UI as fava; no setuid exec (#232)
@@ -162,7 +163,7 @@ in {
     homelab = {
       localProxy.hosts = [
         {
-          host = "books.ablz.au";
+          host = favaHost;
           inherit (cfg) port;
           websocket = true;
         }
@@ -171,7 +172,7 @@ in {
       monitoring.monitors = [
         {
           name = "Fava";
-          url = "https://books.ablz.au/";
+          url = "https://${favaHost}/";
         }
       ];
 
