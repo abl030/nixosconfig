@@ -327,6 +327,31 @@
       touch $out
     '';
 
+  # cullen.ablz.au and the two solar ablz.au names only redirect to their
+  # cullenwines.com.au names, apart from the tank-thermal page and API, whose
+  # live data is still only on WSL (collector).
+  cullenOldNamesRedirectCheck = let
+    wsl = self.nixosConfigurations.wsl.config;
+    locs = wsl.services.nginx.virtualHosts."cullen.ablz.au".locations;
+    edge = self.nixosConfigurations.caddy.config.services.caddy.virtualHosts;
+  in
+    pkgs.runCommand "cullen-old-names-redirect" {} ''
+      set -euo pipefail
+      test ${lib.escapeShellArg locs."/".return} = '301 https://dashboards.cullenwines.com.au$request_uri'
+      test '${lib.boolToString (locs."/".proxyPass == null)}' = true
+      test ${lib.escapeShellArg locs."/api/tank-thermal".proxyPass} = http://127.0.0.1:8421
+      test ${lib.escapeShellArg locs."= /dashboards/tank-thermal.html".proxyPass} = http://192.168.100.203:8421
+      case ${lib.escapeShellArg edge."winerysolar.ablz.au".extraConfig} in
+        *'redir https://solar-winery.cullenwines.com.au{uri} permanent'*) ;;
+        *) echo "winerysolar.ablz.au does not redirect" >&2; exit 1 ;;
+      esac
+      case ${lib.escapeShellArg edge."warehousesolar.ablz.au".extraConfig} in
+        *'redir https://solar-warehouse.cullenwines.com.au{uri} permanent'*) ;;
+        *) echo "warehousesolar.ablz.au does not redirect" >&2; exit 1 ;;
+      esac
+      touch $out
+    '';
+
   # ops-sync reads its SMB source with rclone's userspace client (credential
   # from a root-only host-scoped secret). Neither the Windows Z: mapping (S4U
   # boot logon has no network credential) nor a kernel CIFS mount (SMB signing
@@ -836,6 +861,7 @@ in {
     mrnewsIntegrationCheck
     cullenBdProxyCheck
     cullenCarbonMovedCheck
+    cullenOldNamesRedirectCheck
     pasteBoardCheck
     wslOpsSyncSourceCheck
     audiobookshelfCacheCleanupCheck

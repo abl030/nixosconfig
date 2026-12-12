@@ -20,7 +20,17 @@
       }
     '';
 
-  mkProxyConfig = entry: ''
+  mkProxyConfig = entry:
+    if entry.redirectTo != null
+    then mkRedirectConfig entry
+    else mkReverseProxyConfig entry;
+
+  # Permanent redirect to a bare origin, keeping path and query ({uri}).
+  mkRedirectConfig = entry: ''
+    redir ${entry.redirectTo}{uri} permanent
+  '';
+
+  mkReverseProxyConfig = entry: ''
     ${lib.optionalString (entry.encode != []) "encode ${lib.concatStringsSep " " entry.encode}"}
     ${lib.optionalString (entry.redirectRootTo != null) ''
       @rootPath path /
@@ -36,8 +46,14 @@
         description = "FQDN served by the legacy edge Caddy instance.";
       };
       upstream = lib.mkOption {
-        type = lib.types.str;
+        type = lib.types.nullOr lib.types.str;
+        default = null;
         description = "Caddy reverse_proxy upstream dial target, including scheme when needed.";
+      };
+      redirectTo = lib.mkOption {
+        type = lib.types.nullOr lib.types.str;
+        default = null;
+        description = "Bare https:// origin to answer 301 to (path and query kept) instead of proxying.";
       };
       insecureSkipVerify = lib.mkOption {
         type = lib.types.bool;
@@ -185,15 +201,15 @@
       encode = ["zstd" "gzip"];
       redirectRootTo = "/admin{uri}";
     }
+    # The Cullen inverter UIs moved to Cullen's own server (cullen-it local
+    # proxy); these names only redirect there for about a month.
     {
       host = "warehousesolar.ablz.au";
-      upstream = "https://192.168.100.133:443";
-      insecureSkipVerify = true;
+      redirectTo = "https://solar-warehouse.cullenwines.com.au";
     }
     {
       host = "winerysolar.ablz.au";
-      upstream = "https://192.168.100.139:443";
-      insecureSkipVerify = true;
+      redirectTo = "https://solar-winery.cullenwines.com.au";
     }
     {
       host = "youtube.ablz.au";
@@ -219,6 +235,16 @@ in {
   };
 
   config = lib.mkIf cfg.enable {
+    assertions =
+      map (entry: {
+        assertion =
+          (entry.upstream == null)
+          != (entry.redirectTo == null)
+          && (entry.redirectTo == null || builtins.match "https://[^/]+" entry.redirectTo != null);
+        message = "legacyEdgeCaddy entry ${entry.host}: set exactly one of upstream or redirectTo (a bare https:// origin).";
+      })
+      cfg.entries;
+
     # Shared Cloudflare DNS-01 token. This mirrors homelab.nginx without enabling
     # nginx, because this edge host binds 80/443 with Caddy.
     sops.secrets."acme/cloudflare" = {

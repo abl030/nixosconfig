@@ -100,6 +100,10 @@ in {
     # only the tank-thermal API stays here with the OPC UA collector until the
     # SiteManager forwards to that server too.
     services.cullen-dashboard.upstreamHost = "192.168.100.203";
+    # The dashboards' own name is dashboards.cullenwines.com.au (cullen-it):
+    # cullen.ablz.au answers 301 there for about a month, apart from the
+    # tank-thermal page and API, whose live data is still only here.
+    services.cullen-dashboard.movedTo = "https://dashboards.cullenwines.com.au";
     # The paste board moved to the Cullen-owned server (paste.cullenwines.com.au,
     # cullen-it); paste.ablz.au only redirects there (vhost below) until bookmarks
     # have caught up. The localProxy entry keeps its cert and DNS record; nothing

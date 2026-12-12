@@ -92,17 +92,17 @@ automation:
           name: "Bank A (winery)"
           status: sensor.stp_25_50_status
           vac: sensor.stp_25_50_voltage_l1
-          ui: https://winerysolar.ablz.au
+          ui: https://solar-winery.cullenwines.com.au
         binary_sensor.solar_bank_b_out:
           name: "Bank B (winery)"
           status: sensor.stp_25_50_status_2
           vac: sensor.stp_25_50_voltage_l1_2
-          ui: https://winerysolar.ablz.au
+          ui: https://solar-winery.cullenwines.com.au
         binary_sensor.solar_warehouse_out:
           name: "Warehouse"
           status: sensor.stp_25_50_status_3
           vac: sensor.stp_25_50_voltage_l1_3
-          ui: https://warehousesolar.ablz.au
+          ui: https://solar-warehouse.cullenwines.com.au
       u: "{{ units[trigger.entity_id] }}"
     actions:
       - action: notify.gotify_battery

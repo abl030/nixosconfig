@@ -82,6 +82,13 @@ in {
       description = "Serve the public FQDN from another host's copy of the dashboards (http://<upstreamHost>:<port>) instead of this host's app. /api/tank-thermal stays on this host's app, which keeps the tank collector and its Vinsight mirror.";
     };
 
+    movedTo = lib.mkOption {
+      type = lib.types.nullOr lib.types.str;
+      default = null;
+      example = "https://dashboards.cullenwines.com.au";
+      description = "Bare https:// origin the dashboards moved to. When set, the FQDN answers 301 to it (path and query kept), except the tank-thermal API and page, which stay here with the collector (needs upstreamHost).";
+    };
+
     tankControllerEndpoint = lib.mkOption {
       type = lib.types.str;
       default = "opc.tcp://192.168.107.194:4840";
@@ -90,6 +97,13 @@ in {
   };
 
   config = lib.mkIf cfg.enable {
+    assertions = [
+      {
+        assertion = cfg.movedTo == null || (cfg.upstreamHost != null && builtins.match "https://[^/]+" cfg.movedTo != null);
+        message = "homelab.services.cullen-dashboard.movedTo must be a bare https:// origin and needs upstreamHost.";
+      }
+    ];
+
     systemd.tmpfiles.rules = [
       "d ${cfg.stateDir} 0750 ${cfg.user} ${cfg.group} -"
     ];
@@ -210,12 +224,30 @@ in {
     # Redirect the root path to the dashboards index. Uses an exact match so
     # it takes precedence over localProxy's prefix `/` proxy without breaking
     # /api or /dashboards/* (those continue to fall through to the proxy).
-    services.nginx.virtualHosts.${cfg.fqdn}.locations = {
-      "= /".return = "301 /dashboards/";
-      "/api/tank-thermal" = lib.mkIf (cfg.upstreamHost != null) {
-        proxyPass = "http://127.0.0.1:${toString cfg.port}";
-        recommendedProxySettings = true;
+    #
+    # movedTo: everything else answers 301 to the new name. The tank-thermal page
+    # and its API stay on the old name because only this host's collector has
+    # live telemetry; the page fetches /api/tank-thermal relative to its origin.
+    services.nginx.virtualHosts.${cfg.fqdn}.locations =
+      {
+        "= /".return =
+          if cfg.movedTo == null
+          then "301 /dashboards/"
+          else "301 ${cfg.movedTo}/dashboards/";
+        "/api/tank-thermal" = lib.mkIf (cfg.upstreamHost != null) {
+          proxyPass = "http://127.0.0.1:${toString cfg.port}";
+          recommendedProxySettings = true;
+        };
+      }
+      // lib.optionalAttrs (cfg.movedTo != null) {
+        "/" = {
+          proxyPass = lib.mkForce null;
+          return = "301 ${cfg.movedTo}$request_uri";
+        };
+        "= /dashboards/tank-thermal.html" = {
+          proxyPass = "http://${cfg.upstreamHost}:${toString cfg.port}";
+          recommendedProxySettings = true;
+        };
       };
-    };
   };
 }
