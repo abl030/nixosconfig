@@ -292,7 +292,12 @@
       dadnasProxy.enable = true;
       beets.enable = true;
       bdday.enable = true;
-      cullenCarbon.enable = true;
+      # Moved to Cullen's own server (cullen-it); carbon.ablz.au only redirects there
+      # until bookmarks catch up (Dec 2026 + ~1 month), then remove this.
+      cullenCarbon = {
+        enable = true;
+        movedTo = "https://carbon.cullenwines.com.au";
+      };
       familyMap.enable = true;
       familyArchive = {
         enable = true;

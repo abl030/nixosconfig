@@ -2,6 +2,10 @@
 # straight from the live cullen-carbon checkout, so regenerating
 # dashboard/index.html is live on the next page load — no flake input, no
 # rebuild. See docs/wiki/services/cullen-carbon-dashboard.md.
+#
+# movedTo: the dashboard now lives on Cullen's own server (cullen-it,
+# carbon.cullenwines.com.au); this host keeps the old name only as a 301 to it
+# until bookmarks have caught up, then the module is switched off.
 {
   config,
   lib,
@@ -34,16 +38,34 @@ in {
       default = 8851;
       description = "Loopback HTTP port of the static nginx server behind localProxy.";
     };
+
+    movedTo = lib.mkOption {
+      type = lib.types.nullOr lib.types.str;
+      default = null;
+      example = "https://carbon.cullenwines.com.au";
+      description = ''
+        When set, serve nothing from the checkout: every request to fqdn gets
+        a 301 to this origin (path kept), and the monitor checks the new home.
+      '';
+    };
   };
 
   config = lib.mkIf cfg.enable {
+    assertions = [
+      {
+        assertion = cfg.movedTo == null || builtins.match "https://[^/]+" cfg.movedTo != null;
+        message = "homelab.services.cullenCarbon.movedTo must be a bare https:// origin (no path).";
+      }
+    ];
+
     # nginx runs ProtectHome=true and the home directory is 0700. Bind just the
     # dashboard directory read-only into nginx's namespace instead of widening
     # either. Bind the directory, not the file: build.py and git replace
     # index.html with a new inode, which a file bind would never see. The "-"
     # prefix keeps nginx starting if the checkout is ever absent (the vhost
     # then 404s and the Kuma monitor alerts).
-    systemd.services.nginx.serviceConfig.BindReadOnlyPaths = ["-${cfg.dashboardDir}:${servedDir}"];
+    systemd.services.nginx.serviceConfig.BindReadOnlyPaths =
+      lib.mkIf (cfg.movedTo == null) ["-${cfg.dashboardDir}:${servedDir}"];
 
     # Plain static loopback server; localProxy terminates TLS in front of it.
     services.nginx.virtualHosts."cullen-carbon-static" = {
@@ -53,6 +75,10 @@ in {
           inherit (cfg) port;
         }
       ];
+      # Moved: a server-level return answers before any location is chosen.
+      extraConfig = lib.optionalString (cfg.movedTo != null) ''
+        return 301 ${cfg.movedTo}$request_uri;
+      '';
       root = servedDir;
       locations = {
         # The dashboard directory also holds template.html and build.py;
@@ -80,7 +106,10 @@ in {
       monitors = [
         {
           name = "Cullen carbon dashboard";
-          url = "https://${cfg.fqdn}/";
+          url =
+            if cfg.movedTo == null
+            then "https://${cfg.fqdn}/"
+            else "${cfg.movedTo}/";
         }
       ];
       # No process of its own: shared nginx serving one static file. A missing

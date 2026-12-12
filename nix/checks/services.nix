@@ -287,6 +287,25 @@
       touch $out
     '';
 
+  # carbon.ablz.au moved to carbon.cullenwines.com.au (cullen-it): doc1 only
+  # redirects, and no longer binds the cullen-carbon checkout into nginx.
+  cullenCarbonMovedCheck = let
+    doc1 = self.nixosConfigurations.proxmox-vm.config;
+    cc = doc1.homelab.services.cullenCarbon;
+    static = doc1.services.nginx.virtualHosts."cullen-carbon-static";
+    binds = doc1.systemd.services.nginx.serviceConfig.BindReadOnlyPaths or [];
+  in
+    pkgs.runCommand "cullen-carbon-moved" {} ''
+      set -euo pipefail
+      test ${lib.escapeShellArg (toString cc.movedTo)} = https://carbon.cullenwines.com.au
+      case ${lib.escapeShellArg static.extraConfig} in
+        *'return 301 https://carbon.cullenwines.com.au$request_uri;'*) ;;
+        *) echo "carbon.ablz.au does not redirect" >&2; exit 1 ;;
+      esac
+      test '${lib.boolToString (lib.any (b: lib.hasInfix "cullen-carbon" b) (lib.toList binds))}' = false
+      touch $out
+    '';
+
   cullenBdProxyCheck = let
     wsl = self.nixosConfigurations.wsl.config;
     cullenVhost = wsl.services.nginx.virtualHosts."cullen.ablz.au";
@@ -822,6 +841,7 @@ in {
     bddayIntegrationCheck
     mrnewsIntegrationCheck
     cullenBdProxyCheck
+    cullenCarbonMovedCheck
     pasteBoardCheck
     wslOpsSyncSourceCheck
     audiobookshelfCacheCleanupCheck
