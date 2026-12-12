@@ -265,25 +265,19 @@
   # doc1 as the one bdday authority. Assert the generated vhost's
   # numeric upstream/SNI boundary and retain the independent Cullen
   # dashboard vhost.
-  # The paste board must stay read-only from the web: the loopback server
-  # binds 127.0.0.1 only, the snippet directory refuses non-GET methods, and the
-  # public vhost is a plain localProxy entry.
+  # paste.ablz.au is only a redirect to the paste board's new home: no board
+  # (and so no snippet directory) is left on WSL.
   pasteBoardCheck = let
     wsl = self.nixosConfigurations.wsl.config;
-    pb = wsl.homelab.services.pasteBoard;
-    loop = wsl.services.nginx.virtualHosts."paste-board-loopback";
-    entry = lib.findFirst (e: e.host == pb.fqdn) null wsl.homelab.localProxy.hosts;
+    vhost = wsl.services.nginx.virtualHosts."paste.ablz.au";
   in
     pkgs.runCommand "paste-board" {} ''
       set -euo pipefail
-      test '${lib.boolToString pb.enable}' = true
-      test '${lib.boolToString (entry != null && entry.port == pb.port)}' = true
-      test '${builtins.toJSON (map (l: l.addr) loop.listen)}' = '["127.0.0.1"]'
-      case ${lib.escapeShellArg loop.locations."/msgs/".extraConfig} in
-        *'limit_except GET HEAD { deny all; }'*) ;;
-        *) echo "paste board snippet dir accepts writes" >&2; exit 1 ;;
+      test '${lib.boolToString wsl.homelab.services.pasteBoard.enable}' = false
+      case ${lib.escapeShellArg vhost.extraConfig} in
+        *'return 301 https://paste.cullenwines.com.au$request_uri;'*) ;;
+        *) echo "paste.ablz.au does not redirect" >&2; exit 1 ;;
       esac
-      test '${lib.boolToString wsl.systemd.timers.paste-board-sweep.enable}' = true
       touch $out
     '';
 

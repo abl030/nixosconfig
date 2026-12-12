@@ -100,12 +100,16 @@ in {
     # only the tank-thermal API stays here with the OPC UA collector until the
     # SiteManager forwards to that server too.
     services.cullen-dashboard.upstreamHost = "192.168.100.203";
-    # Read-only, self-expiring copy-paste board; snippets are written from doc1
-    # over SSH (no web write path). Anyone on the site LAN can read it.
-    services.pasteBoard = {
-      enable = true;
-      fqdn = "paste.ablz.au";
-    };
+    # The paste board moved to the Cullen-owned server (paste.cullenwines.com.au,
+    # cullen-it); paste.ablz.au only redirects there (vhost below) until bookmarks
+    # have caught up. The localProxy entry keeps its cert and DNS record; nothing
+    # listens on the port.
+    localProxy.hosts = [
+      {
+        host = "paste.ablz.au";
+        port = 8890;
+      }
+    ];
     # Serves the Cullen split-horizon vhosts for cullenDoc1Hosts (below).
     nginx.enable = true;
     # cullen-dashboard syncs Vinsight via /run/secrets/mcp/vinsight.env. Base
@@ -124,25 +128,32 @@ in {
   # vhost terminates TLS locally and proxies over the existing routed HTTPS
   # path to doc1. See docs/wiki/infrastructure/cullen-bd-split-dns.md.
   security.acme.certs = lib.genAttrs cullenDoc1Hosts (fqdn: {domain = fqdn;});
-  services.nginx.virtualHosts = lib.genAttrs cullenDoc1Hosts (fqdn: {
-    useACMEHost = fqdn;
-    onlySSL = true;
-    locations."/" = {
-      proxyPass = "https://192.168.1.29:443";
-      extraConfig = ''
-        proxy_ssl_server_name on;
-        proxy_ssl_name ${fqdn};
-        proxy_ssl_verify on;
-        # doc1's current Let’s Encrypt YE2 chain terminates at ISRG Root X1,
-        # absent from WSL's generated CA bundle. Pin the public CA root (not
-        # doc1's leaf) so upstream TLS remains verified across leaf rotation.
-        proxy_ssl_trusted_certificate ${./isrg-root-x1.pem};
-        # The current doc1 chain is leaf → YE2 → Root YE → ISRG Root X2 → X1;
-        # nginx defaults to verify depth 1, which rejects it before X1 is read.
-        proxy_ssl_verify_depth 4;
+  services.nginx.virtualHosts =
+    lib.genAttrs cullenDoc1Hosts (fqdn: {
+      useACMEHost = fqdn;
+      onlySSL = true;
+      locations."/" = {
+        proxyPass = "https://192.168.1.29:443";
+        extraConfig = ''
+          proxy_ssl_server_name on;
+          proxy_ssl_name ${fqdn};
+          proxy_ssl_verify on;
+          # doc1's current Let’s Encrypt YE2 chain terminates at ISRG Root X1,
+          # absent from WSL's generated CA bundle. Pin the public CA root (not
+          # doc1's leaf) so upstream TLS remains verified across leaf rotation.
+          proxy_ssl_trusted_certificate ${./isrg-root-x1.pem};
+          # The current doc1 chain is leaf → YE2 → Root YE → ISRG Root X2 → X1;
+          # nginx defaults to verify depth 1, which rejects it before X1 is read.
+          proxy_ssl_verify_depth 4;
+        '';
+      };
+    })
+    // {
+      # Server-level return runs before the proxy location is chosen.
+      "paste.ablz.au".extraConfig = ''
+        return 301 https://paste.cullenwines.com.au$request_uri;
       '';
     };
-  });
 
   # Suppress duplicate filesystem metric warnings for /run/user tmpfs
   services.prometheus.exporters.node.extraFlags = [
