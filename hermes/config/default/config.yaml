@@ -17,7 +17,7 @@ display:
       interim_assistant_messages: true
 tts:
   use_gateway: false
-_config_version: 57
+_config_version: 58
 session_reset:
   mode: none
 image_gen:
@@ -141,3 +141,5 @@ delegation:
   provider: openai-codex
   reasoning_effort: max
   max_iterations: 500
+voice:
+  voice_chat_mode: chained

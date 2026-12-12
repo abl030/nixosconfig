@@ -137,6 +137,23 @@ All probes remain read-only.
 5. Search sibling database containers for the same constructor and compare their current journals, but do not claim they failed without runtime evidence. Fix the shared invariant while keeping the incident report scoped to states actually observed.
 6. Verify the Nix source parse, affected-host dry-build, and full configuration build, then inspect the realized `my.cnf` output and require the exact rendered `skip-name-resolve=true`; evaluation success alone does not prove the daemon received the intended option.
 
+## HTTP timeout from a monitor host
+
+1. Read the monitor service's exact journal through the current retry so the retry count, timeout phase, and persistence are known. Resolve the URL on both the RCA host and the monitor executor; record the selected address rather than assuming fleet-wide DNS answers imply fleet-wide reachability.
+2. Probe the URL from the actual monitor executor with bounded connect/overall timeouts. A successful request from doc1 proves the origin can be healthy while the monitor path is broken; it does not clear the alert. Compare a healthy host and the monitor host only to isolate the failing path.
+3. On the monitor executor, inspect `ip route get <resolved-address>`, the relevant tunnel/VPN preferences, peer state, and a direct peer ping. If an RFC1918 destination leaves through the LAN gateway while another host reaches it through an advertised subnet route, classify missing route acceptance as the immediate cause rather than an origin outage.
+4. Correlate the first timeout with recent DNS, monitor-target, proxy, or service-migration commits. A monitor moved from a locally reachable origin to a private remote origin creates a declarative routing dependency even when the new origin itself is healthy.
+5. Fix the narrowest durable routing invariant. Prefer an explicit host-level option for accepting advertised routes, default it off, enable it only on the monitor executor, and add an evaluated check tying the migrated monitor to that requirement. Do not weaken ingress firewalling: accepting outbound subnet routes is separate from trusting the tunnel interface for inbound services.
+6. Verify the evaluated route flag, host dry-build, full closure build, generated tunnel setup command/unit, and the monitor-specific invariant check. Report the monitor as awaiting merge/deployment until the route is active; do not call the incident recovered from an origin-only HTTP 200.
+
+## HTTP 400 from a reverse-proxied application
+
+1. Fetch the public response headers and a short body fingerprint before inspecting nginx. A framework message such as `Host '<name>' is not trusted` identifies application-level host validation; the status code alone does not distinguish it from proxy parsing or malformed monitor input.
+2. Probe the loopback backend with the public hostname and loopback hostnames, for example `curl -sS -o /dev/null -w '%{http_code}\n' -H 'Host: <name>' http://127.0.0.1:<port>/`. If only the public Host returns 400 while localhost succeeds, keep the proxy path and application process separate: the service can be active and otherwise functional while rejecting every real request.
+3. Read the deployed binary's `--version` and `--help`, the generated unit's exact `ExecStart`, and recent package/config history. Prefer the binary's documented host-allowlist option over guessing an environment variable from the framework underneath it; correlate the first failure with activation when a new release introduced the check.
+4. Fix the application boundary with the exact public hostname. Do not allow `*` or rewrite the proxy's Host header to localhost merely to clear the alert, because either defeats or sidesteps DNS-rebinding protection. Define the hostname once and reuse it for the application allowlist, reverse-proxy vhost, and monitor target so they cannot drift.
+5. Verify source format/parse, evaluate the exact command, run the affected-host dry-build and full closure build, inspect the realized unit for the allowlist argument, and run `systemd-analyze verify`. Report the monitor as awaiting merge/deployment until the running unit contains the option; an active process or successful localhost request is not recovery evidence.
+
 ## HTTP 404
 
 1. Fetch public response headers and a short body fingerprint; a page from a different service is stronger evidence than the status code alone.
