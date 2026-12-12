@@ -49,12 +49,15 @@ forward the disposition, not stale measurements or consumer attribution: remeasu
 the previously dominant consumer and its top-level siblings, because cleanup can
 shrink one tree while another grows enough to keep the same alert firing.
 
-Before querying a host, resolve which machine actually serves the monitor URL
-from DNS, generated proxy configuration, or nixosconfig; the alert-bridge running
-on doc2 does not imply that doc2 hosts the failing service. For a batch, look for
-the common root first: shared host, shared network path, shared storage, shared
-upstream, recent deploy, or one root alert followed by many dependent symptom
-alerts. If the evidence instead shows independent failures, keep a separate root
+Before querying a host, resolve both ends of the monitor path: the machine that
+executes the probe and the machine that serves the URL. Use DNS, routing, generated
+proxy/monitor configuration, and nixosconfig; the alert-bridge host is not
+necessarily either endpoint. Reproduce an HTTP timeout from the actual monitor
+executor before using a successful probe from doc1 as recovery evidence, because
+split DNS and accepted subnet routes can make the same URL healthy from one host
+and unreachable from another. For a batch, look for the common root first: shared
+host, shared network path, shared storage, shared upstream, recent deploy, or one
+root alert followed by many dependent symptom alerts. If the evidence instead shows independent failures, keep a separate root
 cause and classification for each alert; do not force the batch into one
 classification merely because the alerts arrived together.
 
@@ -121,8 +124,8 @@ timer-driven oneshots, memory-cgroup OOMs, long initial-sync heartbeat gaps,
 IMAP UIDVALIDITY/sync-state failures, boot-time crash notifiers, kernel panics
 with missing or partial kdump, Alloy startup/config failures, MariaDB connection
 stalls, Cratedigger daily unstable gates, upstream-tip canaries, and live-world
-integrity failures, HTTP 404/421, Tailscale share peers, GPU device-loss restart
-bursts, and missing Kuma heartbeats), load
+integrity failures, HTTP timeouts/404/421, Tailscale share peers, GPU device-loss
+restart bursts, and missing Kuma heartbeats), load
 [`references/service-failure-recipes.md`](references/service-failure-recipes.md).
 
 ### 4. Check nixosconfig for the relevant config
@@ -239,13 +242,19 @@ root cause. Do not refactor or touch unrelated code.
 ### 3. Verify the change
 
 - Check NixOS syntax: `nix-instantiate --parse <file>` (basic parse check).
-- For changes to systemd directives, build and inspect the generated unit, then
-  run `systemd-analyze verify` on it. Do not trust the Nix value or parse check
-  alone: Nix-to-unit rendering and systemd tokenization can change its meaning.
-  If verification reports unrelated missing dependencies because the unit is
-  checked outside its target host, require both no parser warning for the changed
-  directive and a successful host dry-build; never ignore a targeted warning.
-- If possible, build the affected host's config in dry-run:
+- For changes to systemd directives or generated service commands, build and
+  inspect the generated unit/script, then run `systemd-analyze verify` on the
+  unit. Do not trust the Nix value or parse check alone: Nix-to-unit rendering,
+  quoting, and systemd tokenization can change its meaning. `nixos-rebuild
+  dry-build` may only report which derivations would build; it does not guarantee
+  the generated files exist. Realize the closure read-only with `nix build
+  --no-link .#nixosConfigurations.<hostname>.config.system.build.toplevel`, use
+  `nix path-info` to obtain the closure path, and resolve the generated unit from
+  that closure before inspection. If verification reports unrelated missing
+  dependencies because the unit is checked outside its target host, require both
+  no parser warning for the changed directive and a successful host dry-build;
+  never ignore a targeted warning.
+- Also run the affected host dry-build:
   `nixos-rebuild dry-build --flake .#<hostname>` (read-only, no switch).
 
 ### 4. Commit and sign
