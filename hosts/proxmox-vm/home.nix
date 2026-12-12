@@ -75,6 +75,8 @@ in {
     # for a few minutes at a time and a user timer runs `bw lock` after. No
     # master password or API key is stored on the host.
     pkgs.bitwarden-cli
+    # `bitwarden` on PATH: the assistant's unlock-for-N-minutes wrapper around bw.
+    (pkgs.writeShellScriptBin "bitwarden" ''exec "$HOME/personal-assistant/scripts/bitwarden" "$@"'')
   ];
 
   # brain.ablz.au: Andy's task tracker (+ Messages tab). The code runs straight
