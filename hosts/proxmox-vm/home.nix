@@ -69,6 +69,8 @@ in {
     pkgs.csvkit
     # Headless recalculation/conversion of xlsx/docx (soffice --headless).
     pkgs.libreoffice
+    # S3 client for the off-site backup watcher (scripts/offsite-watch).
+    pkgs.awscli2
   ];
 
   # brain.ablz.au: Andy's task tracker (+ Messages tab). The code runs straight
@@ -117,6 +119,31 @@ in {
       TimeoutStartSec = "1h";
     };
   };
+  # Daily: check from outside the Cullen network that the off-site backup is still
+  # receiving uploads and is not being wiped (list-only key); Gotify alert on a problem,
+  # an "all good" push on Mondays. Docs: cullen-assistant scripts/offsite-watch.
+  systemd.user.services.offsite-watch = {
+    Unit = {
+      Description = "Cullen off-site backup watcher";
+      ConditionPathExists = "%h/cullen-assistant/scripts/offsite-watch";
+    };
+    Service = {
+      Type = "oneshot";
+      ExecStart = "%h/cullen-assistant/scripts/offsite-watch --daily";
+      Environment = ["PATH=/run/wrappers/bin:/etc/profiles/per-user/abl030/bin:/run/current-system/sw/bin"];
+      TimeoutStartSec = "10min";
+    };
+  };
+  systemd.user.timers.offsite-watch = {
+    Unit.Description = "Daily Cullen off-site backup check";
+    Timer = {
+      OnCalendar = "*-*-* 09:15:00";
+      Persistent = true;
+      RandomizedDelaySec = "5m";
+    };
+    Install.WantedBy = ["timers.target"];
+  };
+
   systemd.user.timers.kb-drift = {
     Unit.Description = "Weekly Cullen staff knowledge base drift check";
     Timer = {
