@@ -54,10 +54,10 @@ SELECT='outputs: let
   s = "'"$SYSTEM"'";
   pick = name: if builtins.hasAttr name outputs && builtins.hasAttr s outputs.${name} then outputs.${name}.${s} else {};
 in {
-  # insecureExemptionsFresh and tailscalePqFloorFresh are skipped: a stale
-  # permit or version floor is cleanup, not danger, and rolling_flake_update.sh
-  # warns on them instead of blocking nixpkgs.
-  checks = builtins.removeAttrs (pick "checks") ["insecureExemptionsFresh" "tailscalePqFloorFresh"];
+  # insecureExemptionsFresh is skipped: a stale permit is cleanup, not danger,
+  # and rolling_flake_update.sh warns on it instead of blocking nixpkgs.
+  # (Add a future version-floor freshness check here too.)
+  checks = builtins.removeAttrs (pick "checks") ["insecureExemptionsFresh"];
   packages = pick "packages";
   devShells = pick "devShells";
   system = builtins.mapAttrs (_: c: c.config.system.build.toplevel) (outputs.nixosConfigurations or {});
