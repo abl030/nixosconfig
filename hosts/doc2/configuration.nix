@@ -594,21 +594,10 @@
       }
     ];
 
-    # Cullen Wines' PUBLIC website (a client site we don't host). Uptime only —
-    # cert/domain expiry is covered separately in domain-monitor.nix. This
-    # pre-existed as a hand-made Kuma monitor with maxretries=2, so one slow
-    # response on the external site tripped a DOWN→UP flap constantly, and it
-    # still carried the legacy direct-Gotify notification (double-paging).
-    # Declaring it here adopts that monitor (matched by URL) so the reconciler
-    # (a) resets it to the alert-bridge notification ONLY — no more double-ping —
-    # and (b) widens maxretries to 10 (~10 min of continuous failure before it
-    # pages) so brief upstream blips no longer flap. 2026-07-07.
+    # Cullen Wines' public website is no longer watched from here: Cullen
+    # monitors its own services (operator decision, 2026-12-13). The Kuma
+    # monitor this list adopted is pruned by the reconciler.
     monitoring.monitors = [
-      {
-        name = "Cullen Wines";
-        url = "https://cullenwines.com.au";
-        maxretries = 10;
-      }
       # Home Assistant is not a NixOS flake host (HAOS on prom VM 116), so it
       # had no monitor at all until 2026-08-21. It now auto-updates Core, OS,
       # add-ons and HACS unattended, and this is the only out-of-band signal

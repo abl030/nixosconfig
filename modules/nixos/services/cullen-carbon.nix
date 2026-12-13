@@ -63,7 +63,7 @@ in {
     # either. Bind the directory, not the file: build.py and git replace
     # index.html with a new inode, which a file bind would never see. The "-"
     # prefix keeps nginx starting if the checkout is ever absent (the vhost
-    # then 404s and the Kuma monitor alerts).
+    # then 404s).
     systemd.services.nginx.serviceConfig.BindReadOnlyPaths =
       lib.mkIf (cfg.movedTo == null) ["-${cfg.dashboardDir}:${servedDir}"];
 
@@ -103,17 +103,8 @@ in {
     ];
 
     homelab.monitoring = {
-      monitors = [
-        {
-          name = "Cullen carbon dashboard";
-          url =
-            if cfg.movedTo == null
-            then "https://${cfg.fqdn}/"
-            else "${cfg.movedTo}/";
-        }
-      ];
-      # No process of its own: shared nginx serving one static file. A missing
-      # or unreadable index.html is a non-200 on the Kuma monitor above.
+      # No Kuma monitor: Cullen monitors its own services (operator decision,
+      # 2026-12-13). No process of its own either: shared nginx, one static file.
       errorPatterns = [];
     };
   };
