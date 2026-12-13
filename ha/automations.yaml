@@ -510,9 +510,9 @@
   conditions: []
   actions:
   - variables:
-      pending: '{{ expand(''update.hacs_update'',
-        ''update.sma_devices_plus_update'') | selectattr(''state'', ''eq'', ''on'')
-        | map(attribute=''entity_id'') | list }}'
+      pending: '{{ expand(''update.hacs_update'', ''update.sma_devices_plus_update'')
+        | selectattr(''state'', ''eq'', ''on'') | map(attribute=''entity_id'') | list
+        }}'
   - condition: template
     value_template: '{{ pending | count > 0 }}'
   - action: update.install
@@ -649,22 +649,37 @@
   mode: single
 - id: '1796478430599'
   alias: Zigbee coordinator firmware available
-  description: Gotify when SMLIGHT publishes new SLZB-06 core or Zigbee firmware.
-    Install Zigbee firmware from the coordinator's own UI after a Z2M backup, never
-    from HA.
+  description: 'Pings Gotify once per new SLZB-06P7 firmware, then skips that version
+    in HA so it never shows in Settings > Updates to be pressed. Flashing must go
+    through the backup-first procedure (fleet wiki zigbee-coordinator.md). Skipped
+    version survives HA restarts, so the daily 05:00 restart does not re-ping. Rebuilt
+    2026-12-13: the old off->on trigger never matched after a restart.'
   triggers:
   - trigger: state
     entity_id:
     - update.slzb_06p7_core_firmware
     - update.slzb_06p7_zigbee_firmware
-    from: 'off'
     to: 'on'
+  - trigger: homeassistant
+    event: start
+  - trigger: time
+    at: 09:00:00
   conditions: []
   actions:
-  - action: notify.gotify_battery
-    data:
-      title: Zigbee coordinator firmware available
-      message: '{{ state_attr(trigger.entity_id, ''friendly_name'') }}: {{ state_attr(trigger.entity_id,
-        ''installed_version'') }} -> {{ state_attr(trigger.entity_id, ''latest_version'')
-        }}. Ask Claude to check it before installing (don''t press install in HA).'
+  - delay:
+      seconds: 30
+  - repeat:
+      for_each: '{{ [''update.slzb_06p7_core_firmware'', ''update.slzb_06p7_zigbee_firmware'']
+        | select(''is_state'', ''on'') | list }}'
+      sequence:
+      - action: notify.gotify_battery
+        data:
+          title: Zigbee coordinator firmware available
+          message: '{{ state_attr(repeat.item, ''friendly_name'') }}: {{ state_attr(repeat.item,
+            ''installed_version'') }} -> {{ state_attr(repeat.item, ''latest_version'')
+            }}. Hidden from HA''s Updates list on purpose. Ask Claude to install it
+            (backup first); don''t flash it from HA.'
+      - action: update.skip
+        target:
+          entity_id: '{{ repeat.item }}'
   mode: queued
