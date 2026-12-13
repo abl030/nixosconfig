@@ -17,7 +17,7 @@ display:
       interim_assistant_messages: true
 tts:
   use_gateway: false
-_config_version: 58
+_config_version: 59
 session_reset:
   mode: none
 image_gen:

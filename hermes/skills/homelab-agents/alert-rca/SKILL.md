@@ -1,7 +1,7 @@
 ---
 name: alert-rca
 description: "Use when homelab alerts need RCA. Diagnose read-only."
-version: 1.0.11
+version: 1.0.12
 metadata:
   hermes:
     tags: [homelab, alerting, rca, nixosconfig, pr]
@@ -87,21 +87,27 @@ failure.
 ### 3. Query affected hosts read-only
 
 SSH is available to ordinary fleet hosts from doc1. Resolve the unit's **actual deployed name and service-manager scope** from nixosconfig before probing it: alert descriptions and old runbooks can retain a generic or retired unit name after a module rename. Use `systemctl --user` / `journalctl --user` for Home Manager or user units, and plain `systemctl` / `journalctl` for system units. If the expected unit is absent, list narrowly matched system/user services and processes before concluding that the shipper or service is not installed. Do not interpret an absent or inactive same-named unit in the wrong scope as runtime failure. Use READ-ONLY commands only:
-- `journalctl -u <unit> --since "30 min ago" -n 50` (add `--user` for a user unit)
-- `systemctl status <unit>` (add `--user` for a user unit)
+- `journalctl -u <unit> --since "30 min ago" -o json` through a bounded field/message sanitizer (add `--user` for a user unit)
+- `systemctl show <unit> -p ActiveState -p SubState -p Result -p ExecMainStatus` for state without an implicit journal tail
+- `systemctl status <unit>` only when its appended journal lines are known safe or the complete output is sanitized before it reaches the tool transcript
 - `systemctl list-units --failed` (add `--user` for user units)
 - `docker logs <container> --tail 50` (on doc2 via SSH)
 - `zpool status` (on doc2 for ZFS issues)
 - `df -h`, `free -h`, `uptime`
 
-Filter secret-bearing journal fields **before** they enter tool output. In particular,
-IMAP/OAuth clients may log the complete bearer payload inside an `AUTHENTICATE`
-command when login fails; redact the credential while retaining the error suffix,
-for example with
+Filter secret-bearing log fields **before** they enter tool output. This applies to
+`journalctl`, Loki results, container logs, and `systemctl status`, whose output
+silently appends recent journal lines. Prefer `systemctl show` for state and pipe
+`journalctl -o json` through a bounded Python selector that emits only the needed
+`MESSAGE` and timestamp fields. IMAP/OAuth clients may log the complete bearer
+payload inside an `AUTHENTICATE` command when login fails; redact the credential
+while retaining the error suffix, for example with
 `sed -E "s/(AUTHENTICATE (XOAUTH2|OAUTHBEARER) )[^' ]+/\\1<redacted>/g"`.
-Apply the same rule to authorization headers, signed URLs, and environment dumps:
-collect only the status, error, timestamps, and progress evidence needed for RCA,
-because tool transcripts are also an output boundary. Do not use a broad keyword
+Apply the same rule to authorization headers, signed URLs, URL query strings, and
+environment dumps: collect only the status, error, timestamps, and progress
+evidence needed for RCA, because tool transcripts are also an output boundary.
+Do not run a raw status or journal probe first and sanitize a later retry—the first
+transcript is already an irreversible disclosure. Do not use a broad keyword
 filter such as `grep -E 'ffmpeg|error'` on package-install or container-startup
 logs: download lines can contain complete signed query strings. Select exact
 service verdict lines with a bounded Python filter, or redact every URL query as
