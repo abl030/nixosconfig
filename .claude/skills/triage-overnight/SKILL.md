@@ -273,6 +273,11 @@ Verify **five** things before recommending merge:
    secrets, image trust, network exposure, file ownership, or shared resources? A
    container flag like `--tmpfs=/run` should stay `nosuid,nodev`, size-capped, and
    add no new caps.
+   A new shared option must not change hosts that don't set it: PR #269
+   (2026-12-13) added `acceptRoutes` (default false) and passed
+   `--accept-routes=false` to every tailscale host, which would have switched off
+   doc1's and the laptops' imperatively-set subnet routes. Check live state on the
+   other hosts, not only the target's eval.
 5. **Is the service still down?** Re-probe live (HTTP / Kuma). A still-down service
    makes its PR urgent (deploy now); a self-recovered flap makes its PR routine.
 
