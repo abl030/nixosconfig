@@ -162,7 +162,7 @@ in {
       Type = "oneshot";
       ExecStart = "%h/cullen-assistant/scripts/drive-index";
       Environment = ["PATH=/run/wrappers/bin:/etc/profiles/per-user/abl030/bin:/run/current-system/sw/bin"];
-      TimeoutStartSec = "1h";
+      TimeoutStartSec = "3h";
       Nice = 10;
     };
   };
