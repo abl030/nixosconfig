@@ -77,11 +77,11 @@
     "claude-plugin-compound-engineering": {
       "flake": false,
       "locked": {
-        "lastModified": 1797150795,
-        "narHash": "sha256-OKRar/xdJfBAL4lJ/mYjxCvaduLBr/nndNBBi7LbZkc=",
+        "lastModified": 1797225811,
+        "narHash": "sha256-2SwG37eXs88x/QDXmCHdhQ5jmeVTUx7gI5IZqBWVEpU=",
         "owner": "EveryInc",
         "repo": "compound-engineering-plugin",
-        "rev": "b1c12a3758e9b5c183b6b2f51ce3cdbef73dcbe0",
+        "rev": "b2fe66d39290a23108a24b97ade6bfbfd746fce7",
         "type": "github"
       },
       "original": {
@@ -93,11 +93,11 @@
     "claude-plugin-ha-skills": {
       "flake": false,
       "locked": {
-        "lastModified": 1796464564,
-        "narHash": "sha256-VRXiap8pWBNXKymA4jwND1zvo5XwC9Aa+v5caOa9S4M=",
+        "lastModified": 1797193523,
+        "narHash": "sha256-3EwXfm31dI/lpWpds4hQmnm85aY47zKC3FXnsN1qw3A=",
         "owner": "homeassistant-ai",
         "repo": "skills",
-        "rev": "44adb82118b6d802cbc7e64aae15338821654276",
+        "rev": "c17fd3cd4d38d8887e82d0d9ae51d10c82ce6976",
         "type": "github"
       },
       "original": {
@@ -137,11 +137,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797112804,
-        "narHash": "sha256-RTG5LKXKLUo0IpcVrBPB84SXRBzxHiE77QD4nuRTys8=",
+        "lastModified": 1797201180,
+        "narHash": "sha256-3cMnos4WdK/IwbgUPWULMVoI2LdHaO9X0nUDVG3aUeg=",
         "owner": "abl030",
         "repo": "cratedigger",
-        "rev": "79c59dc1f58c67363170d9d4cb38686a5c868d42",
+        "rev": "499743e873e86008415bf760065cb76977b7a0f0",
         "type": "github"
       },
       "original": {
@@ -173,11 +173,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796912355,
-        "narHash": "sha256-wqU68YYaaIq4x24qBe3IrlnOwxrB5DPYrHY2gbDIcWs=",
+        "lastModified": 1797255597,
+        "narHash": "sha256-JmALrym7jFLg1smW4prFfy1QQRjbe61HKHvqlVOuNlk=",
         "owner": "nix-community",
         "repo": "disko",
-        "rev": "e1bafa5eb173b5449fd61e5cb39ec175418fb15e",
+        "rev": "6a4d8dfe4ae5803b9a16c7312cd37376afe2cdcb",
         "type": "github"
       },
       "original": {
@@ -326,11 +326,11 @@
         "uv2nix": "uv2nix"
       },
       "locked": {
-        "lastModified": 1797173419,
-        "narHash": "sha256-SwF8GTFJAkxNRZrJTsiy3KvnTM7XieZFP6rLZ46berY=",
+        "lastModified": 1797260451,
+        "narHash": "sha256-scdTbQGExxEI06jWaBUwDhtlTwqIrZbn5R5UwlNNSnw=",
         "owner": "nousresearch",
         "repo": "hermes-agent",
-        "rev": "4c485e3e12a3df72eeea946336502798609142da",
+        "rev": "31bf7bb12d3e91ae701071957f90b4ceb577b3d9",
         "type": "github"
       },
       "original": {
@@ -637,11 +637,11 @@
         "nvchad-starter": "nvchad-starter"
       },
       "locked": {
-        "lastModified": 1795280967,
-        "narHash": "sha256-zwhC9NyFqO0JuVlAJehac14qlGXf0Fa4pyHsFiDwJAc=",
+        "lastModified": 1797204177,
+        "narHash": "sha256-CHsAbATk9ilEc49NdgySnQsXT7ZEa6bEMnuBhohltCU=",
         "owner": "nix-community",
         "repo": "nix4nvchad",
-        "rev": "f234ac12bfa6954c308eacfcf1d8de5773831059",
+        "rev": "45380ccc28f94b350dc83820ba67cc04d73bcc94",
         "type": "github"
       },
       "original": {
@@ -933,11 +933,11 @@
     "trackerslist": {
       "flake": false,
       "locked": {
-        "lastModified": 1797116967,
-        "narHash": "sha256-LKEex7AMIv0CEThl1TQ+km1C0plK1QEc7VNUE0SojbE=",
+        "lastModified": 1797203377,
+        "narHash": "sha256-j6A03kVJ4UjYa863YeGfPdbi4HrPvjjTV18alPH2U0I=",
         "owner": "ngosang",
         "repo": "trackerslist",
-        "rev": "e56402e69d737e2ed780ab96cbff605053e54cdf",
+        "rev": "65d294a5dd9334ddde6bfab1ed45277a5a73ea46",
         "type": "github"
       },
       "original": {
@@ -995,11 +995,11 @@
     "yt-dlp-src": {
       "flake": false,
       "locked": {
-        "lastModified": 1797163024,
-        "narHash": "sha256-26b40DLSWvISJFcPVn/VgZHx4GuC0NTZqFZm2JwPfOQ=",
+        "lastModified": 1797205024,
+        "narHash": "sha256-DI5tn6VjWBetVAEZh02IvBqFQKcZaxl2OfxYPaST1b0=",
         "owner": "yt-dlp",
         "repo": "yt-dlp",
-        "rev": "95d5e79d220e0dfcdedca60c2750b25dc63e7233",
+        "rev": "66f1f42f88c01399e4e80b415210c89b40ecd2a3",
         "type": "github"
       },
       "original": {
