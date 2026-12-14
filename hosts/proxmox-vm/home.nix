@@ -150,32 +150,6 @@ in {
     Install.WantedBy = ["timers.target"];
   };
 
-  # Nightly file-name index of the Cullen Z: (Data) and Y: (Accounts) shares, for fast
-  # search (scripts/drive-find). Index stays in ~/.cache/drive-index. Docs: cullen-assistant
-  # knowledge/systems/z-mount.md.
-  systemd.user.services.drive-index = {
-    Unit = {
-      Description = "Cullen Z:/Y: file-name index";
-      ConditionPathExists = "%h/cullen-assistant/scripts/drive-index";
-    };
-    Service = {
-      Type = "oneshot";
-      ExecStart = "%h/cullen-assistant/scripts/drive-index";
-      Environment = ["PATH=/run/wrappers/bin:/etc/profiles/per-user/abl030/bin:/run/current-system/sw/bin"];
-      TimeoutStartSec = "3h";
-      Nice = 10;
-    };
-  };
-  systemd.user.timers.drive-index = {
-    Unit.Description = "Nightly Cullen Z:/Y: file-name index";
-    Timer = {
-      OnCalendar = "*-*-* 22:30:00";
-      Persistent = true;
-      RandomizedDelaySec = "10m";
-    };
-    Install.WantedBy = ["timers.target"];
-  };
-
   systemd.user.timers.kb-drift = {
     Unit.Description = "Weekly Cullen staff knowledge base drift check";
     Timer = {
