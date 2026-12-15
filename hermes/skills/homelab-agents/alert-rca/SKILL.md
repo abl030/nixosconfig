@@ -1,7 +1,7 @@
 ---
 name: alert-rca
 description: "Use when homelab alerts need RCA. Diagnose read-only."
-version: 1.0.12
+version: 1.0.14
 metadata:
   hermes:
     tags: [homelab, alerting, rca, nixosconfig, pr]
@@ -99,7 +99,10 @@ Filter secret-bearing log fields **before** they enter tool output. This applies
 `journalctl`, Loki results, container logs, and `systemctl status`, whose output
 silently appends recent journal lines. Prefer `systemctl show` for state and pipe
 `journalctl -o json` through a bounded Python selector that emits only the needed
-`MESSAGE` and timestamp fields. IMAP/OAuth clients may log the complete bearer
+`MESSAGE` and timestamp fields. Normalize `MESSAGE` before matching: journald may
+encode it as either a string or a JSON array, so join array elements explicitly;
+do not let one non-string record abort the sanitizer and hide the later causal
+verdict. IMAP/OAuth clients may log the complete bearer
 payload inside an `AUTHENTICATE` command when login fails; redact the credential
 while retaining the error suffix, for example with
 `sed -E "s/(AUTHENTICATE (XOAUTH2|OAUTHBEARER) )[^' ]+/\\1<redacted>/g"`.
@@ -223,6 +226,13 @@ stores the baseline in this worktree's administrative Git directory. Always requ
 the absolute path: a relative Git path can resolve against the wrong checkout during
 final cleanup. The absolute path survives separate tool calls without relying on a
 temporary variable or shell function.
+
+Before editing each target, resolve it with `realpath -m` and require the resolved
+path to remain under the dedicated worktree. A tracked path can be a symlink into an
+operator-owned checkout, and patching it would bypass both worktree isolation and the
+primary-status baseline. If a relevant symlink resolves outside the worktree, do not
+edit through it; change the owning repository only when that repository is explicitly
+in scope, otherwise omit the ancillary edit and report the boundary.
 
 Execute the exact `status | cmp` command below immediately before committing and
 again after the Forgejo PR readback. If either command returns non-zero, do not
