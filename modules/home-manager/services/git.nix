@@ -22,6 +22,13 @@
     then null
     else primarySigningKey.privateKeyPath or "${config.home.homeDirectory}/.ssh/id_ed25519_git_sign";
   ghCredentialHelper = "!${lib.getExe pkgs.gh} auth git-credential";
+  # Signing keys are passphrase-less files, so signing never needs an agent. With
+  # SSH_AUTH_SOCK set, ssh-keygen -Y sign asks the agent first, and a stale
+  # forwarded agent (its client asleep) hangs every commit. Sign from the file.
+  sshSigner = pkgs.writeShellScript "git-ssh-signer" ''
+    unset SSH_AUTH_SOCK
+    exec ${pkgs.openssh}/bin/ssh-keygen "$@"
+  '';
   gitSafeDirectories = hostConfig.gitSafeDirectories or [];
 in {
   assertions = [
@@ -68,6 +75,7 @@ in {
     signing = lib.mkIf (primarySigningKey != null) {
       format = "ssh";
       key = signingKeyPath;
+      signer = "${sshSigner}";
       signByDefault = true;
     };
   };
