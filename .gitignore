@@ -46,6 +46,10 @@ ha/esphome/.esphome/
 # so this must never be committable. Authored plans belong in docs/plans/.
 .hermes/
 
+# Empty lock file Hermes leaves beside its live config; hermes-self-edit-sync
+# would otherwise keep proposing it.
+/hermes/config/default/config.yaml.lock
+
 # gitops-pusher ETag cache from a manual `tailscale-acl-apply` run. The unit
 # keeps the real cache in its StateDirectory (/var/lib/tailscale-acl-apply/);
 # it is a per-apply operational artifact, not policy, and never belongs in the
