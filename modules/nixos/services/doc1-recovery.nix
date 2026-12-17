@@ -380,7 +380,7 @@ in {
       promHostKey = lib.mkOption {
         # P-384 since the PQ migration (docs/wiki/infrastructure/post-quantum-crypto-migration.md).
         type = lib.types.strMatching "ecdsa-sha2-nistp384 [A-Za-z0-9+/=]+";
-        default = "ecdsa-sha2-nistp384 AAAAE2VjZHNhLXNoYTItbmlzdHAzODQAAAAIbmlzdHAzODQAAABhBAZlfBCeAgrW495X7jY0Ub9A7Oixm8tzTDdAQS3Q/Y9Ti9HLMS31ijC3yuSE0pm4xVSArA7IZCWczQA8YRJPjqZjveq18ZYXIhiCv845KoFkAB5bAwYdldiqO7ypXQqJXg==";
+        default = import ../../../nix/lib/prom-host-key.nix;
         description = "Pinned prom host key; first-use trust is forbidden.";
       };
       sshKeyFile = lib.mkOption {
@@ -441,7 +441,7 @@ in {
       promHostKey = lib.mkOption {
         # P-384 since the PQ migration (docs/wiki/infrastructure/post-quantum-crypto-migration.md).
         type = lib.types.strMatching "ecdsa-sha2-nistp384 [A-Za-z0-9+/=]+";
-        default = "ecdsa-sha2-nistp384 AAAAE2VjZHNhLXNoYTItbmlzdHAzODQAAAAIbmlzdHAzODQAAABhBAZlfBCeAgrW495X7jY0Ub9A7Oixm8tzTDdAQS3Q/Y9Ti9HLMS31ijC3yuSE0pm4xVSArA7IZCWczQA8YRJPjqZjveq18ZYXIhiCv845KoFkAB5bAwYdldiqO7ypXQqJXg==";
+        default = import ../../../nix/lib/prom-host-key.nix;
       };
       sshKeyFile = lib.mkOption {
         type = lib.types.path;

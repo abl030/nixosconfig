@@ -308,7 +308,16 @@ in {
           publicKey = "ecdsa-sha2-nistp384 AAAAE2VjZHNhLXNoYTItbmlzdHAzODQAAAAIbmlzdHAzODQAAABhBJ2yyxcoge5j/LNXS7V9qMw5Dqd+O0lpwwTK9ekS+jGQ4GSnKGweeXeadykTnyE4KeTZaUT1F63sqiYpbLHDbdErUJLOol61hNn64ugIrb12gz6hq6g36KgRExchjFPvOQ==";
         };
       };
+
+      # prom (Proxmox, not in hosts.nix). Pinned so `ssh root@prom` never TOFUs:
+      # its 2026-12-06 P-384 rotation left interactive known_hosts with no line.
+      promKnownHost = {
+        "prom-p384" = {
+          hostNames = ["prom" "prom.local.com" "192.168.1.12"];
+          publicKey = import ../../../../nix/lib/prom-host-key.nix;
+        };
+      };
     in
-      fleetKnownHosts // githubKnownHosts // windowsLaptopKnownHost;
+      fleetKnownHosts // githubKnownHosts // windowsLaptopKnownHost // promKnownHost;
   };
 }
