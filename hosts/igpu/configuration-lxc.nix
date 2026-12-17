@@ -76,6 +76,27 @@
   # renderD128 — then update this + the CT's dev0. See igpu-lxc-migration.md.
   services.jellyfin.hardwareAcceleration.device = lib.mkForce "/dev/dri/renderD129";
 
+  # OpenCL for Jellyfin's HDR tone-mapping (tonemap_opencl), via Mesa rusticl on
+  # radeonsi. Without an OpenCL ICD every HDR trickplay job and HDR->SDR transcode
+  # dies with "Failed to get number of OpenCL platforms: -1001". Jellyfin would
+  # prefer Vulkan/libplacebo on AMD, but nixpkgs' jellyfin-ffmpeg lacks
+  # scale_vulkan, so it takes its OpenCL branch, which filters on ROCm's vendor
+  # string "Advanced Micro Devices". rusticl reports "AMD", so that one string is
+  # patched (ffmpeg matches device_vendor by substring; rusticl is the only ICD).
+  # Tested 2026-12-18: the exact failing trickplay command tone-mapped frames.
+  # See docs/wiki/services/jellyfin.md.
+  hardware.graphics.extraPackages = [pkgs.mesa.opencl];
+  systemd.services.jellyfin.environment.RUSTICL_ENABLE = "radeonsi";
+  services.jellyfin.package = pkgs.jellyfin.overrideAttrs (old: {
+    postPatch =
+      (old.postPatch or "")
+      + ''
+        substituteInPlace MediaBrowser.Controller/MediaEncoding/EncodingHelper.cs \
+          --replace-fail 'GetOpenclDeviceArgs(0, "Advanced Micro Devices", null, OpenclAlias)' \
+                         'GetOpenclDeviceArgs(0, "AMD", null, OpenclAlias)'
+      '';
+  });
+
   users.users.abl030.extraGroups = ["video" "render"];
 
   # ---- Pin migrated service UIDs so the host-side chown stays valid across
