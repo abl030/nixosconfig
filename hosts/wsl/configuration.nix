@@ -44,6 +44,21 @@ in {
   # wsl` from doc1 (needs the triggerFrom widening below).
   security.sudo.wheelNeedsPassword = lib.mkForce true;
 
+  # nixpkgs' merged-/usr step (activation snippet `binsh`) swaps the old /bin
+  # directory for a symlink and then rmdirs it as /.bin.tmp, expecting only `sh`
+  # inside. NixOS-WSL fills /bin with more, so the rmdir fails and every later
+  # activation dies moving a directory over the /bin symlink. Finish the move:
+  # carry over what /usr/bin lacks (WSL's own mount.drvfs and wslinfo links),
+  # then drop the leftover. Does nothing once /.bin.tmp is gone.
+  system.activationScripts.finishBinMerge = ''
+    if [ -L /bin ] && [ -d /.bin.tmp ] && [ ! -L /.bin.tmp ]; then
+      rm -f /.bin.tmp/bin
+      cp -a --update=none /.bin.tmp/. /usr/bin/
+      rm -rf /.bin.tmp
+    fi
+  '';
+  system.activationScripts.binsh.deps = ["finishBinMerge"];
+
   homelab = {
     # The Cullen WAN ping record moved to the Cullen-owned server CW-NIX01 (10 Dec 2026);
     # docs/wiki/services/cullen-wan-usage.md.
