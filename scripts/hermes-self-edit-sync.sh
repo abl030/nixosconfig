@@ -86,6 +86,15 @@ if [ -s "$work/before.patch" ] \
     cat "$work/apply.err" >&2
     exit 1
 fi
+# LIVE may predate a new ignore rule, so its scratch index can stage an artifact
+# that origin/master now ignores. Drop ignored additions according to the target
+# tree before carrying the patch back; ignored runtime files remain in LIVE.
+while IFS= read -r -d '' path; do
+    git -C "$work/pr" restore --source=HEAD --staged --worktree -- "$path"
+done < <(
+    git -C "$work/pr" diff --cached --name-only --diff-filter=A -z \
+        | git -C "$work/pr" check-ignore --no-index -z --stdin || true
+)
 git -C "$work/pr" diff --cached --binary HEAD >"$work/carried.patch"
 
 if [ "$(git -C "$LIVE" rev-parse HEAD)" != "$master" ]; then
