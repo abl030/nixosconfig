@@ -61,11 +61,11 @@
         "systems": "systems"
       },
       "locked": {
-        "lastModified": 1797465711,
-        "narHash": "sha256-Q1ATjvJN+pK5WSoK0m31IeozF1Bj72/CKhe/3Tksjs0=",
+        "lastModified": 1797600816,
+        "narHash": "sha256-w/dH4Uzt0ypRGBcsXFR01zXPpxtxylFTApEk2jZnuFs=",
         "owner": "sadjow",
         "repo": "claude-code-nix",
-        "rev": "85c53b09f4d05f34b94749c499f33a404c49dfbd",
+        "rev": "699cec21c3ebc9c7f02fbd86d961716dfbcbb38b",
         "type": "github"
       },
       "original": {
@@ -77,11 +77,11 @@
     "claude-plugin-compound-engineering": {
       "flake": false,
       "locked": {
-        "lastModified": 1797494617,
-        "narHash": "sha256-8CcYBk8hbtjI3r384dcrPF+bbrJpnVBz/WKOJ8ze1vc=",
+        "lastModified": 1797571669,
+        "narHash": "sha256-HLWYzxJ8Xxky75nNUQRND3UPIOAPHjZVT0k+oaPqpYQ=",
         "owner": "EveryInc",
         "repo": "compound-engineering-plugin",
-        "rev": "febc3805e2daaaf00bc994b21528555fbeef3c38",
+        "rev": "2797c4f322fdd0a11a7f3b1087599fa84442f084",
         "type": "github"
       },
       "original": {
@@ -114,11 +114,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797450403,
-        "narHash": "sha256-YNt731U8aV8ON4K8l4DY59sOGSA9PYW+N3igSj7nh7g=",
+        "lastModified": 1797553350,
+        "narHash": "sha256-zse2D+kbeIkct/HmN3JmO23p+xRlrJycw3l4lcgrayQ=",
         "owner": "sadjow",
         "repo": "codex-cli-nix",
-        "rev": "3fd1d73c67c8665a9a4b05aa5cf1baaec06924c2",
+        "rev": "dbc8583e9c36485ce9ffed56653649f141db68d3",
         "type": "github"
       },
       "original": {
@@ -137,11 +137,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797458539,
-        "narHash": "sha256-+WiD4jfuXSMz+3YbuRlZMx6Ukqwi+F5KH0MOiWcaIKM=",
+        "lastModified": 1797544964,
+        "narHash": "sha256-anbRsrKHNh0E8k3ReMZ3xUEPWaSQ85TVBmRlSQQvpy8=",
         "owner": "abl030",
         "repo": "cratedigger",
-        "rev": "d9d26569713edb1e74a9427e2b5cf4ce6f7ce795",
+        "rev": "22eadd53a691db46c03f71da7db193951159786c",
         "type": "github"
       },
       "original": {
@@ -326,11 +326,11 @@
         "uv2nix": "uv2nix"
       },
       "locked": {
-        "lastModified": 1797519142,
-        "narHash": "sha256-kN/WNBEENBzz9uGyOpoHN0qiiHr7kQvSm5jt1WYQDwU=",
+        "lastModified": 1797605837,
+        "narHash": "sha256-f2dJgUzO1vS/8bc1QUp4JBCbiX2y4dA1reRKNsH9ohU=",
         "owner": "nousresearch",
         "repo": "hermes-agent",
-        "rev": "7831137405b15f5f6fb7c86301942526538a6b2e",
+        "rev": "a72787d5d1840426039e8e47c17dd579c92a7f70",
         "type": "github"
       },
       "original": {
@@ -582,11 +582,11 @@
     },
     "nixpkgs_2": {
       "locked": {
-        "lastModified": 1797400420,
-        "narHash": "sha256-172I6F4aQr3hI9yP4RK5djM72/xgyZ3RV0NwvHslQwM=",
+        "lastModified": 1797493581,
+        "narHash": "sha256-HMxPvn+E8xe2pPmMSAfY5wTMsLiTMo8adcwFCTZ0T9A=",
         "owner": "NixOS",
         "repo": "nixpkgs",
-        "rev": "dab4bb3309c761dbe4c8fec6626053983fe8159c",
+        "rev": "1e69be93f90631933f1b6cb823bc985c152d2575",
         "type": "github"
       },
       "original": {
@@ -933,11 +933,11 @@
     "trackerslist": {
       "flake": false,
       "locked": {
-        "lastModified": 1797462565,
-        "narHash": "sha256-ek0cbipln5V+2gPEUTEVx+D3fkkcJQkRKqJYPY4r0us=",
+        "lastModified": 1797548966,
+        "narHash": "sha256-oDOZeY6rCDKKC9SDXoInQgyiWvBMY1S6hRqGVdx0qwE=",
         "owner": "ngosang",
         "repo": "trackerslist",
-        "rev": "5d27ad888d0de9f03cb3179619c39cb9c9420313",
+        "rev": "123945617c6ad4663e23ef8f00b0318da986bd8c",
         "type": "github"
       },
       "original": {
@@ -995,11 +995,11 @@
     "yt-dlp-src": {
       "flake": false,
       "locked": {
-        "lastModified": 1797292381,
-        "narHash": "sha256-/lzlGLBDq4KUjSM1Z+EOe2vM/EE2ZTtGwTbnS/wdYms=",
+        "lastModified": 1797549904,
+        "narHash": "sha256-3GI6y/TQlUklOgISBSs+8+yjFuFRebhl6nKby8xqviI=",
         "owner": "yt-dlp",
         "repo": "yt-dlp",
-        "rev": "484e9d210aa1133f5dd59c27276526089cdf71c2",
+        "rev": "c5fa3f291456b4ee6a4c04f002787515bd657630",
         "type": "github"
       },
       "original": {
