@@ -137,7 +137,11 @@
     }
     {
       host = "mumrouter.ablz.au";
-      upstream = "192.168.4.1:80";
+      # LuCI over HTTPS: self-signed P-384 cert on the router, so skip
+      # verification for this upstream only. See
+      # docs/wiki/infrastructure/mum-site-gateway.md.
+      upstream = "https://192.168.4.1";
+      insecureSkipVerify = true;
     }
     {
       host = "nzbget.ablz.au";
