@@ -282,6 +282,11 @@
     // ha/esphome/water-meter.yaml. Keep this /32 synchronized with the work
     // DHCP lease and reserve it when the work DHCP server is next administered.
     { "src": ["homeassistant"], "dst": ["water-meter"], "ip": ["tcp:6053", "tcp:3232"] },
+    // HA → Mum's Sungrow WiNet-S solar dongle, Modbus TCP only. Rides kerrynas's
+    // 192.168.4.0/23 route; on mumrouter the dongle sits on the isolated iot
+    // VLAN (192.168.5.0/24), where fw4 admits only kerrynas → .10:502.
+    // See docs/wiki/infrastructure/mum-site-gateway.md.
+    { "src": ["homeassistant"], "dst": ["192.168.5.10/32"], "ip": ["tcp:502"] },
     // doc1 (bastion) → dad's raspberrypi: SSH admin only. doc1 logs into the pi
     // (key-only) for management; dad's-LAN access otherwise rides the ipset:trusted-clients
     // subnet route (192.168.2.0/24), so doc1 needs just :22 to the rpi node.
@@ -425,6 +430,9 @@
     // HA → inverters + encrypted ESPHome API only; adjacent Cullen IP and the
     // water-meter captive-portal port remain denied.
     { "src": "homeassistant", "proto": "tcp", "accept": ["192.168.100.139:443", "water-meter:6053", "water-meter:3232"], "deny": ["192.168.100.140:443", "192.168.100.90:6053", "water-meter:80"] },
+    // HA → Mum's solar dongle Modbus only; nothing else on her LAN or the dongle.
+    { "src": "homeassistant", "proto": "tcp", "accept": ["192.168.5.10:502"],
+      "deny": ["192.168.5.10:443", "192.168.5.10:80", "192.168.5.11:502", "192.168.5.1:443", "192.168.4.1:443", "192.168.4.1:80", "192.168.4.146:502", "kerrynas:5000", "kerrynas:2049"] },
     // caddy edge proxy → mum's DSM/router + Cullen solar dashboards, nothing wider.
     { "src": "caddy", "proto": "tcp", "accept": ["kerrynas:5000", "192.168.4.1:443", "192.168.100.139:443", "192.168.100.133:443"], "deny": ["192.168.100.140:443", "kerrynas:22", "192.168.4.1:80"] },
     // mumrouter (all of mum's LAN) has no grants of its own: nothing reachable.
