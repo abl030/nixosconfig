@@ -501,18 +501,27 @@
             tokenAccount = "work";
           };
           # Cullen accounts@ shared mailbox (andy@ FullAccess, AutoMapping off,
-          # 2026-11-28) for supplier invoices entered via the Ezy API. Only the
-          # A/P working folders (~4.3k items / 1.1 GB of 77k / 16.5 GB): no
-          # history, Sent, or Staff and Payroll. Sync Pull + PEEK: read state on
-          # the server is never changed, so staff keep their unread markers.
+          # 2026-11-28): supplier invoices for the Ezy API and the A/P history.
+          # Whole mailbox since 2026-12-18 (Andy: invoices kept going missing;
+          # ~73k mail items, 16.5 GB, backfilled newest-first by hand): the o365
+          # default folders plus the top-level "PA" and "Quotes" folders.
+          # Sync Pull: read state on the server is never changed, so staff keep
+          # their unread markers.
           accounts = {
             provider = "o365";
             remoteUser = "accounts@cullenwines.com.au";
             tokenAccount = "work";
             folderPatterns = [
-              "INBOX"
-              "INBOX/Accounts Payable/Current Invoices*"
-              "INBOX/Accounts Payable/Statements"
+              "INBOX*"
+              "Sent Items*"
+              "Archive"
+              "Archives*"
+              "Drafts"
+              "Deleted Items"
+              "!Deleted Items/*"
+              "Junk Email"
+              "PA"
+              "Quotes"
             ];
           };
           # Cullen ex-staff shared mailbox mbowles@ (andy@ FullAccess,
