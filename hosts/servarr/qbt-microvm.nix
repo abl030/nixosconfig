@@ -133,7 +133,7 @@
     set -u
     api="http://192.168.20.2:8080/api/v2"
     # Healthy /downloads is the tower array (~1 TB free). A stale/unmounted share falls
-    # back to the 768 MiB guest's tmpfs root (sub-GiB). 5 GiB is a wide moat: far above
+    # back to the 1.5 GiB guest's tmpfs root (sub-GiB). 5 GiB is a wide moat: far above
     # any tmpfs fallback, far below the array's real free space (no false trips).
     floor=5368709120
 
@@ -278,7 +278,7 @@ in {
     microvm = {
       hypervisor = "cloud-hypervisor";
       vcpu = 2;
-      mem = 768;
+      mem = 1536; # 768 OOM-killed qBittorrent (~550 MiB anon RSS) at ~37 more large seeding torrents; servarr has 3.9 GiB
       vsock.cid = 20; # systemd-notify over vsock → servarr knows when qbt is up
       # NFS-backed /downloads share rejects ACLs/xattrs → strip --posix-acl/--xattr.
       virtiofsd.package = virtiofsdNoXattr;
