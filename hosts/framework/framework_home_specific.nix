@@ -17,5 +17,6 @@
     pkgs.spotify
     pkgs.nvtopPackages.amd
     pkgs.acpi
+    pkgs.chiaki-ng # PlayStation Remote Play client
   ];
 }

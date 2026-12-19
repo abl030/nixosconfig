@@ -46,6 +46,7 @@ in {
     pkgs.kdePackages.qtsvg
     pkgs.libsForQt5.qt5ct
     pkgs.zathura
+    pkgs.chiaki-ng # PlayStation Remote Play client
     # pkgs.ganttproject-bin
     # pkgs.ghostty
     # pkgs.retroarchFull
