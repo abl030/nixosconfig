@@ -27,6 +27,7 @@
     trunkIf = cfg.trunkInterface;
     inherit (cfg) secretsDir managementZone;
     tailscaleIf = "tailscale0";
+    caBundle = "${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt";
   });
 
   # Apply cached blocklist sets after the table is (re)loaded.
@@ -392,6 +393,10 @@ in {
           interface-automatic = true;
           access-control = ["0.0.0.0/0 refuse"];
           do-ip6 = false;
+          # Every tailnet node holds persistent TCP/53 sessions and DoT upstreams are TCP;
+          # the 10-slot defaults starve under that (see wiki pfsense-dns-resolver).
+          incoming-num-tcp = lib.mkDefault 100;
+          outgoing-num-tcp = lib.mkDefault 100;
         };
         include = ["${run}/unbound.conf" "/var/lib/router/dnsbl.conf"];
       };

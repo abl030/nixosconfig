@@ -18,6 +18,7 @@
     trunkIf = "trunk0";
     secretsDir = "/etc/router-test-keys";
     managementZone = "lan";
+    caBundle = "${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt";
   });
 
   pyTest = pkgs.python3.withPackages (p: [p.pytest]);
@@ -45,6 +46,12 @@
       printf 'server:\n chroot: ""\n directory: "%s"\n pidfile: "%s/ub.pid"\n username: ""\ninclude: %s/out/unbound.conf\n' \
         "$PWD" "$PWD" "$PWD" > ub.conf
       unbound-checkconf ub.conf
+      # DoT + DNSSEC variant, as the real site runs it.
+      mkdir out-tls
+      jq '.dns.dnssec=true | .dns.forwardTls={authName:"security.cloudflare-dns.com"}' ${fixture} > tls-site.json
+      python3 ${routerDir}/render.py tls-site.json ${mechTest} out-tls
+      sed "s|/out/unbound.conf|/out-tls/unbound.conf|" ub.conf > ub-tls.conf
+      unbound-checkconf ub-tls.conf
       touch $out
     '';
 

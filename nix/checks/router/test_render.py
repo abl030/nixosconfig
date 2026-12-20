@@ -108,6 +108,17 @@ def test_unbound_overrides_custom_and_dnssec(site):
     assert "module-config" not in out(site)["unbound.conf"]
 
 
+def test_unbound_dot_forwarding(site):
+    site["dns"]["forwarders"] = ["203.0.113.1", "203.0.113.2@8853"]
+    site["dns"]["forwardTls"] = {"authName": "dns.example"}
+    ub = out(site)["unbound.conf"]
+    assert "forward-tls-upstream: yes" in ub
+    assert "forward-addr: 203.0.113.1@853#dns.example" in ub
+    assert "forward-addr: 203.0.113.2@8853#dns.example" in ub
+    # cert bundle must land in server:, ahead of the verbatim custom block
+    assert ub.index("tls-cert-bundle:") < ub.index("define-tag")
+
+
 def test_networkd_vlans_and_wireguard(site):
     files = out(site)
     assert "VLAN=trunk0.100" in files["networkd/30-trunk0.network"]

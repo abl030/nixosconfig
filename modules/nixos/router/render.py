@@ -462,13 +462,25 @@ class Compiler:
                 lines.append(f'\tlocal-data: "{name} {rr} {ip}"')
         if not dns.get("dnssec", True):
             lines.append('\tmodule-config: "iterator"')
+        tls = dns.get("forwardTls")
+        if tls and dns.get("forwarders"):
+            lines.append(f"\ttls-cert-bundle: {self.mech.get('caBundle', '/etc/ssl/certs/ca-certificates.crt')}")
         custom = dns.get("unboundCustom", "").strip()
         if custom:
             if not custom.startswith("server:"):
                 custom = "server:\n" + custom
             lines.append(custom)
         if dns.get("forwarders"):
-            lines += ["forward-zone:", '\tname: "."'] + [f"\tforward-addr: {a}" for a in dns["forwarders"]]
+            lines += ["forward-zone:", '\tname: "."']
+            if tls:
+                # DoT: certificate is checked against authName; port 853 unless the entry names one.
+                auth = tls.get("authName")
+                lines.append("\tforward-tls-upstream: yes")
+                for a in dns["forwarders"]:
+                    addr = a if "@" in a else f"{a}@853"
+                    lines.append(f"\tforward-addr: {addr}#{auth}" if auth and "#" not in addr else f"\tforward-addr: {addr}")
+            else:
+                lines += [f"\tforward-addr: {a}" for a in dns["forwarders"]]
         return "\n".join(lines) + "\n"
 
 

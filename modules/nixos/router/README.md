@@ -32,7 +32,7 @@ The schema mirrors pfSense so the export translates faithfully
 | `forwards[]` | Port forwards / redirects: `zone`, `proto`, `src`, `dst`, `dstPort`, `target` (IP or `self` = redirect), `targetPort` |
 | `limiters.<name>` | `rate` (tc syntax) applied to WAN egress |
 | `dhcp.<zone>` | `range`, `dns`, `options[{code,type,value}]`, `static[{mac,ip,hostname}]` |
-| `dns` | `forwarders`, `dnssec`, `overrides[{name,ips}]`, `accessAllow`, `unboundCustom` (verbatim) |
+| `dns` | `forwarders` (`ip` or `ip@port`), `forwardTls` (`{authName}`: DoT on 853, cert checked against authName), `dnssec`, `overrides[{name,ips}]`, `accessAllow`, `unboundCustom` (verbatim) |
 
 Address tokens: `any`, `(self)`, `<zone>` (its subnet), `<zone>:ip` (router
 address; `wan:ip` = any local address on WAN), alias names, IPs/CIDRs; `!`

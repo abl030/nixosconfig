@@ -224,6 +224,11 @@ def convert(d):
         ],
         "unboundCustom": res.get("custom_options") or "",
     }
+    if dns["forwarders"] and (res.get("forward_tls_upstream") or res.get("tls_forwarding")):
+        dns["forwardTls"] = {"authName": None}
+        warn("dns: forwarding uses DoT; set dns.forwardTls.authName (e.g. security.cloudflare-dns.com) or certs go unverified")
+    elif dns["forwarders"]:
+        warn("dns: forwarders found but no DoT flag in the export; if pfSense uses TLS upstream, add dns.forwardTls")
 
     return {
         "version": 1,
