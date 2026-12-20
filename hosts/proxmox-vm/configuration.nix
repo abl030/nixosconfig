@@ -134,6 +134,16 @@
     mode = "0400";
   };
 
+  # AirVPN account API key: devices, WireGuard config generation, sessions, for
+  # router tunnel automation (scripts/router/airvpn.py). Account-level: it can
+  # create/delete devices and end sessions, so it stays on doc1, never the router.
+  sops.secrets."airvpn-api.env" = {
+    sopsFile = config.homelab.secrets.sopsFile "airvpn-api.env";
+    format = "dotenv";
+    owner = "abl030";
+    mode = "0400";
+  };
+
   sops.secrets."sonicwall-api.env" = {
     sopsFile = config.homelab.secrets.sopsFile "sonicwall-api.env";
     format = "dotenv";

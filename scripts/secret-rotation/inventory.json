@@ -429,6 +429,9 @@
   "secrets/hosts/musicbrainz/musicbrainz.env:REPLICATION_ACCESS_TOKEN": {
     "todo": "no recipe yet"
   },
+  "secrets/hosts/proxmox-vm/airvpn-api.env:AIRVPN_API_KEY": {
+    "todo": "no recipe yet"
+  },
   "secrets/hosts/proxmox-vm/arr-api-keys.env:NZBHYDRA_API_KEY": {
     "recipe": "nzbhydra-api-key"
   },
@@ -642,9 +645,6 @@
   "secrets/hosts/proxmox-vm/wix-api.env:WIX_SITE_ID": {
     "config": "not a secret (identifier, path, URL or setting kept alongside secrets)"
   },
-  "secrets/router-site.json:data": {
-    "config": "router site description (zones, rules, leases) compiled by homelab.router; private, not a credential \u2014 WireGuard keys live separately"
-  },
   "secrets/hosts/servarr/prowlarr.env:PROWLARR__AUTH__APIKEY": {
     "recipe": "prowlarr-api-key"
   },
@@ -677,6 +677,9 @@
   },
   "secrets/ntfy-server.env:NTFY_AUTH_USERS": {
     "recipe": "ntfy-user-password"
+  },
+  "secrets/router-site.json:data": {
+    "config": "router site description (zones, rules, leases) compiled by homelab.router; private, not a credential \u2014 WireGuard keys live separately"
   },
   "secrets/uptime-kuma-api.env:KUMA_API_KEY": {
     "recipe": "kuma-api-key"
