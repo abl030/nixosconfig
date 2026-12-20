@@ -1,0 +1,121 @@
+{
+  "version": 1,
+  "domain": "home.test",
+  "zones": {
+    "wan": { "kind": "wan", "addressing": "dhcp" },
+    "lan": { "kind": "lan", "vlan": null, "address": "10.10.1.1/24" },
+    "torrent": { "kind": "lan", "vlan": 20, "address": "10.10.20.1/24" },
+    "family": { "kind": "lan", "vlan": 22, "address": "10.10.22.1/24" },
+    "media": { "kind": "lan", "vlan": 30, "address": "10.10.30.1/24" },
+    "iot": { "kind": "lan", "vlan": 100, "address": "10.10.100.1/24" },
+    "wg_us": {
+      "kind": "wireguard",
+      "address": "172.30.1.2/32",
+      "mtu": 1320,
+      "listenPort": null,
+      "keySecret": "wg_us_private_key",
+      "pskSecret": null,
+      "peer": {
+        "endpoint": "203.0.113.10",
+        "port": 51820,
+        "publicKey": "yLt/NP7fo+4QbhOdiqOuuW9022KJ9fUcAESg02hbwyU=",
+        "allowedIPs": ["0.0.0.0/0"],
+        "keepalive": 5,
+        "descr": "fake AirVPN US"
+      }
+    },
+    "wg_nl": {
+      "kind": "wireguard",
+      "address": "172.30.2.2/32",
+      "mtu": 1320,
+      "listenPort": null,
+      "keySecret": "wg_nl_private_key",
+      "pskSecret": null,
+      "peer": {
+        "endpoint": "203.0.113.20",
+        "port": 51820,
+        "publicKey": "2P2CM9dTSW5gpR2Vr8UNxHy8H3IzHXSzi9UA2XI0FX8=",
+        "allowedIPs": ["0.0.0.0/0"],
+        "keepalive": 5,
+        "descr": "fake AirVPN NL"
+      }
+    }
+  },
+  "gatewayGroups": {
+    "us_pref": ["wg_us", "wg_nl"],
+    "nl_pref": ["wg_nl", "wg_us"]
+  },
+  "aliases": {
+    "VPN_HOSTS": { "type": "host", "entries": ["10.10.1.18"] },
+    "DHCP_Dynamic": { "type": "network", "entries": ["10.10.1.128/25"] },
+    "RFC1918": { "type": "network", "entries": ["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"] },
+    "CF_EDGE": { "type": "network", "entries": ["203.0.113.0/24"] },
+    "BAD_NETS": { "type": "network", "entries": ["203.0.113.66/32"] },
+    "pfB_PRI1_v4": { "type": "urltable", "feeds": [] }
+  },
+  "rules": [
+    { "floating": true, "zones": ["wan"], "action": "block", "proto": null, "src": "BAD_NETS", "srcPort": null, "dst": "any", "dstPort": null, "gateway": null, "limiter": null, "descr": "BAD_NETS blocked inbound" },
+    { "floating": true, "zones": ["wan"], "action": "block", "proto": null, "src": "pfB_PRI1_v4", "srcPort": null, "dst": "any", "dstPort": null, "gateway": null, "limiter": null, "descr": "empty urltable" },
+    { "floating": true, "zones": ["torrent", "iot", "media", "family"], "action": "block", "proto": "tcp", "src": "any", "srcPort": null, "dst": "(self)", "dstPort": "22", "gateway": null, "limiter": null, "descr": "no SSH to router from DMZs" },
+
+    { "floating": false, "zones": ["lan"], "action": "pass", "proto": "tcp/udp", "src": "any", "srcPort": null, "dst": "lan:ip", "dstPort": "53", "gateway": null, "limiter": null, "descr": "LAN DNS" },
+    { "floating": false, "zones": ["lan"], "action": "pass", "proto": "tcp", "src": "10.10.1.4", "srcPort": null, "dst": "10.10.20.2", "dstPort": "8080", "gateway": null, "limiter": null, "descr": "servarr to torrent webui" },
+    { "floating": false, "zones": ["lan"], "action": "block", "proto": null, "src": "any", "srcPort": null, "dst": "torrent", "dstPort": null, "gateway": null, "limiter": null, "descr": "LAN to torrent blocked" },
+    { "floating": false, "zones": ["lan"], "action": "pass", "proto": null, "src": "10.10.1.17", "srcPort": null, "dst": "any", "dstPort": null, "gateway": "nl_pref", "limiter": null, "descr": ".17 via NL preferred" },
+    { "floating": false, "zones": ["lan"], "action": "block", "proto": null, "src": "10.10.1.17", "srcPort": null, "dst": "any", "dstPort": null, "gateway": null, "limiter": null, "descr": ".17 kill switch" },
+    { "floating": false, "zones": ["lan"], "action": "pass", "proto": null, "src": "VPN_HOSTS", "srcPort": null, "dst": "any", "dstPort": null, "gateway": "us_pref", "limiter": null, "descr": "VPN_HOSTS via US preferred" },
+    { "floating": false, "zones": ["lan"], "action": "block", "proto": null, "src": "VPN_HOSTS", "srcPort": null, "dst": "any", "dstPort": null, "gateway": null, "limiter": null, "descr": "VPN_HOSTS kill switch" },
+    { "floating": false, "zones": ["lan"], "action": "block", "proto": "tcp/udp", "src": "DHCP_Dynamic", "srcPort": null, "dst": "any", "dstPort": "853", "gateway": null, "limiter": null, "descr": "no DoT for dynamic clients" },
+    { "floating": false, "zones": ["lan"], "action": "pass", "proto": null, "src": "lan", "srcPort": null, "dst": "any", "dstPort": null, "gateway": null, "limiter": null, "descr": "LAN default allow" },
+
+    { "floating": false, "zones": ["torrent"], "action": "pass", "proto": "tcp/udp", "src": "torrent", "srcPort": null, "dst": "torrent:ip", "dstPort": "53", "gateway": null, "limiter": null, "descr": "torrent DNS" },
+    { "floating": false, "zones": ["torrent"], "action": "block", "proto": null, "src": "any", "srcPort": null, "dst": "RFC1918", "dstPort": null, "gateway": null, "limiter": null, "descr": "torrent lateral block" },
+    { "floating": false, "zones": ["torrent"], "action": "pass", "proto": null, "src": "torrent", "srcPort": null, "dst": "any", "dstPort": null, "gateway": "us_pref", "limiter": null, "descr": "torrent via US preferred" },
+    { "floating": false, "zones": ["torrent"], "action": "block", "proto": null, "src": "any", "srcPort": null, "dst": "any", "dstPort": null, "gateway": null, "limiter": null, "descr": "torrent kill switch" },
+
+    { "floating": false, "zones": ["iot"], "action": "pass", "proto": "tcp/udp", "src": "iot", "srcPort": null, "dst": "iot:ip", "dstPort": "53", "gateway": null, "limiter": null, "descr": "IoT DNS" },
+    { "floating": false, "zones": ["iot"], "action": "pass", "proto": "tcp", "src": "iot", "srcPort": null, "dst": "10.10.30.2", "dstPort": "32400", "gateway": null, "limiter": null, "descr": "IoT to Plex" },
+    { "floating": false, "zones": ["iot"], "action": "block", "proto": null, "src": "any", "srcPort": null, "dst": "RFC1918", "dstPort": null, "gateway": null, "limiter": null, "descr": "IoT lateral block" },
+    { "floating": false, "zones": ["iot"], "action": "pass", "proto": null, "src": "iot", "srcPort": null, "dst": "any", "dstPort": null, "gateway": "wan", "limiter": null, "descr": "IoT via WAN" },
+
+    { "floating": false, "zones": ["media"], "action": "pass", "proto": "tcp/udp", "src": "media", "srcPort": null, "dst": "media:ip", "dstPort": "53", "gateway": null, "limiter": null, "descr": "media DNS" },
+    { "floating": false, "zones": ["media"], "action": "block", "proto": null, "src": "any", "srcPort": null, "dst": "RFC1918", "dstPort": null, "gateway": null, "limiter": null, "descr": "media lateral block" },
+    { "floating": false, "zones": ["media"], "action": "pass", "proto": null, "src": "media", "srcPort": null, "dst": "any", "dstPort": null, "gateway": "wan", "limiter": null, "descr": "media via WAN" },
+
+    { "floating": false, "zones": ["family"], "action": "pass", "proto": "tcp/udp", "src": "family", "srcPort": null, "dst": "family:ip", "dstPort": "53", "gateway": null, "limiter": null, "descr": "family DNS" },
+    { "floating": false, "zones": ["family"], "action": "pass", "proto": "tcp", "src": "family", "srcPort": null, "dst": "CF_EDGE", "dstPort": "7844", "gateway": "wan", "limiter": "FAMILY_UP", "descr": "family tunnel egress, limited" },
+    { "floating": false, "zones": ["family"], "action": "block", "proto": null, "src": "any", "srcPort": null, "dst": "RFC1918", "dstPort": null, "gateway": null, "limiter": null, "descr": "family lateral block" },
+    { "floating": false, "zones": ["family"], "action": "block", "proto": null, "src": "any", "srcPort": null, "dst": "any", "dstPort": null, "gateway": null, "limiter": null, "descr": "family no general egress" },
+
+    { "floating": false, "zones": ["wg_us"], "action": "pass", "proto": "tcp", "src": "any", "srcPort": null, "dst": "10.10.20.2", "dstPort": "45726", "gateway": null, "limiter": null, "descr": "inbound torrent port via US" }
+  ],
+  "forwards": [
+    { "zone": "wan", "proto": "tcp", "src": "any", "dst": "wan:ip", "dstPort": "11338", "target": "10.10.30.2", "targetPort": "32400", "descr": "Plex" },
+    { "zone": "wg_us", "proto": "tcp", "src": "any", "dst": "wg_us:ip", "dstPort": "45726", "target": "10.10.20.2", "targetPort": "45726", "descr": "torrent port via US" },
+    { "zone": "iot", "proto": "tcp/udp", "src": "any", "dst": "!(self)", "dstPort": "53", "target": "self", "targetPort": "53", "descr": "Redirect DNS - IoT" },
+    { "zone": "torrent", "proto": "tcp/udp", "src": "any", "dst": "!(self)", "dstPort": "53", "target": "self", "targetPort": "53", "descr": "Redirect DNS - torrent" }
+  ],
+  "limiters": { "FAMILY_UP": { "rate": "1mbit" } },
+  "dhcp": {
+    "lan": {
+      "range": ["10.10.1.100", "10.10.1.120"],
+      "dns": ["10.10.1.1"],
+      "options": [{ "code": 43, "type": "string", "value": "01:04:0A:0A:01:23" }],
+      "static": [{ "mac": "02:00:00:00:00:99", "ip": "10.10.1.99", "hostname": "reserved" }]
+    },
+    "iot": {
+      "range": ["10.10.100.100", "10.10.100.200"],
+      "dns": null,
+      "options": [],
+      "static": []
+    }
+  },
+  "dns": {
+    "forwarders": ["203.0.113.1"],
+    "dnssec": false,
+    "overrides": [{ "name": "nas.home.test", "ips": ["10.10.1.50"] }],
+    "accessAllow": [],
+    "unboundCustom": "server:\n    define-tag: \"no_youtube\"\n    access-control-tag: 10.10.1.38/32 \"no_youtube\"\n    local-zone: \"youtube.com.\" always_nxdomain\n    local-zone-tag: \"youtube.com.\" \"no_youtube\""
+  },
+  "tailscale": { "advertiseRoutes": [] }
+}

@@ -47,6 +47,7 @@ in
   // import ./rolling-runtime.nix {inherit self lib pkgs;}
   // import ./insecure-exemptions.nix {inherit self lib pkgs hosts inputs;}
   // import ./secret-rotation.nix {inherit self pkgs;}
+  // import ./router {inherit inputs lib pkgs;}
   // (
     if !fullCheck
     then {}

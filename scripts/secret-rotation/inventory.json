@@ -642,6 +642,9 @@
   "secrets/hosts/proxmox-vm/wix-api.env:WIX_SITE_ID": {
     "config": "not a secret (identifier, path, URL or setting kept alongside secrets)"
   },
+  "secrets/router-site.json:data": {
+    "config": "router site description (zones, rules, leases) compiled by homelab.router; private, not a credential \u2014 WireGuard keys live separately"
+  },
   "secrets/hosts/servarr/prowlarr.env:PROWLARR__AUTH__APIKEY": {
     "recipe": "prowlarr-api-key"
   },
