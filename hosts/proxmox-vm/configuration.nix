@@ -126,6 +126,14 @@
     mode = "0400";
   };
 
+  # eBay Browse API keyset (client credentials, read-only listing search).
+  sops.secrets."ebay-api.env" = {
+    sopsFile = config.homelab.secrets.sopsFile "ebay-api.env";
+    format = "dotenv";
+    owner = "abl030";
+    mode = "0400";
+  };
+
   sops.secrets."sonicwall-api.env" = {
     sopsFile = config.homelab.secrets.sopsFile "sonicwall-api.env";
     format = "dotenv";
