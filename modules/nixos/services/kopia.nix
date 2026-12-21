@@ -323,6 +323,12 @@
         description = "systemd calendar for sampled verification; stagger it from snapshots and full maintenance.";
       };
 
+      verifyTimeout = lib.mkOption {
+        type = lib.types.str;
+        default = "12h";
+        description = "Finite timeout for sampled verification; increase only for repositories with measured longer runtimes.";
+      };
+
       overrideHostname = lib.mkOption {
         type = lib.types.nullOr lib.types.str;
         default = null;
@@ -500,9 +506,9 @@ in {
             serviceConfig = {
               Type = "oneshot";
               # Backstop only — restartIfChanged=false already decouples this
-              # from deploys. Bound a genuinely hung verify: well under the 24h
-              # timer cadence, well over observed runtimes.
-              TimeoutStartSec = "12h";
+              # from deploys. Keep each repository's bound under its timer
+              # cadence while allowing measured long-running verifies to finish.
+              TimeoutStartSec = inst.verifyTimeout;
               RuntimeDirectory = "kopia-verify-${name}";
               RuntimeDirectoryMode = "0700";
               NoNewPrivileges = true;

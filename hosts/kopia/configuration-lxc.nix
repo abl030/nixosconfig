@@ -164,6 +164,10 @@
           # Keep the long sampled read outside 06:00 snapshots and the
           # mid-morning full-maintenance window. See the 2026-09-13 RCA.
           verifySchedule = "*-*-* 18:00:00";
+          # Repository growth pushed a healthy, steadily progressing verify
+          # past the shared 12h bound. Retain a finite limit below the daily
+          # cadence without weakening the shorter photos verification budget.
+          verifyTimeout = "20h";
           # Three deliberately-narrow subdirs — NOT all of /mnt/data
           # (which would include video media we don't ship offsite).
           # The 2026-02-26 migration silently dropped these from the
