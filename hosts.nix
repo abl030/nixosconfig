@@ -180,6 +180,22 @@ in {
     authorizedKeys = fleetKeys;
   };
 
+  vpngw = {
+    configurationFile = ./hosts/vpngw/configuration.nix;
+    homeFile = ./hosts/vpngw/home.nix;
+    user = "abl030";
+    homeDirectory = "/home/abl030";
+    hostname = "vpngw";
+    localIp = "192.168.1.48";
+    sshHostName = "192.168.1.48";
+    sshAlias = "vpngw";
+    privateFlakeAuth = false;
+    atuinCredentials = false;
+    sshKeyName = "ssh_key_abl030";
+    publicKey = ""; # filled in after first boot
+    authorizedKeys = fleetKeys;
+  };
+
   musicbrainz = {
     configurationFile = ./hosts/musicbrainz/configuration-lxc.nix;
     homeFile = ./hosts/musicbrainz/home.nix;

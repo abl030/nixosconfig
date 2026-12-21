@@ -3,6 +3,8 @@
 #   router-vm      opt-in (FULL_CHECK=1 or ROUTER_VM=1, --impure): boots the router with the
 #                  fixture site among zone clients, a fake internet and two fake AirVPN servers,
 #                  and asserts reachability, egress path, failover and the kill switch.
+#   vpn-gateway-vm opt-in (same switches): the module as a VPN-only gateway. "WAN" is the home
+#                  LAN and two isolated zones may leave only by a tunnel, one preferred each.
 {
   inputs,
   lib,
@@ -214,147 +216,316 @@
     environment.systemPackages = [pkgs.wireguard-tools];
   };
 
+  # Shared nodes: the router under test, the fake internet and two fake AirVPN servers.
+  routerNode = {
+    siteFile,
+    extra ? {},
+  }: {pkgs, ...}: {
+    imports = [routerDir inputs.sops-nix.nixosModules.sops extra];
+    virtualisation.vlans = [];
+    virtualisation.interfaces = {
+      wan0 = {
+        vlan = 1;
+        assignIP = false;
+      };
+      trunk0 = {
+        vlan = 2;
+        assignIP = false;
+      };
+    };
+    virtualisation.memorySize = 1024;
+    homelab.router = {
+      enable = true;
+      wanInterface = "wan0";
+      trunkInterface = "trunk0";
+      siteFile = "${siteFile}";
+      secretsDir = "/etc/router-test-keys";
+      useSops = false;
+      failover = {
+        probeTargets = ["203.0.113.1"];
+        interval = 1;
+        downAfter = 2;
+        upAfter = 2;
+      };
+    };
+    environment.etc = {
+      "router-test-keys/wg_us_private_key" = {
+        text = keys.router_us;
+        mode = "0440";
+        group = "systemd-network";
+      };
+      "router-test-keys/wg_nl_private_key" = {
+        text = keys.router_nl;
+        mode = "0440";
+        group = "systemd-network";
+      };
+    };
+    services.openssh.enable = true;
+    environment.systemPackages = [pkgs.jq pkgs.curl];
+  };
+
+  internetNodes = {
+    # Fake internet: DHCP for the router WAN, DNS, and echo servers.
+    inet = {pkgs, ...}: {
+      virtualisation.vlans = [];
+      virtualisation.interfaces.eth1 = {
+        vlan = 1;
+        assignIP = false;
+      };
+      virtualisation.memorySize = 384;
+      networking = {
+        useDHCP = false;
+        firewall.enable = false;
+        interfaces.eth1.ipv4.addresses = [
+          {
+            address = "203.0.113.1";
+            prefixLength = 24;
+          }
+          {
+            address = "203.0.113.66";
+            prefixLength = 24;
+          }
+        ];
+      };
+      services.dnsmasq = {
+        enable = true;
+        resolveLocalQueries = false;
+        settings = {
+          interface = "eth1";
+          bind-interfaces = true;
+          no-resolv = true;
+          dhcp-range = ["203.0.113.100,203.0.113.150,1h"];
+          dhcp-option = ["option:router,203.0.113.1"];
+          address = ["/echo.inetsim.net/203.0.113.1" "/youtube.com/203.0.113.1"];
+        };
+      };
+      systemd.services.echo = echoService "-" [80 853 7844];
+      environment.systemPackages = [pkgs.curl];
+    };
+
+    vpnus = vpnServer {
+      ip = "203.0.113.10";
+      tunnelNet = "172.30.1";
+      priv = keys.vpnus;
+      peerPub = keys.router_us_pub;
+      peerIp = "172.30.1.2";
+      forwardPort = 45726;
+    };
+
+    vpnnl = vpnServer {
+      ip = "203.0.113.20";
+      tunnelNet = "172.30.2";
+      priv = keys.vpnnl;
+      peerPub = keys.router_nl_pub;
+      peerIp = "172.30.2.2";
+    };
+  };
+
   routerVm = pkgs.testers.runNixOSTest {
     name = "router-vm";
 
-    nodes = {
-      router = {pkgs, ...}: {
-        imports = [routerDir inputs.sops-nix.nixosModules.sops];
-        virtualisation.vlans = [];
-        virtualisation.interfaces = {
-          wan0 = {
-            vlan = 1;
-            assignIP = false;
-          };
-          trunk0 = {
-            vlan = 2;
-            assignIP = false;
-          };
-        };
-        virtualisation.memorySize = 1024;
-        homelab.router = {
-          enable = true;
-          wanInterface = "wan0";
-          trunkInterface = "trunk0";
-          siteFile = "${fixture}";
-          secretsDir = "/etc/router-test-keys";
-          useSops = false;
-          failover = {
-            probeTargets = ["203.0.113.1"];
-            interval = 1;
-            downAfter = 2;
-            upAfter = 2;
+    nodes =
+      internetNodes
+      // {
+        router = routerNode {siteFile = fixture;};
+
+        lan = client {
+          addrs = ["10.10.1.10" "10.10.1.17" "10.10.1.18" "10.10.1.4" "10.10.1.38" "10.10.1.150"];
+          gw = "10.10.1.1";
+          extra = {
+            systemd.services.echo = echoService "lan" [80];
+            environment.systemPackages = [pkgs.openssh];
           };
         };
-        environment.etc = {
-          "router-test-keys/wg_us_private_key" = {
-            text = keys.router_us;
-            mode = "0440";
-            group = "systemd-network";
-          };
-          "router-test-keys/wg_nl_private_key" = {
-            text = keys.router_nl;
-            mode = "0440";
-            group = "systemd-network";
-          };
-        };
-        services.openssh.enable = true;
-        environment.systemPackages = [pkgs.jq pkgs.curl];
-      };
 
-      # Fake internet: DHCP for the router WAN, DNS, and echo servers.
-      inet = {pkgs, ...}: {
-        virtualisation.vlans = [];
-        virtualisation.interfaces.eth1 = {
-          vlan = 1;
-          assignIP = false;
+        torrent = client {
+          vlan = 20;
+          addrs = ["10.10.20.2"];
+          gw = "10.10.20.1";
+          extra.systemd.services.echo = echoService "torrent" [8080 45726];
         };
-        virtualisation.memorySize = 384;
-        networking = {
-          useDHCP = false;
-          firewall.enable = false;
-          interfaces.eth1.ipv4.addresses = [
-            {
-              address = "203.0.113.1";
-              prefixLength = 24;
-            }
-            {
-              address = "203.0.113.66";
-              prefixLength = 24;
-            }
-          ];
+
+        iot = client {
+          vlan = 100;
+          dhcp = true;
+          extra.environment.systemPackages = [pkgs.openssh];
         };
-        services.dnsmasq = {
-          enable = true;
-          resolveLocalQueries = false;
-          settings = {
-            interface = "eth1";
-            bind-interfaces = true;
-            no-resolv = true;
-            dhcp-range = ["203.0.113.100,203.0.113.150,1h"];
-            dhcp-option = ["option:router,203.0.113.1"];
-            address = ["/echo.inetsim.net/203.0.113.1" "/youtube.com/203.0.113.1"];
-          };
+
+        media = client {
+          vlan = 30;
+          addrs = ["10.10.30.2"];
+          gw = "10.10.30.1";
+          extra.systemd.services.echo = echoService "plex" [32400];
         };
-        systemd.services.echo = echoService "-" [80 853 7844];
-        environment.systemPackages = [pkgs.curl];
-      };
 
-      vpnus = vpnServer {
-        ip = "203.0.113.10";
-        tunnelNet = "172.30.1";
-        priv = keys.vpnus;
-        peerPub = keys.router_us_pub;
-        peerIp = "172.30.1.2";
-        forwardPort = 45726;
-      };
-
-      vpnnl = vpnServer {
-        ip = "203.0.113.20";
-        tunnelNet = "172.30.2";
-        priv = keys.vpnnl;
-        peerPub = keys.router_nl_pub;
-        peerIp = "172.30.2.2";
-      };
-
-      lan = client {
-        addrs = ["10.10.1.10" "10.10.1.17" "10.10.1.18" "10.10.1.4" "10.10.1.38" "10.10.1.150"];
-        gw = "10.10.1.1";
-        extra = {
-          systemd.services.echo = echoService "lan" [80];
-          environment.systemPackages = [pkgs.openssh];
+        family = client {
+          vlan = 22;
+          addrs = ["10.10.22.2"];
+          gw = "10.10.22.1";
         };
       };
-
-      torrent = client {
-        vlan = 20;
-        addrs = ["10.10.20.2"];
-        gw = "10.10.20.1";
-        extra.systemd.services.echo = echoService "torrent" [8080 45726];
-      };
-
-      iot = client {
-        vlan = 100;
-        dhcp = true;
-        extra.environment.systemPackages = [pkgs.openssh];
-      };
-
-      media = client {
-        vlan = 30;
-        addrs = ["10.10.30.2"];
-        gw = "10.10.30.1";
-        extra.systemd.services.echo = echoService "plex" [32400];
-      };
-
-      family = client {
-        vlan = 22;
-        addrs = ["10.10.22.2"];
-        gw = "10.10.22.1";
-      };
-    };
 
     testScript = builtins.readFile ./test_vm.py;
   };
+
+  # The home router's fixture reduced to a VPN-only gateway: no LAN or DHCP zones, and
+  # the "WAN" is a trusted-ish LAN that the zones must not reach.
+  gatewaySite = let
+    base = lib.importJSON fixture;
+    rule = {
+      floating = false;
+      action = "pass";
+      proto = null;
+      src = "any";
+      srcPort = null;
+      dst = "any";
+      dstPort = null;
+      gateway = null;
+      limiter = null;
+    };
+    zoneRules = zone: gateway: [
+      (rule
+        // {
+          zones = [zone];
+          proto = "tcp/udp";
+          src = zone;
+          dst = "${zone}:ip";
+          dstPort = "53";
+          descr = "DNS on the gateway";
+        })
+      (rule
+        // {
+          zones = [zone];
+          action = "block";
+          dst = "(self)";
+          descr = "nothing else on the gateway";
+        })
+      (rule
+        // {
+          zones = [zone];
+          action = "block";
+          dst = "PRIVATE";
+          descr = "no LAN, no other zone";
+        })
+      (rule
+        // {
+          zones = [zone];
+          src = zone;
+          inherit gateway;
+          descr = "tunnels only";
+        })
+    ];
+    forward = {
+      proto = "tcp";
+      target = "10.20.10.2";
+    };
+  in
+    pkgs.writeText "gateway-site.json" (builtins.toJSON {
+      inherit (base) version dns;
+      zones = {
+        inherit (base.zones) wan wg_us wg_nl;
+        torrent = {
+          kind = "lan";
+          vlan = 10;
+          address = "10.20.10.1/24";
+        };
+        usenet = {
+          kind = "lan";
+          vlan = 20;
+          address = "10.20.20.1/24";
+        };
+      };
+      inherit (base) gatewayGroups;
+      # 203.0.113.200 stands in for another host on the home LAN.
+      aliases.PRIVATE = {
+        type = "network";
+        entries = ["10.0.0.0/8" "172.16.0.0/12" "192.168.0.0/16" "203.0.113.200/32"];
+      };
+      rules =
+        zoneRules "torrent" "us_pref"
+        ++ zoneRules "usenet" "nl_pref"
+        ++ [
+          (rule
+            // {
+              zones = ["wg_us"];
+              proto = "tcp";
+              dst = "10.20.10.2";
+              dstPort = "45726";
+              descr = "inbound peers";
+            })
+        ];
+      forwards = [
+        (forward
+          // {
+            zone = "wan";
+            src = "203.0.113.1";
+            dst = "wan:ip";
+            dstPort = "8080";
+            targetPort = "8080";
+            descr = "WebUI from one LAN host";
+          })
+        (forward
+          // {
+            zone = "wg_us";
+            src = "any";
+            dst = "wg_us:ip";
+            dstPort = "45726";
+            targetPort = "45726";
+            descr = "inbound peers";
+          })
+      ];
+    });
+
+  gatewayVm = pkgs.testers.runNixOSTest {
+    name = "vpn-gateway-vm";
+    nodes =
+      internetNodes
+      // {
+        router = routerNode {
+          siteFile = gatewaySite;
+          extra.homelab.router = {
+            dhcpServer = false;
+            managementZone = "wan";
+          };
+        };
+        lanhost = {
+          virtualisation.vlans = [];
+          virtualisation.interfaces.eth1 = {
+            vlan = 1;
+            assignIP = false;
+          };
+          virtualisation.memorySize = 384;
+          networking = {
+            useDHCP = false;
+            firewall.enable = false;
+            interfaces.eth1.ipv4.addresses = [
+              {
+                address = "203.0.113.200";
+                prefixLength = 24;
+              }
+            ];
+          };
+          systemd.services.echo = echoService "lanhost" [80];
+          environment.systemPackages = [pkgs.curl pkgs.netcat-openbsd];
+        };
+        torrent = client {
+          vlan = 10;
+          addrs = ["10.20.10.2"];
+          gw = "10.20.10.1";
+          extra.systemd.services.echo = echoService "torrent" [8080 45726];
+        };
+        usenet = client {
+          vlan = 20;
+          addrs = ["10.20.20.2"];
+          gw = "10.20.20.1";
+          extra.systemd.services.echo = echoService "usenet" [6789];
+        };
+      };
+    testScript = builtins.readFile ./test_gateway.py;
+  };
 in
   {router-render = routerRender;}
-  // lib.optionalAttrs runVm {router-vm = routerVm;}
+  // lib.optionalAttrs runVm {
+    router-vm = routerVm;
+    vpn-gateway-vm = gatewayVm;
+  }

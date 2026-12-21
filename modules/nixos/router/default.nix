@@ -165,6 +165,12 @@ in {
       };
     };
 
+    dhcpServer = lib.mkOption {
+      type = lib.types.bool;
+      default = true;
+      description = "Run Kea DHCPv4. Off for a gateway whose zones are all static.";
+    };
+
     dnsBlocklists = lib.mkOption {
       type = lib.types.listOf lib.types.str;
       default = [];
@@ -275,7 +281,7 @@ in {
           if systemctl -q is-active systemd-networkd.service; then
             networkctl reload || true
             systemctl try-reload-or-restart router-nftables.service vpn-failover.service \
-              kea-dhcp4-server.service unbound.service router-limiters.service || true
+              ${lib.optionalString cfg.dhcpServer "kea-dhcp4-server.service"} unbound.service router-limiters.service || true
           fi
         '';
       };
@@ -356,7 +362,7 @@ in {
         };
       };
 
-      kea-dhcp4-server = {
+      kea-dhcp4-server = lib.mkIf cfg.dhcpServer {
         requires = ["router-render.service"];
         after = ["router-render.service" "systemd-networkd.service"];
       };
@@ -379,7 +385,7 @@ in {
     # Unbound is the resolver on :53 for every zone; resolved would hold the port.
     services.resolved.enable = false;
 
-    services.kea.dhcp4 = {
+    services.kea.dhcp4 = lib.mkIf cfg.dhcpServer {
       enable = true;
       configFile = "${run}/kea-dhcp4.json";
     };
