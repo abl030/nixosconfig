@@ -163,14 +163,14 @@ in {
         };
         ipv4 = {
           method = "manual";
-          address1 = "10.136.18.126/32";
+          address1 = "10.165.34.57/32";
           dns = "127.0.0.55;";
           dns-search = "~.;~ablz.au;~local.com;~1.168.192.in-addr.arpa;~tail13796.ts.net;";
           dns-priority = -50;
         };
         ipv6 = {
           method = "manual";
-          address1 = "fd7d:76ee:e68f:a993:39c5:f7a9:eeaa:4234/128";
+          address1 = "fd7d:76ee:e68f:a993:3455:3f40:3afe:e0d1/128";
         };
       };
     };
