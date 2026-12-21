@@ -34,13 +34,15 @@
   kopiaVerificationCheck = let
     host = self.nixosConfigurations.kopia.config;
     verify = host.systemd.services.kopia-verify-mum;
+    photosVerify = host.systemd.services.kopia-verify-photos;
     notify = host.systemd.services.kopia-verify-mum-notify-failure;
   in
     assert lib.elem "kopia-verify-mum-notify-failure.service" verify.unitConfig.OnFailure;
-    assert verify.serviceConfig.TimeoutStartSec == "12h";
+    assert verify.serviceConfig.TimeoutStartSec == "16h";
+    assert photosVerify.serviceConfig.TimeoutStartSec == "12h";
     assert notify.serviceConfig.NoNewPrivileges;
     assert notify.serviceConfig.User == host.homelab.gotify.user;
-    assert host.systemd.timers.kopia-verify-mum.timerConfig.OnCalendar == "*-*-* 18:00:00";
+    assert host.systemd.timers.kopia-verify-mum.timerConfig.OnCalendar == "Sat *-*-* 18:00:00";
       pkgs.runCommand "kopia-verification" {
         nativeBuildInputs = [pkgs.python3 pkgs.shellcheck];
         KOPIA_VERIFY_SCRIPT = verify.serviceConfig.ExecStart;

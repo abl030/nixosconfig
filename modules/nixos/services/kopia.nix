@@ -314,13 +314,19 @@
       verifyPercent = lib.mkOption {
         type = lib.types.int;
         default = 5;
-        description = "Percentage of files to verify in daily snapshot verify.";
+        description = "Percentage of files to verify in each scheduled snapshot verify.";
       };
 
       verifySchedule = lib.mkOption {
         type = lib.types.str;
         default = "*-*-* 05:30:00";
         description = "systemd calendar for sampled verification; stagger it from snapshots and full maintenance.";
+      };
+
+      verifyTimeout = lib.mkOption {
+        type = lib.types.str;
+        default = "12h";
+        description = "Finite timeout for sampled verification; keep it below the timer cadence and clear of full maintenance.";
       };
 
       overrideHostname = lib.mkOption {
@@ -495,14 +501,14 @@ in {
             # switch-to-configuration blocks on the oneshot until it finishes —
             # wedging activation, and re-killing the in-flight verify from
             # scratch every deploy so it never completes. Keep deploys off a
-            # running verify; the daily timer re-runs it on the new script.
+            # running verify; the next timer run uses the new script.
             restartIfChanged = false;
             serviceConfig = {
               Type = "oneshot";
               # Backstop only — restartIfChanged=false already decouples this
-              # from deploys. Bound a genuinely hung verify: well under the 24h
-              # timer cadence, well over observed runtimes.
-              TimeoutStartSec = "12h";
+              # from deploys. Keep each repository's bound under its timer
+              # cadence while allowing measured long-running verifies to finish.
+              TimeoutStartSec = inst.verifyTimeout;
               RuntimeDirectory = "kopia-verify-${name}";
               RuntimeDirectoryMode = "0700";
               NoNewPrivileges = true;
@@ -594,7 +600,7 @@ in {
 
     systemd.timers = lib.mapAttrs' (name: inst:
       lib.nameValuePair "kopia-verify-${name}" {
-        description = "Daily Kopia verify for ${name}";
+        description = "Scheduled Kopia verify for ${name}";
         wantedBy = ["timers.target"];
         timerConfig = {
           OnCalendar = inst.verifySchedule;

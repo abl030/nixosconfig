@@ -163,7 +163,13 @@
           configDir = "/mnt/virtio/kopia/mum";
           # Keep the long sampled read outside 06:00 snapshots and the
           # mid-morning full-maintenance window. See the 2026-09-13 RCA.
-          verifySchedule = "*-*-* 18:00:00";
+          # Weekly, not nightly: 3-5h of every run is listing all blobs over
+          # NFS whatever the sample size, so nightly runs kept the remote USB
+          # disk busy 7-11h a day.
+          verifySchedule = "Sat *-*-* 18:00:00";
+          # A sample that lands on huge files can pass 12h. 16h ends at 10:00,
+          # before the ~10:43 full maintenance.
+          verifyTimeout = "16h";
           # Three deliberately-narrow subdirs — NOT all of /mnt/data
           # (which would include video media we don't ship offsite).
           # The 2026-02-26 migration silently dropped these from the
