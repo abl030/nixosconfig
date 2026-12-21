@@ -9,8 +9,8 @@
   cfg = config.homelab.services.shelfarr;
   image = "ghcr.io/pedro-revez-silva/shelfarr:latest";
   library = "/mnt/data/Media/Books/Audiobooks/Shelfarr";
-  torrents = "/mnt/data/Media/Temp/shelfarr";
-  usenet = "/mnt/data/Media/Temp/completed/shelfarr";
+  torrents = "/mnt/downloads/torrent/shelfarr";
+  usenet = "/mnt/downloads/usenet/completed/shelfarr";
   probe = pkgs.writeText "shelfarr-probe.rb" (builtins.readFile ./probes/shelfarr.rb);
   # Open Library TLS setup can exceed upstream's five-second deadline.
   # Remove this override when upstream makes that timeout configurable.
@@ -72,9 +72,12 @@ in {
       "d ${cfg.dataDir}/log 0750 shelfarr shelfarr - -"
       "d ${library} 2775 shelfarr users - -"
       "d ${cfg.ebookDir} 2775 shelfarr users - -"
-      "d ${torrents} 2775 shelfarr users - -"
-      "d ${usenet} 2775 shelfarr users - -"
     ];
+
+    homelab.mounts.downloads = {
+      "torrent/shelfarr" = "ro";
+      "usenet/completed/shelfarr" = "ro";
+    };
 
     virtualisation.oci-containers.containers.shelfarr = {
       inherit image;

@@ -25,6 +25,7 @@
           ScriptDir = "/var/lib/nzbget/scripts";
           ControlIP = "0.0.0.0";
           UMask = "0002";
+          CertStore = "/etc/ssl/certs/ca-bundle.crt";
         };
       };
       systemd.services.nzbget.unitConfig.RequiresMountsFor = "/downloads";

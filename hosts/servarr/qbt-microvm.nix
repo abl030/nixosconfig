@@ -269,6 +269,9 @@ in {
     }
   ];
 
+  # Replaced by the downloads VM (2026-12-22). Stopped, not removed: starting it
+  # is the rollback. Never run both, they hold the same torrents.
+  microvm.vms.qbt.autostart = false;
   microvm.vms.qbt.config = {
     imports = [inputs.microvm.nixosModules.microvm];
 

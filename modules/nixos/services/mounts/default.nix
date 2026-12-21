@@ -2,6 +2,7 @@
 {...}: {
   imports = [
     ./nfs.nix
+    ./downloads.nix
     ./nfs-local.nix
     ./magazines-nfs.nix
     ./mum-nfs.nix

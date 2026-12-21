@@ -145,11 +145,11 @@
     }
     {
       host = "nzbget.ablz.au";
-      upstream = "192.168.1.17:6789";
+      upstream = "192.168.1.48:6789";
     }
     {
       host = "nzbhydra.ablz.au";
-      upstream = "192.168.1.18:5076";
+      upstream = "192.168.1.48:5076";
     }
     {
       host = "paperlessai.ablz.au";

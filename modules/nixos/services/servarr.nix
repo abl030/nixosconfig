@@ -57,14 +57,11 @@ in {
 
     qbtUpstream = lib.mkOption {
       type = lib.types.str;
-      default = "192.168.20.2";
+      default = "192.168.1.48";
       description = ''
-        Address qbt.ablz.au proxies to (the qBittorrent microVM WebUI).
-        DNS-First exception (rules-doc rule 4): the qbt guest lives on the isolated
-        Torrent_DMZ VLAN with no FQDN of its own — by design it's egress-VPN-only and
-        default-deny, so it has no localProxy/MagicDNS name. Its IP is fixed by the
-        cage; servarr's nginx reaches it via the single pfSense .4→.20.2:8080 inbound
-        exception.
+        Address qbt.ablz.au proxies to: the vpngw VM, which forwards 8080 from this
+        host only to the caged qBittorrent guest on the downloads VM. An IP because
+        the guest has no name of its own (rules-doc rule 4 exception).
       '';
     };
   };
@@ -74,11 +71,18 @@ in {
     # Host admin joins the media group so they can inspect the library without sudo.
     users.users.${hostConfig.user}.extraGroups = [cfg.mediaGroup];
 
-    # The *arr hardlink completed downloads into the library. qbt + NZBGet write those
-    # to the NFS scratch (/media/data/Media/Temp) as gid 100 (`users`, the dir's group,
-    # mode 2775/setgid). The *arr run as `media` (gid 998), so give them `users` as a
-    # supplementary group → group-write on the gid-100 downloads → hardlink import works
-    # (fs.protected_hardlinks otherwise blocks linking a file you can't write). Forgejo #1.
+    # Finished downloads live on the downloads VM's NVMe: torrents read-only (the
+    # *arr copy them and qBittorrent keeps seeding), usenet writable (they move it).
+    homelab.mounts.downloads = {
+      torrent = "ro";
+      usenet = "rw";
+    };
+    # Both clients sit behind one gateway address and both report /downloads. The
+    # *arr match remote path mappings by client host, so each gets its own name.
+    networking.hosts.${cfg.qbtUpstream} = ["qbittorrent.downloads.internal" "nzbget.downloads.internal"];
+
+    # Library and download files belong to gid 100 (`users`); the *arr run as
+    # `media`, so they need it as a supplementary group to write there. Forgejo #1.
     users.users.radarr.extraGroups = ["users"];
     users.users.sonarr.extraGroups = ["users"];
 
@@ -103,14 +107,14 @@ in {
     # restartUnits applies a new key on deploy. Copies: doc1 arr-api-keys.env.
     # docs/wiki/infrastructure/secret-rotation.md
     sops.secrets = lib.listToAttrs (map (app:
-      lib.nameValuePair "${app}-env" {
-        sopsFile = config.homelab.secrets.sopsFile "${app}.env";
-        format = "dotenv";
-        key = "";
-        mode = "0400";
-        restartUnits = ["${app}.service"];
-      })
-    apps);
+        lib.nameValuePair "${app}-env" {
+          sopsFile = config.homelab.secrets.sopsFile "${app}.env";
+          format = "dotenv";
+          key = "";
+          mode = "0400";
+          restartUnits = ["${app}.service"];
+        })
+      apps);
     services.radarr.environmentFiles = [config.sops.secrets."radarr-env".path];
     services.sonarr.environmentFiles = [config.sops.secrets."sonarr-env".path];
     services.prowlarr.environmentFiles = [config.sops.secrets."prowlarr-env".path];
@@ -135,7 +139,7 @@ in {
 
     homelab = {
       # LAN-wide *.ablz.au via this host's nginx + ACME. Loopback upstreams for the
-      # *arr trio; qbt.ablz.au proxies into the DMZ microVM (see qbtUpstream).
+      # *arr trio; qbt.ablz.au proxies to the caged guest (see qbtUpstream).
       localProxy.hosts = [
         {
           host = "radarr.ablz.au";

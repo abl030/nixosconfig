@@ -15,8 +15,43 @@
   ...
 }: let
   scratch = "/srv/downloads";
-  # Radarr/Sonarr (servarr) and the book apps (doc2).
-  importers = ["192.168.1.4" "192.168.1.35"];
+  servarr = ["192.168.1.4"];
+  doc2 = ["192.168.1.35" "192.168.1.36"]; # one host, two NICs
+  # Per importer, only the folders it reads. Radarr and Sonarr copy torrents
+  # (qBittorrent keeps seeding) and move usenet files. Shelfarr copies both;
+  # ReadMeABook writes tagging scratch files next to its own downloads.
+  exports = [
+    {
+      path = "torrent";
+      hosts = servarr;
+      mode = "ro";
+    }
+    {
+      path = "usenet";
+      hosts = servarr;
+      mode = "rw";
+    }
+    {
+      path = "torrent/shelfarr";
+      hosts = doc2;
+      mode = "ro";
+    }
+    {
+      path = "torrent/readmeabook";
+      hosts = doc2;
+      mode = "rw";
+    }
+    {
+      path = "usenet/completed/shelfarr";
+      hosts = doc2;
+      mode = "ro";
+    }
+    {
+      path = "usenet/completed/readmeabook";
+      hosts = doc2;
+      mode = "rw";
+    }
+  ];
   zones = {
     torrent = {
       vlan = 10;
@@ -50,7 +85,7 @@ in {
     wireless.enable = lib.mkForce false;
     firewall = {
       # NFSv4 for the importers only.
-      extraInputRules = "ip saddr { ${lib.concatStringsSep ", " importers} } tcp dport 2049 accept";
+      extraInputRules = "ip saddr { ${lib.concatStringsSep ", " (servarr ++ doc2)} } tcp dport 2049 accept";
     };
     nftables.enable = true;
   };
@@ -133,18 +168,35 @@ in {
     "microvm-virtiofsd@qbt".unitConfig.RequiresMountsFor = scratch;
     "microvm-virtiofsd@usenet".unitConfig.RequiresMountsFor = scratch;
     nfs-server.unitConfig.RequiresMountsFor = scratch;
+    downloads-layout = {
+      description = "Create the shared download folders";
+      wantedBy = ["multi-user.target"];
+      before = ["nfs-server.service" "microvm-virtiofsd@qbt.service" "microvm-virtiofsd@usenet.service"];
+      requiredBy = ["nfs-server.service"];
+      unitConfig.RequiresMountsFor = scratch;
+      serviceConfig = {
+        Type = "oneshot";
+        RemainAfterExit = true;
+      };
+      # 99:100 is the identity the media stack already uses on the NAS.
+      script = lib.concatMapStringsSep "\n" (d: "install -d -m 2775 -o 99 -g 100 ${scratch}/${d}") (
+        ["torrent" "usenet" "usenet/completed"]
+        ++ lib.unique (map (e: e.path) (lib.filter (e: lib.hasInfix "/" e.path) exports))
+      );
+    };
   };
 
-  # Torrents are read-only to importers: they copy, and qBittorrent keeps
-  # seeding. Usenet is writable because importers remove what they have taken.
+  # Squashed to the NAS identity (99:100), so ownership looks to the importers
+  # exactly as it did on the array.
   services.nfs.server = {
     enable = true;
-    exports = let
-      to = opts: lib.concatMapStringsSep " " (h: "${h}(${opts},sync,no_subtree_check,root_squash,mountpoint=${scratch})") importers;
-    in ''
-      ${scratch}/torrent ${to "ro"}
-      ${scratch}/usenet ${to "rw"}
-    '';
+    exports =
+      lib.concatMapStringsSep "\n" (
+        e:
+          "${scratch}/${e.path} "
+          + lib.concatMapStringsSep " " (h: "${h}(${e.mode},sync,no_subtree_check,all_squash,anonuid=99,anongid=100,mountpoint=${scratch})") e.hosts
+      )
+      exports;
   };
   services.nfs.settings.nfsd = {
     vers3 = false;

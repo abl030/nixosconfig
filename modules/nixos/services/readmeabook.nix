@@ -8,8 +8,8 @@
   cfg = config.homelab.services.readmeabook;
   image = "ghcr.io/kikootwo/readmeabook:latest";
   library = "/mnt/data/Media/Books/Audiobooks/ReadMeABook";
-  torrents = "/mnt/data/Media/Temp/readmeabook";
-  usenet = "/mnt/data/Media/Temp/completed/readmeabook";
+  torrents = "/mnt/downloads/torrent/readmeabook";
+  usenet = "/mnt/downloads/usenet/completed/readmeabook";
   dbSecret = config.sops.secrets.readmeabook-env.path;
   db = import ../lib/mk-pg-container.nix {
     inherit pkgs;
@@ -62,8 +62,11 @@ in {
       (map (p: "d ${cfg.dataDir}/${p} 0750 readmeabook readmeabook - -") ["config" "cache" "redis" "downloads"])
       ++ ["d ${cfg.dataDir} 0755 root root - -" "d ${cfg.dataDir}/database 0755 root root - -" "d ${cfg.dataDir}/database/postgres 0755 root root - -"]
       # Match the NAS all_squash identity without changing application UID.
-      # The mixed-owner completed path is provisioned on tower; see the wiki.
-      ++ map (p: "d ${p} 2775 99 users - -") [library torrents];
+      ++ ["d ${library} 2775 99 users - -"];
+    homelab.mounts.downloads = {
+      "torrent/readmeabook" = "rw";
+      "usenet/completed/readmeabook" = "rw";
+    };
     virtualisation.oci-containers.containers.readmeabook = {
       inherit image;
       # Local probes and the service-specific Tailscale proxy only.

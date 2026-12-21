@@ -2,10 +2,9 @@
 # Prowlarr), which replaced (and reclaimed the 192.168.1.4 LAN IP of) the legacy
 # Ubuntu `genericvm` / `Downloader2`.
 #
-# The torrent client (qBittorrent) is deliberately NOT here: it runs in an
-# isolated `microvm.nix` guest on its own VLAN (Torrent_DMZ / VLAN 20), VPN-only,
-# default-deny to the fleet, with a hardlink/virtiofs scratch handoff. Full design
-# + build/cutover checklist: Forgejo issue #1.
+# The download clients are NOT here: since 2026-12-22 qBittorrent and NZBGet run
+# caged on the downloads VM behind vpngw. The old qBittorrent cage (qbt-microvm.nix)
+# is kept stopped as a rollback until the new one has proven itself.
 #
 # LIVE since 2026-06-22; moved to its final 192.168.1.4 on 2026-06-23 (pfSense DHCP
 # static reservation, MAC 52:54:00:5e:a1:04). Unlike the downloader it reclaimed .4
@@ -34,10 +33,8 @@
   networking.hostName = "servarr";
 
   # --- Media library (tower array over NFS), shared by the *arr stack -----------
-  # Same export the legacy box used. Hardlinks work within this single NFS fs:
-  # downloads land in a subdir (…/Media/Temp) and import hardlinks into the library
-  # (…/Media/Movies, …/Media/TV Shows) on the same fs. The qbt microVM gets ONLY a
-  # scratch subdir of this fs via virtiofs (never the library itself) — see issue #1.
+  # The library only. Downloads arrive from the downloads VM's own mounts
+  # (homelab.mounts.downloads, set by the servarr module) and are copied here.
   #
   # Mounted via the shared SERVER NFS pattern (homelab.mounts.nfsLocal, the module
   # doc2 already uses for this very export) — STATIC + hard + softreval, NEVER an
@@ -54,8 +51,8 @@
   # loopback behind nginx/localProxy, reached LAN-wide ONLY via *.ablz.au, never by IP.
   # The migrated config.xml + *.db live in /var/lib/<app> (each config.xml binds
   # 127.0.0.1: tailscale0 is a trusted firewall interface, so a 0.0.0.0 bind would be
-  # tailnet-reachable). Download clients: the qbt microVM (qbt.ablz.au) + the remote
-  # NZBGet @ 192.168.1.17:6789. Prowlarr syncs to Readarr @ tower 192.168.1.2:8787.
+  # tailnet-reachable). Download clients: qBittorrent and NZBGet on the downloads VM.
+  # Prowlarr syncs to Readarr @ tower 192.168.1.2:8787.
   # Migration mechanics (data-dir paths, DynamicUser quirks) are in the wiki doc above.
 
   homelab = {
@@ -71,17 +68,6 @@
       enable = true;
       mountPoint = "/media/data";
       networkdWaitOnline = false;
-    };
-
-    # Belt-and-braces: if /media/data ever does go stale, restart the qbt microVM so
-    # virtiofsd re-opens fresh handles instead of the guest silently erroring torrents,
-    # and fire the standard NFS-watchdog alert. The static mount above is the real fix;
-    # this catches the residual case (e.g. tower NFS server reboot). `unit` is set
-    # because the watchdog key can't be "microvm@qbt" (systemd would template-parse it).
-    nfsWatchdog.qbt = {
-      path = "/media/data/Media/Temp";
-      unit = "microvm@qbt.service";
-      interval = "10min";
     };
 
     ssh.enable = true; # fleet member: key-only, trusts the doc1 bastion key
