@@ -105,7 +105,7 @@ def merge_text(text: str, settings: dict[str, Any]) -> str:
                     lines[index] = replacement
                     break
             else:
-                if end > start and not lines[end - 1].endswith(("\n", "\r")):
+                if end > 0 and not lines[end - 1].endswith(("\n", "\r")):
                     lines[end - 1] += "\n"
                 lines.insert(end, replacement)
     return "".join(lines)
@@ -176,6 +176,10 @@ def merge_file(config_path: Path, settings_path: Path) -> bool:
 
 
 def self_test() -> None:
+    # A new host starts from an empty file.
+    empty = merge_text("", {"__root__": {"model": "x"}, "a": {"b": True}})
+    assert tomllib.loads(empty) == {"model": "x", "a": {"b": True}}
+
     source = (
         '# keep me\nmodel = "test"\n\n[features]\nother = true\n\n[tail]\nvalue = 1\n'
     )

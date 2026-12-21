@@ -654,6 +654,21 @@
   "secrets/hosts/servarr/sonarr.env:SONARR__AUTH__APIKEY": {
     "recipe": "sonarr-api-key"
   },
+  "secrets/hosts/vpngw/router-site.json:data": {
+    "config": "VPN gateway site description (zones, rules, tunnels) compiled by homelab.router; private, not a credential"
+  },
+  "secrets/hosts/vpngw/router-wireguard.yaml:wg_nl_private_key": {
+    "todo": "no recipe yet"
+  },
+  "secrets/hosts/vpngw/router-wireguard.yaml:wg_nl_psk": {
+    "todo": "no recipe yet"
+  },
+  "secrets/hosts/vpngw/router-wireguard.yaml:wg_sg_private_key": {
+    "todo": "no recipe yet"
+  },
+  "secrets/hosts/vpngw/router-wireguard.yaml:wg_sg_psk": {
+    "todo": "no recipe yet"
+  },
   "secrets/hosts/wsl/ops-sync-cifs.cred:data": {
     "todo": "no recipe yet"
   },

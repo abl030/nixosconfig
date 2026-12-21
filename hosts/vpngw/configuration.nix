@@ -60,6 +60,17 @@
   };
 
   homelab = {
+    router = {
+      enable = true;
+      wanInterface = "lan0";
+      trunkInterface = "trunk0";
+      # Administered from the home LAN, never from the zones it serves.
+      managementZone = "wan";
+      dhcpServer = false;
+      wireguardSecrets = ["wg_sg_private_key" "wg_sg_psk" "wg_nl_private_key" "wg_nl_psk"];
+    };
+    syncthing.enable = false;
+    gotify.enable = false; # no fleet-shared secrets here; alerts come from Loki
     ssh.enable = true;
     tailscale.enable = false;
     nixCaches = {

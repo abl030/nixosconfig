@@ -189,8 +189,8 @@ in {
     boot.kernel.sysctl = {
       # Forwarding is switched on by router-nftables once the filter is loaded.
       "net.ipv4.ip_forward" = lib.mkForce 0;
-      "net.ipv4.conf.all.rp_filter" = 2;
-      "net.ipv4.conf.default.rp_filter" = 2;
+      "net.ipv4.conf.all.rp_filter" = lib.mkForce 2; # also set by the base profile
+      "net.ipv4.conf.default.rp_filter" = lib.mkForce 2;
       "net.ipv6.conf.all.disable_ipv6" = 1;
       "net.ipv6.conf.default.disable_ipv6" = 1;
       "net.netfilter.nf_conntrack_max" = 262144;
