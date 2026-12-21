@@ -4,7 +4,7 @@ go 1.26.10
 
 require (
 	github.com/mdp/qrterminal/v3 v3.2.1
-	go.mau.fi/whatsmeow v0.0.0-20261216173742-6986d8707c02
+	go.mau.fi/whatsmeow v0.0.0-20261221143223-c25a93527915
 	google.golang.org/protobuf v1.36.12
 	modernc.org/sqlite v1.64.0
 )
@@ -19,7 +19,7 @@ require (
 	github.com/mattn/go-colorable v0.1.16 // indirect
 	github.com/mattn/go-isatty v0.0.24 // indirect
 	github.com/ncruces/go-strftime v1.2.2 // indirect
-	github.com/petermattis/goid v0.0.0-20261217195242-a75ce129392c // indirect
+	github.com/petermattis/goid v0.0.0-20261221114632-1a8edc42c58b // indirect
 	github.com/remyoudompheng/bigfft v0.0.0-20230129092748-24d4a6f8daec // indirect
 	github.com/rs/zerolog v1.35.1 // indirect
 	github.com/vektah/gqlparser/v2 v2.5.67 // indirect
