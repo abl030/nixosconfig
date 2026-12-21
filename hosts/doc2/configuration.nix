@@ -149,7 +149,7 @@
           "192.168.1.18" # tower nzbhydra2 (ipvlan on br0)
           "192.168.1.24"
           "192.168.1.34"
-          "192.168.1.36" # doc2-vpn (2nd NIC — yt-dlp rescue egress)
+          "192.168.1.36" # doc2-vpn (2nd NIC — currently unused)
           "192.168.1.118"
         ];
       };
@@ -793,8 +793,8 @@
   # Static IPs — previously set manually, NM would drop them after ~2h
   networking = {
     useDHCP = false;
-    # Keep the pre-existing VPN-routed source address for Cratedigger's yt-dlp
-    # rescue worker. slskd no longer uses ens19; it is jailed on SLSKD_DMZ.
+    # VPN-routed source address on ens19. Currently unused: slskd is jailed on
+    # SLSKD_DMZ and Cratedigger's yt-dlp now uses the default route.
     iproute2.enable = true;
     localCommands = ''
       for i in $(seq 1 30); do

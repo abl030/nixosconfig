@@ -1278,9 +1278,8 @@ in {
 
       youtubeIngest = {
         enable = true;
-        # Keep yt-dlp on doc2's pre-existing VPN-routed second NIC. slskd moved
-        # to SLSKD_DMZ, but this source route remains intentionally separate.
-        sourceAddress = "192.168.1.36";
+        # yt-dlp uses doc2's default route. The VPN-routed NIC (.36) was dropped:
+        # YouTube bot-checks commercial VPN exit IPs.
       };
 
       web = {
