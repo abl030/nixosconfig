@@ -180,6 +180,26 @@ in {
     authorizedKeys = fleetKeys;
   };
 
+  downloads = {
+    configurationFile = ./hosts/downloads/configuration.nix;
+    homeFile = ./hosts/downloads/home.nix;
+    user = "abl030";
+    homeDirectory = "/home/abl030";
+    hostname = "downloads";
+    localIp = "192.168.1.49";
+    sshHostName = "192.168.1.49";
+    sshAlias = "downloads";
+    privateFlakeAuth = false;
+    atuinCredentials = false;
+    sshKeyName = "ssh_key_abl030";
+    publicKey = "ecdsa-sha2-nistp384 AAAAE2VjZHNhLXNoYTItbmlzdHAzODQAAAAIbmlzdHAzODQAAABhBCjJ7wlA/ygoGWEXTEN9DVxXviHGAxOHRh/0udP5cU5ittpp8GHSragFuW1ee8sDc9SQ+vwNGPdGUV/zFFjrchBENYCdheImwbKhnRqyFt4G9JBIF6w4iTmDPKK9vxCSNg==";
+    # The ML-DSA-44+Ed25519 hybrid host key is pinned too (PQ migration).
+    extraHostKeys = [
+      "ssh-mldsa44-ed25519 AAAAE3NzaC1tbGRzYTQ0LWVkMjU1MTkAAAVAYElKZueIv1MQY/BFKYsezEh+1vJuBKM75w+3zp+69vaGAoo4mckQjOEDqmb6iu8B+9mJbSDODuNMzDiTPheXrqQ7yvenCMirsAsFk9v8aYu+teQGZodUNUAKBJrBm72E6sYTqpni67szZCX2kUGf26AlYvweAz9rF4iITLpAAq3sokm9MQitxU1/qsp3WrapqOw/6wdljNAwnPiMDxwXYMefmyehu4icgzELUL4vCzs/kCNq14FjnxEJBXc1IJ4yfMFoBN6uVdF1eX4TffVsf3ISz/fVSy/JHq/YtcChajz/5PZAzDkif1s1MCk04CzwVWkztTAQ5tTX3QeLSEcW9CNjOKiZQB7PbUmGK19qBJaUST9KSPyOGth4BzSfEB5GnyKmcYeCkNkKgozEZloUzmHsUA7F/L7Kh09XpCkdDVL+GR6pfhQxJNcreC9Vcm+Xs9IQ1JnWCbPvHE3UExDqIOXnaXsyFgyHSD6upfRDDKR2WePQMFgVDZOhvpqeFXVeu++Dmz9Lrh7EqsLaeo2ZKZ/tgfHI5grEpn5BI1DAdNbP1LDw+vFL33qh86zjuQY50UX/6tqfzyvYT0NAUhkPMn8RQ+H/yxX9mXF8fiAoxoL2KsC/K4z5CJ8pOvVRD8ck+6m8gg6FjZPurccEmr6+QpTTmyRJgquHFJhOzxQsmKmvGcMVWGaFT1u50rstWkK2twUZdjEzcBbNBiNTkAQ4WyQVbNLSdU8Xh50j00vZhg5GH6sSq/4iA2tB+dUZjZslXUPcUrl1bVCyusNS4ZJ3AG5MR9hpvvrHGjfvJLzstxQIhgiqc7x3J7rLURwMn4S2+CGW2p2c4nKFmcFCcI33bfatMghyeEE6I8RSPVfuQVNf8RvcefupKC/RpYHZ2qd7CH3W4O9tk3QsLpnv8gMnI6EbkHTlrnn7hvutNt9bkr0PfG4KaHIjk4rxF1D/GzBbaQlLRqvyqEG3D46YNLV2bmO7V7H0fa50kbiumSSmg4QAtlZ+QFAnIGdKcXBnrF8gPquhcfFZlA3huurKfjQNYEDa5gx6WHwALuvLFiFl7xJechMws5gfPifQR/gIOgaF6XjRJNVLU3hQEYYTm8CZAbQlf9DyzUvTtDn/XjHR3MApCh7cVImuToo5pEdDKLKQ9RfIcchEHjbJw2B4wL1TYVBgEgdTxUxUXNYs7Kj+NAuoz/Q149uO6dahiTZWsxH7kZnezEDe3n7/lh4Zf7vrHhwpuF0i9lhYL0ddJpC6YpFoAiEQJlUQspaBMoHqC01rAIyrtB+5ej6lsKPgYN/EN+0suUdfpz9VkSn0DO+KPngylhvKJvZ1EI7mdH9vRTvaUbUAytNpJTKGFpEgotlRy6SeVf5YIm81tLtXllLOdtx+m3Hvvf6jpSYmjEGHtaiVpy2dSCeqe8HksEkjeyrZ9LVFQqP7OwtdjRxhh0lus4hbk87MLCEHuMIXw9W9jHe8o7c50cwebVDT8ekFVlENPDdXWfl/4wvR3j8tuT3ojNimgHucqmndnrwAQFtunUro59EIMujS0EdVVXt90uaExDRJ/mt/0XlbSUA+dlosorZgUztAetO1Rfa+St2sLV97AfRERjjBpywKZ/Qm0cdM7csz4264jlFyktb21Yq90XcVqyMQXdUhXIlN67aQ+TD5m3WNFyQ0UyEy7z+QJTPz49xthXblvLUAU2r1yTF8alnqABPW9EUJL9l5j2GvnLHq0hlYl3/B/RuDKhVe68YTFvy7arWMqx4/iCJNTv0zDJSIgSY+nHjbIEvKXR8/1tdI"
+    ];
+    authorizedKeys = fleetKeys;
+  };
+
   vpngw = {
     configurationFile = ./hosts/vpngw/configuration.nix;
     homeFile = ./hosts/vpngw/home.nix;

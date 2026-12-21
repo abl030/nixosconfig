@@ -302,7 +302,7 @@
       # with its deploy key; the host's forced-command key realises the doc1-signed
       # closure from the cache and switch-to-configuration's it. These hosts each
       # set homelab.update.pushDeploy.enable = true.
-      pushDeployHosts = ["servarr" "igpu" "caddy" "musicbrainz" "discogs" "kopia" "vpngw"];
+      pushDeployHosts = ["servarr" "igpu" "caddy" "musicbrainz" "discogs" "kopia" "vpngw" "downloads"];
     };
     services = {
       wineryHistory.enable = true;
