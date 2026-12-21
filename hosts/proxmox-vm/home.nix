@@ -277,6 +277,32 @@ in {
     Install.WantedBy = ["timers.target"];
   };
 
+  # Daily eBay price record for a hardware watchlist: one read-only Browse API
+  # search per watch, stored in a local SQLite file. Script and watchlist live
+  # in the assistant repo; this only schedules it.
+  systemd.user.services.ebay-watch = {
+    Unit = {
+      Description = "Record eBay prices for the hardware watchlist";
+      ConditionPathExists = "%h/personal-assistant/scripts/ebay-watch";
+    };
+    Service = {
+      Type = "oneshot";
+      WorkingDirectory = "%h/personal-assistant";
+      Environment = "PATH=/run/wrappers/bin:/etc/profiles/per-user/abl030/bin:/run/current-system/sw/bin";
+      ExecStart = "%h/personal-assistant/scripts/ebay-watch run";
+      TimeoutStartSec = "15m";
+    };
+  };
+  systemd.user.timers.ebay-watch = {
+    Unit.Description = "Daily eBay hardware price record";
+    Timer = {
+      OnCalendar = "*-*-* 07:10:00";
+      Persistent = true;
+      RandomizedDelaySec = "20m";
+    };
+    Install.WantedBy = ["timers.target"];
+  };
+
   # Dad's incoming NAS share needs doc1's private user-owned Tailscale daemon.
   # Account, host fingerprint and recovery: docs/wiki/services/dadnas.md.
   programs.ssh.matchBlocks.dadnas = {
