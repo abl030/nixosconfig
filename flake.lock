@@ -137,11 +137,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797544964,
-        "narHash": "sha256-anbRsrKHNh0E8k3ReMZ3xUEPWaSQ85TVBmRlSQQvpy8=",
+        "lastModified": 1797853464,
+        "narHash": "sha256-lkU3C7fwpJdjoeGAegSaz8hSy0gZC6GbN3RhjcU7/VY=",
         "owner": "abl030",
         "repo": "cratedigger",
-        "rev": "22eadd53a691db46c03f71da7db193951159786c",
+        "rev": "614132750a9f44e05756a1c5c98209581f001dce",
         "type": "github"
       },
       "original": {
