@@ -29,6 +29,13 @@
     WebUI\Address=*
     WebUI\AuthSubnetWhitelistEnabled=true
     WebUI\AuthSubnetWhitelist=192.168.1.4/32
+
+    # Settings schema 12 moved the keys above here; the old spelling seeds a
+    # fresh volume, this one governs a migrated file.
+    [WebUI]
+    Address=*
+    AuthSubnetWhitelistEnabled=true
+    AuthSubnetWhitelist=192.168.1.4/32
   '';
 
   mergeConfig = pkgs.writeShellScript "qbt-merge-config" ''

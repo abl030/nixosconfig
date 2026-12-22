@@ -3,7 +3,11 @@
 {inputs, ...}: {
   microvm.vms.usenet = {
     specialArgs = {inherit inputs;};
-    config = {config, ...}: {
+    config = {
+      config,
+      pkgs,
+      ...
+    }: {
       imports = [
         (import ./guest.nix {
           name = "usenet";
@@ -28,7 +32,12 @@
           CertStore = "/etc/ssl/certs/ca-bundle.crt";
         };
       };
-      systemd.services.nzbget.unitConfig.RequiresMountsFor = "/downloads";
+      systemd.services.nzbget = {
+        # Post-processing scripts start with `#!/usr/bin/env sh`; without a shell
+        # on the path each one fails and marks its download failed.
+        path = [pkgs.bash];
+        unitConfig.RequiresMountsFor = "/downloads";
+      };
 
       services.nzbhydra2.enable = true;
       assertions = [
