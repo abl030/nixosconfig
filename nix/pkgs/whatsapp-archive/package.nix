@@ -16,7 +16,7 @@ pkgs.buildGoModule {
     in
       base == "go.mod" || base == "go.sum" || pkgs.lib.hasSuffix ".go" base;
   };
-  vendorHash = "sha256-BWHhqSof5qJ4FRePFpXi6yuByNSd0zb4PHTEOgqrKtk=";
+  vendorHash = "sha256-zw8KJEB1TrfvzvxG2Inibw9Xat7Ookq/Ke1NWplMdcI=";
   # modernc.org/sqlite is pure Go.
   env.CGO_ENABLED = "0";
   ldflags = ["-s" "-w"];
