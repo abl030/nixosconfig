@@ -281,8 +281,8 @@
         pfSense excluded the USA AirVPN gateway after sustained data-plane
         failure. MV_VPN_IPS, Apollo, TORRENT_DMZ, and the Docker VLAN use the
         Netherlands backup when it is healthy; if both VPN gateways are down,
-        their following kill-switch rules block traffic instead. USA-only
-        inbound ports 45726 (qBittorrent) and 45727 (slskd) are unavailable.
+        their following kill-switch rules block traffic instead. The
+        USA-only inbound port 45727 (slskd) is unavailable.
         Grafana sends a resolved notification only when USA is healthy again.
       '';
     })
