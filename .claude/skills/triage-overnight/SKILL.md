@@ -178,6 +178,9 @@ what `gotify-triage` is for — Loki won't have them.
 
 **Skip-list (low signal, don't bother diagnosing):**
 - App 8 (HA) — garage door, doorbell, presence pings. Not infra.
+- `Solar: Warehouse inverter is out` (app 8). Known fault; the repair is months away and the
+  operator wants the daily ping, so leave the alert on and don't report it. Other inverters
+  still count. Operator decision, 2026-12-23.
 - Agent session pings (`🤖 Claude finished — <repo>`, `🤖 Codex needs input — …`).
   These are the user's own sessions, not infra.
 - Priority < 5, unless the title reads as a failure or an alert. Otherwise
