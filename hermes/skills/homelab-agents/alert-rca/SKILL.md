@@ -448,8 +448,8 @@ RCA: <alertname>
 
 Root cause: <one-liner>
 Classification: transient/external/hardware/upstream/actionable
-Action: <what self-healed, what manual step is needed, or the verified landed fix>
-No PR needed. [For actionable incidents, state that the fix is already deployed.]
+Action: <what self-healed, what manual/source step is needed, or the verified landed fix>
+No PR needed. State that a fix is deployed only after verifying deployment; for unresolved actionable incidents, name the owning codebase or operator action instead.
 ```
 
 For a mixed batch, send one compact Gotify message with one line per independent
