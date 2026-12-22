@@ -18,7 +18,8 @@ scripts/wan. See docs/wiki/services/cullen-wan-usage.md.
 import argparse, os, sqlite3, subprocess, sys, tempfile, time
 
 HOST = '192.168.100.14'
-STAMP = 'backup.stamp'  # written after each successful backup; check-backup reads its age
+BACKUP_STAMP = 'backup.stamp'  # written after each successful backup
+SAMPLE_STAMP = 'sample.stamp'  # mtime is the newest committed sample; probes never lock SQLite
 PORTS = range(1, 11)  # ifIndex 1..10 = X0..X7, W0, U0 on the TZ 370W
 FIELDS = 5  # ifName, in, out, oper, lastchange
 SCHEMA = '''CREATE TABLE IF NOT EXISTS samples(
@@ -74,16 +75,35 @@ class Poller:
 INSERT = 'INSERT INTO samples VALUES (?,?,?,?,?,?,?,?)'
 
 
+def mark_sample(a, ts):
+    """Publish committed sample freshness without making readers open SQLite."""
+    stamp = os.path.join(a.data_dir, SAMPLE_STAMP)
+    fd = os.open(stamp, os.O_WRONLY | os.O_CREAT, 0o644)
+    os.close(fd)
+    os.utime(stamp, (ts, ts))
+
+
+def seed_sample_stamp(a, con):
+    """Migrate an existing database to the lock-free freshness stamp once."""
+    stamp = os.path.join(a.data_dir, SAMPLE_STAMP)
+    if not os.path.exists(stamp):
+        last = con.execute('SELECT max(ts) FROM samples').fetchone()[0]
+        if last is not None:
+            mark_sample(a, last)
+
+
 def collect(a):
     rows = Poller(a).sample()
     con = db(a.db)
     with con:
         con.executemany(INSERT, rows)
+    mark_sample(a, rows[0][0])
     print(f'collected {len(rows)} ports, uptime {rows[0][1] / 8640000:.1f} d')
 
 
 def run(a):
     poller, con = Poller(a), db(a.db)
+    seed_sample_stamp(a, con)
     failing, n = False, 0
     nxt = (time.time() // a.interval + 1) * a.interval
     while True:
@@ -100,6 +120,7 @@ def run(a):
             continue
         with con:
             con.executemany(INSERT, rows)
+        mark_sample(a, rows[0][0])
         n += 1
         if failing or n == 1:
             print(f'sampling ({len(rows)} ports, uptime {rows[0][1] / 8640000:.1f} d)', flush=True)
@@ -142,22 +163,21 @@ def backup(a):
         os.remove(snap)
     if os.path.exists(tmp + '-journal'):  # left behind by a run killed mid-copy before this fix
         os.remove(tmp + '-journal')
-    with open(os.path.join(a.data_dir, STAMP), 'w') as f:
+    with open(os.path.join(a.data_dir, BACKUP_STAMP), 'w') as f:
         f.write(f'{time.time():.0f} {n}\n')
     print(f'thinned {thinned} rows older than {a.keep_days} d; backed up {n} rows to {dst}')
 
 
 def check_backup(a):
-    stamp = os.path.join(a.data_dir, STAMP)
+    stamp = os.path.join(a.data_dir, BACKUP_STAMP)
     age = time.time() - os.stat(stamp).st_mtime if os.path.exists(stamp) else float('inf')
     print(f'last successful backup {age / 3600:.1f} h ago')
     sys.exit(0 if age <= a.max_age else 1)
 
 
 def check(a):
-    con = sqlite3.connect(f'file:{a.db}?mode=ro', uri=True)
-    last = con.execute('SELECT max(ts) FROM samples').fetchone()[0]
-    age = time.time() - (last or 0)
+    stamp = os.path.join(a.data_dir, SAMPLE_STAMP)
+    age = time.time() - os.stat(stamp).st_mtime if os.path.exists(stamp) else float('inf')
     print(f'last sample {age:.0f} s ago')
     sys.exit(0 if age <= a.max_age else 1)
 
