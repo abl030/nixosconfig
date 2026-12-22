@@ -1,7 +1,7 @@
 # shellcheck shell=bash
 # shellcheck disable=SC2154 # $src, $wt, $OLD, $NEW come from scripts/rotate-secret
-# Recipe for scripts/rotate-secret: NZBHydra2's API key (tower container,
-# https://nzbhydra.ablz.au). tower is not a NixOS host, so Hydra keeps its
+# Recipe for scripts/rotate-secret: NZBHydra2's API key (usenet guest on
+# the downloads VM, https://nzbhydra.ablz.au). Hydra owns its config, so it keeps its
 # key in its own nzbhydra.yml; sops holds doc1's copy for the arr agent.
 #
 # apply_in_app (before the push, undone by rollback_in_app):

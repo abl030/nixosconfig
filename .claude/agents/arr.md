@@ -23,7 +23,7 @@ HK=$(grep -m1 '^NZBHYDRA_API_KEY=' /run/secrets/arr-api-keys | cut -d= -f2)
 
 doc1's copy: `secrets/hosts/proxmox-vm/arr-api-keys.env`. The Radarr/Sonarr/Prowlarr keys' source
 of truth is servarr's `secrets/hosts/servarr/<app>.env` (`<APP>__AUTH__APIKEY`, copied into
-config.xml at start); NZBHydra2's is its own `nzbhydra.yml` on tower. Rotate with
+config.xml at start); NZBHydra2's is its own `nzbhydra.yml` in the usenet guest. Rotate with
 `scripts/rotate-secret <radarr|sonarr|prowlarr|nzbhydra>-api-key` (moves every consumer:
 Prowlarr apps/indexers, Seerr, Maintainerr, Shelfarr, ReadMeABook). If `/run/secrets/arr-api-keys` is
 missing, doc1 hasn't deployed the current config — `sops -d` it from inside `secrets/`, or say so.
@@ -40,11 +40,17 @@ missing, doc1 hasn't deployed the current config — `sops -d` it from inside `s
 - **Sonarr** `127.0.0.1:8989` (`/api/v3`) → `https://sonarr.ablz.au` — TV.
 - **Prowlarr** `127.0.0.1:9696` (`/api/v1`) → `https://prowlarr.ablz.au` — **the indexer manager;
   it syncs indexers (torrent + usenet) down to radarr/sonarr. Add/disable/delete indexers HERE.**
-- **NZBHydra2** — tower container, `https://nzbhydra.ablz.au` (also `192.168.1.18:5076`). Usenet
+- **NZBHydra2** — `usenet` guest on the downloads VM, `https://nzbhydra.ablz.au`. Usenet
   meta-indexer (aggregates NZBGeek etc.). Newznab: `…/api?apikey=$HK&t=search&q=…`.
-- **Download clients:** **NZBGet** (usenet) `192.168.1.17:6789`; **qBittorrent** (torrent) in the
-  VPN-isolated `qbt` microVM → `https://qbt.ablz.au` (`192.168.20.2:8080`).
-- Architecture, the qbt cage, migration + traps: `docs/wiki/services/servarr-and-qbt-cage.md`
+- **Download clients** (since 2026-12-22) run in caged guests on the `downloads` VM and are reached
+  only through the `vpngw` VM, `192.168.1.48`: **qBittorrent** `:8080` from servarr only
+  (`https://qbt.ablz.au`); **NZBGet** `:6789` from servarr and the edge proxy
+  (`https://nzbget.ablz.au`). Both report paths under `/downloads`, so the arrs address them as
+  `qbittorrent.downloads.internal` / `nzbget.downloads.internal` to keep their path mappings apart
+  (→ `/mnt/downloads/{torrent,usenet}` on servarr; torrent is read-only there).
+- **Torrent limits:** ratio 5 or 60 days, then qBittorrent stops the torrent and the arr that
+  imported it removes it with its data. `annas-archive` and `readmeabook` torrents have no limit.
+- Download VM, limits, traps: `docs/wiki/services/downloads-vm.md`. servarr itself: `docs/wiki/services/servarr-and-qbt-cage.md`
   (Forgejo #1; indexers #8).
 
 ## Calling the APIs (two paths)

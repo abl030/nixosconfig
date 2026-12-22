@@ -2,13 +2,14 @@
 # shellcheck disable=SC2154 # $OLD, $NEW come from scripts/rotate-secret
 # Recipe for scripts/rotate-secret: NZBGet's restricted account "shelfarr"
 # (nzbget_restricted_password in doc2's shelfarr-bootstrap.json). NZBGet runs
-# on tower (container nzbget, /mnt/user/appdata/nzbget/nzbget.conf:
-# RestrictedUsername/RestrictedPassword; only Shelfarr uses that account).
-# Nothing renders the sops copy; the live copies are nzbget.conf and
-# Shelfarr's NZBGet download client row. verify (after the push) rewrites
-# RestrictedPassword in nzbget.conf (value on stdin, file kept in place),
-# reloads NZBGet over its loopback JSON-RPC (AuthorizedIP=127.0.0.1), sets
-# the Shelfarr client password (rails runner) and has Shelfarr call NZBGet
+# in the usenet guest on the downloads VM, which has no shell access, so its
+# config is read and written over JSON-RPC (RestrictedUsername/
+# RestrictedPassword; only Shelfarr uses that account). The calls are made on
+# servarr, one of the two hosts the gateway admits, with the control login
+# Sonarr already stores. Nothing renders the sops copy; the live copies are
+# nzbget.conf and Shelfarr's NZBGet download client row. verify (after the
+# push) saves RestrictedPassword (value on stdin), reloads NZBGet, sets the
+# Shelfarr client password (rails runner) and has Shelfarr call NZBGet
 # with it, then checks new 200 / old 401 through https://nzbget.ablz.au.
 # docs/wiki/services/shelfarr.md, docs/wiki/infrastructure/secret-rotation.md
 
@@ -17,13 +18,47 @@ TARGETS=("secrets/hosts/doc2/shelfarr-bootstrap.json:nzbget_restricted_password"
 # shellcheck disable=SC2034
 DEPLOY_HOSTS=()
 
-NZB_CONF=/mnt/user/appdata/nzbget/nzbget.conf
 NZB_URL=https://nzbget.ablz.au/jsonrpc/version
 
 _nzb_sha() { tr -d '\n' | sha256sum | cut -d' ' -f1; }
 _nzb_status() { # <password file> -> HTTP status as the restricted user
   printf 'user = "shelfarr:%s"\n' "$(tr -d '\n' < "$1")" |
     curl -s -o /dev/null -w '%{http_code}' --max-time 30 --config - "$NZB_URL"
+}
+
+# NZBGet's stored config over JSON-RPC, value on stdin.
+#   check  prints ok when the restricted account is shelfarr with that password
+#   set    saves that password, reloads, prints ok
+_nzb_config() { # check|set
+  local b64
+  b64=$(base64 -w0 << 'PY'
+import base64, json, sqlite3, sys, urllib.request
+value = sys.stdin.read().strip()
+db = sqlite3.connect("file:/var/lib/sonarr/.config/NzbDrone/sonarr.db?mode=ro", uri=True)
+login = json.loads(db.execute("select Settings from DownloadClients where Implementation='Nzbget'").fetchone()[0])
+auth = "Basic " + base64.b64encode(f"{login['username']}:{login['password']}".encode()).decode()
+def call(method, *params):
+    req = urllib.request.Request(
+        f"http://{login['host']}:{login['port']}/jsonrpc",
+        data=json.dumps({"method": method, "params": list(params)}).encode(),
+        headers={"Authorization": auth},
+    )
+    return json.load(urllib.request.urlopen(req, timeout=30))["result"]
+config = call("loadconfig")
+rows = {o["Name"]: o for o in config}
+if rows["RestrictedUsername"]["Value"] != "shelfarr" or not value:
+    sys.exit("restricted user is not shelfarr, or no value given")
+if sys.argv[1] == "set":
+    rows["RestrictedPassword"]["Value"] = value
+    if not call("saveconfig", config):
+        sys.exit("saveconfig refused")
+    call("reload")
+    print("ok")
+else:
+    print("ok" if rows["RestrictedPassword"]["Value"] == value else "differs")
+PY
+  )
+  ssh -o BatchMode=yes servarr "sudo -n python3 -I -c \"\$(echo $b64 | base64 -d)\" $1"
 }
 
 _nzb_runner() { # <ruby code>; stdin: values. Shelfarr container on doc2.
@@ -36,10 +71,8 @@ preflight() {
   local code
   code=$(_nzb_status "$OLD")
   [ "$code" = 200 ] || { echo "NZBGet: current restricted password gets HTTP $code" >&2; return 1; }
-  [ "$(ssh -o BatchMode=yes root@tower "sed -n 's/^RestrictedUsername=//p' $NZB_CONF")" = shelfarr ] ||
-    { echo "NZBGet's restricted user is not shelfarr" >&2; return 1; }
-  [ "$(ssh -o BatchMode=yes root@tower "sed -n 's/^RestrictedPassword=//p' $NZB_CONF" | _nzb_sha)" = "$(_nzb_sha < "$OLD")" ] ||
-    { echo "nzbget.conf does not hold the sops value" >&2; return 1; }
+  [ "$(_nzb_config check < "$OLD")" = ok ] ||
+    { echo "NZBGet's config does not hold the sops value for shelfarr" >&2; return 1; }
   echo "NZBGet: current restricted login works; nzbget.conf matches sops" >&2
 }
 
@@ -49,15 +82,8 @@ new_value() {
 
 verify() {
   local r i code
-  # shellcheck disable=SC2016 # runs on tower
-  r=$(ssh -o BatchMode=yes root@tower 'set -e
-    f='"$NZB_CONF"'
-    t=$(mktemp); trap "rm -f $t" EXIT
-    awk '\''NR==FNR { v = $0; next } /^RestrictedPassword=/ { print "RestrictedPassword=" v; next } { print }'\'' /dev/stdin "$f" > "$t"
-    [ "$(grep -c "^RestrictedPassword=" "$t")" = 1 ] && [ "$(wc -l < "$t")" = "$(wc -l < "$f")" ]
-    cat "$t" > "$f"
-    docker exec nzbget curl -s -o /dev/null -w "%{http_code}" -d "{\"method\":\"reload\",\"params\":[]}" http://127.0.0.1:6789/jsonrpc' < "$NEW")
-  [ "$r" = 200 ] || { echo "NZBGet: rewrite/reload got '$r'" >&2; return 1; }
+  r=$(_nzb_config set < "$NEW")
+  [ "$r" = ok ] || { echo "NZBGet: saving the new password got '$r'" >&2; return 1; }
   for i in 1 2 3 4 5 6; do
     sleep $((i * 5))
     code=$(_nzb_status "$NEW")

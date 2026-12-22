@@ -145,6 +145,8 @@
           # servarr .4 cutover, restored now.)
           "192.168.1.4" # servarr (*arr) — VPN egress, 1337x.to ban dodge (2026-06-28)
           "192.168.1.15"
+          "192.168.1.17" # tower nzbget (stopped 2026-12-22, kept as rollback)
+          "192.168.1.18" # tower nzbhydra2 (stopped 2026-12-22, kept as rollback)
           "192.168.1.24"
           "192.168.1.34"
           "192.168.1.36" # doc2-vpn (2nd NIC — currently unused)
