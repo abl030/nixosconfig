@@ -589,6 +589,14 @@
       fsType = "virtiofs";
       options = ["rw" "relatime"];
     };
+    # Test rigs on their own disk (scsi1, on prom's Test pool): XFS, because its
+    # reflinks make a rig reset instant and a new rig almost free.
+    # docs/wiki/infrastructure/doc1-root-disk.md, "Second disk".
+    "/home/abl030/cullen-ezy" = {
+      device = "/dev/disk/by-label/ezy";
+      fsType = "xfs";
+      options = ["noatime" "nodev" "nosuid" "nofail" "x-systemd.device-timeout=15s"];
+    };
   };
 
   systemd.tmpfiles.rules = [
