@@ -223,7 +223,7 @@ Tunnel details (as of 2026-07-19 redesign):
 
 Traffic is policy-routed through reciprocal two-member AirVPN gateway groups:
 
-- **NZBGet `192.168.1.17`** → `AIRVPN_NL_PREFERRED` (Netherlands tier 1, USA tier 2).
+- **Moved off pfSense 2026-12-22:** qBittorrent, NZBGet and NZBHydra2 now egress through the `vpngw` VM (`docs/wiki/services/downloads-vm.md`). Their pass rules (NZBGet `.17`, TORRENT_DMZ egress, servarr→`.20.2:8080` ×2, the 45726 forward and its rule) are unused and due to be disabled; keep every block and kill switch.
 - **MV_VPN_IPS**, Apollo `192.168.1.111`, **TORRENT_DMZ**, and **OPT3/Docker VLAN** → `AIRVPN_US_PREFERRED` (USA tier 1, Netherlands tier 2). `MV_VPN_IPS` contains 192.168.1.4, .15, .17, .18, .24, .34, .36, .118; the earlier explicit NZBGet rule wins for `.17`.
 - Each active cohort retains an immediately following kill-switch block (or final default deny for Docker VLAN). If both VPN gateways fail, there is no ordinary-WAN member and traffic is blocked.
 - The obsolete `MV_VPN_SG_IPS` pass/block pair remains disabled.
@@ -296,7 +296,7 @@ Rationale: whenever an IP is static (no DHCP lease) or needs a different name th
 | Src | Dest Port | Target | Local Port | Description |
 |-----|-----------|--------|------------|-------------|
 | pfB_Oceania_v4 | 11338 (WAN) | 192.168.30.2 | 32400 | Plex — retargeted to MEDIA_DMZ + source Oceania-gated on the NAT rule (2026-06-24, GitHub #277) |
-| any | 45726 (opt5/AIRVPN_US only) | 192.168.20.2 | 45726 | qBittorrent inbound (id=5, **ENABLED**). Deliberately not duplicated on Netherlands. |
+| any | 45726 (opt5/AIRVPN_US only) | 192.168.20.2 | 45726 | Old qBittorrent inbound (id=5), unused since 2026-12-22; the port now belongs on vpngw. |
 | any | 45727 (opt5/AIRVPN_US only) | 192.168.21.2 | 50300 | slskd Soulseek inbound to the jailed VLAN-21 guest (id=6, **ENABLED**). Deliberately not duplicated on Netherlands. |
 | LG TV | 53 (LAN) | 127.0.0.1 | 53 | Force DNS |
 | DHCP_Dynamic | 53 (LAN) | 127.0.0.1 | 53 | Force DNS |
@@ -343,8 +343,8 @@ RESERVED placeholder MACs: IPs used by ipvlan containers (sharing a real NIC's M
 | 192.168.1.14 | chromecast-audio | Chromecast Audio |
 | 192.168.1.20 | — | RESERVED placeholder MAC 00:00:00:00:00:04 — Ubiquiti factory fallback IP, never assign (#223) |
 | 192.168.1.25 | homeassistant | Home Assistant (moved off .20 on 2026-09-24, #223) |
-| 192.168.1.17 | — | tower nzbget (ipvlan on br0, RESERVED placeholder MAC 00:00:00:00:00:01) |
-| 192.168.1.18 | — | tower nzbhydra2 (ipvlan on br0, RESERVED placeholder MAC 00:00:00:00:00:02) |
+| 192.168.1.17 | — | tower nzbget, stopped 2026-12-22 (ipvlan on br0, RESERVED placeholder MAC 00:00:00:00:00:01) |
+| 192.168.1.18 | — | tower nzbhydra2, stopped 2026-12-22 (ipvlan on br0, RESERVED placeholder MAC 00:00:00:00:00:02) |
 | 192.168.1.21 | printer | Brother printer (MAC 4c:d5:77:31:8e:30) |
 | 192.168.1.22 | — | tower zigbee2mqtt (ipvlan on br0, RESERVED placeholder MAC 00:00:00:00:00:03) |
 | 192.168.1.23 | slzb-06p7 | Zigbee coordinator |
