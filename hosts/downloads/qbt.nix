@@ -16,13 +16,21 @@
   # Limits: ratio 5 or 60 days, then STOP. Radarr/Sonarr remove a stopped
   # torrent once imported; qBittorrent itself never deletes. Anna's Archive
   # torrents carry their own "no limit".
+  # Connections: measured on a large swarm, 500 peers per torrent doubled the
+  # download rate over 100, and 250 did not.
   managedConf = pkgs.writeText "qBittorrent-managed.conf" ''
     [BitTorrent]
     Session\AddTrackersEnabled=true
     Session\AdditionalTrackers=${additionalTrackers}
+    Session\ConnectionSpeed=100
     Session\DefaultSavePath=/downloads/
     Session\GlobalMaxRatio=5
     Session\GlobalMaxSeedingMinutes=86400
+    Session\MaxConnections=2000
+    Session\MaxConnectionsPerTorrent=500
+    Session\MaxUploads=400
+    Session\MaxUploadsPerTorrent=50
+    Session\SendBufferWatermark=2048
     Session\ShareLimitAction=Stop
 
     [Preferences]
@@ -61,7 +69,7 @@ in {
           name = "qbt";
           zone = "torrent";
           vlan = 10;
-          mem = 3072;
+          mem = 6144;
           stateDir = "/var/lib/qBittorrent";
           stateSize = 2048;
         })
