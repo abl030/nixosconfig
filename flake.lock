@@ -61,11 +61,11 @@
         "systems": "systems"
       },
       "locked": {
-        "lastModified": 1797919299,
-        "narHash": "sha256-ZK2gbumP+IzS89hpOyP199mN4xn9xl4I0gGUuAmgHbw=",
+        "lastModified": 1797998509,
+        "narHash": "sha256-wI35Ogn2T+QDwIQ96Gx02GfbLqFeN/ZjeOp/JfpOsNw=",
         "owner": "sadjow",
         "repo": "claude-code-nix",
-        "rev": "acded5e7ea142955ecd193c1e95738a4b2f96bfd",
+        "rev": "d6b67cc7cf8899ff0a5ef344b2973f84d621cf40",
         "type": "github"
       },
       "original": {
@@ -77,11 +77,11 @@
     "claude-plugin-compound-engineering": {
       "flake": false,
       "locked": {
-        "lastModified": 1797912379,
-        "narHash": "sha256-XQVkXdiwpgf3sxDHWIMyQvMzADMN77qJ1xcxpbeo6XQ=",
+        "lastModified": 1798026732,
+        "narHash": "sha256-gq8G4f6dw4XVbiXtwFqR8KNDK4WLvLPFM8YPsRbY2cI=",
         "owner": "EveryInc",
         "repo": "compound-engineering-plugin",
-        "rev": "3530b8678fbd9fe70cec9e216f8f0625111a8f98",
+        "rev": "6b0f65da2ca0b3ac99fc6667757710e6cc80c7ac",
         "type": "github"
       },
       "original": {
@@ -93,11 +93,11 @@
     "claude-plugin-ha-skills": {
       "flake": false,
       "locked": {
-        "lastModified": 1797719508,
-        "narHash": "sha256-ccLD+21sICXg8uxmBt6pctI87F8I25NcYtUocxpwOS8=",
+        "lastModified": 1797974784,
+        "narHash": "sha256-t1J6huHmWAtKTdSdW2+V3BiblFQIGQajsVgdw0Eeyl4=",
         "owner": "homeassistant-ai",
         "repo": "skills",
-        "rev": "cb73de8954e5a1be99bae93e97e27dd10ba3fb5a",
+        "rev": "e6c7ba3ec0151157783f3bbaeb92070ba26e882f",
         "type": "github"
       },
       "original": {
@@ -114,11 +114,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797553350,
-        "narHash": "sha256-zse2D+kbeIkct/HmN3JmO23p+xRlrJycw3l4lcgrayQ=",
+        "lastModified": 1797991962,
+        "narHash": "sha256-/oRb2qJNXByruxBARsA52yjVPEgsF9bvZPv6WQAbBwE=",
         "owner": "sadjow",
         "repo": "codex-cli-nix",
-        "rev": "dbc8583e9c36485ce9ffed56653649f141db68d3",
+        "rev": "356bfab7ba86abe4628985963bdd8f5fa28b7271",
         "type": "github"
       },
       "original": {
