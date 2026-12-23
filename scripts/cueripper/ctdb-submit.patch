@@ -1,0 +1,86 @@
+diff --git a/CUETools.Ripper.Console/Program.cs b/CUETools.Ripper.Console/Program.cs
+index 09886e6..f29308f 100644
+--- a/CUETools.Ripper.Console/Program.cs
++++ b/CUETools.Ripper.Console/Program.cs
+@@ -85,6 +85,10 @@ namespace CUETools.ConsoleRipper
+ 			Console.WriteLine("-T, --test               detect read command;");
+ 			Console.WriteLine("--d8                     force D8h read command;");
+ 			Console.WriteLine("--be                     force BEh read command;");
++			Console.WriteLine("--no-gaps                skip gap detection;");
++			Console.WriteLine("--submit-ctdb            submit a zero-error secure/paranoid rip to CTDB;");
++			Console.WriteLine("--artist <name>          artist for the CTDB submission;");
++			Console.WriteLine("--title <name>           title for the CTDB submission;");
+ 		}
+ 
+ 		static void Main(string[] args)
+@@ -100,6 +104,8 @@ namespace CUETools.ConsoleRipper
+ 			int driveC2ErrorMode = 3;
+ 			bool test = false;
+ 			bool forceD8 = false, forceBE = false, quiet = false;
++			bool noGaps = false, submitCtdb = false;
++			string submitArtist = null, submitTitle = null;
+ 			for (int arg = 0; arg < args.Length; arg++)
+ 			{
+ 				bool ok = true;
+@@ -115,6 +121,14 @@ namespace CUETools.ConsoleRipper
+ 					forceD8 = true;
+ 				else if (args[arg] == "--be")
+ 					forceBE = true;
++				else if (args[arg] == "--no-gaps")
++					noGaps = true;
++				else if (args[arg] == "--submit-ctdb")
++					submitCtdb = true;
++				else if (args[arg] == "--artist" && ++arg < args.Length)
++					submitArtist = args[arg];
++				else if (args[arg] == "--title" && ++arg < args.Length)
++					submitTitle = args[arg];
+ 				else if (args[arg] == "-Q" || args[arg] == "--quiet")
+ 					quiet = true;
+ 				else if ((args[arg] == "-D" || args[arg] == "--drive") && ++arg < args.Length)
+@@ -132,6 +146,12 @@ namespace CUETools.ConsoleRipper
+ 				}
+ 			}
+ 			
++			if (submitCtdb && (correctionQuality == 0 || string.IsNullOrEmpty(submitArtist) || string.IsNullOrEmpty(submitTitle)))
++			{
++				Console.WriteLine("--submit-ctdb needs secure or paranoid mode, --artist and --title.");
++				return;
++			}
++
+ 			char[] drives;
+ 			if (driveLetter == null || driveLetter.Length < 1)
+ 			{
+@@ -221,7 +241,8 @@ namespace CUETools.ConsoleRipper
+ 				ProgressMeter meter = new ProgressMeter();
+ 				audioSource.ReadProgress += new EventHandler<ReadProgressArgs>(meter.ReadProgress);
+ 
+-				audioSource.DetectGaps();
++				if (!noGaps)
++					audioSource.DetectGaps();
+ 
+ 				StringWriter cueWriter = new StringWriter();
+ 				cueWriter.WriteLine("REM DISCID {0}", CDDBId);
+@@ -320,6 +341,23 @@ namespace CUETools.ConsoleRipper
+ 				logFile.Write(logWriter.ToString());
+ 				logFile.Close();
+ 
++				if (submitCtdb)
++				{
++					int failed = audioSource.FailedSectors.PopulationCount();
++					if (wereErrors || failed != 0)
++						Console.WriteLine("CTDB submit : skipped, {0} failed sectors", failed);
++					else
++					{
++						// Same sequence and confidence as the CUERipper GUI; quality is 100 with no failed sectors.
++						ctdb.DoVerify();
++						int confidence = (int)arVerify.WorstConfidence() + 1;
++						Console.WriteLine("CTDB CRC    : {0:x8}", arVerify.CTDBCRC(0));
++						var response = ctdb.Submit(confidence, 100, submitArtist, submitTitle, audioSource.TOC.Barcode);
++						Console.WriteLine("CTDB submit : {0}; {1}", response == null ? "no response" : response.status, response == null ? "" : response.message);
++						Console.WriteLine("CTDB status : {0}", ctdb.SubStatus);
++					}
++				}
++
+ 				audioSource.Close();
+ 
+ 				//FLACReader tagger = new FLACReader(destFile, null);
