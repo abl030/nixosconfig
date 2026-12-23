@@ -244,8 +244,9 @@ in
     def embed_one(text):
         """Embed a single document, shrinking on context-overflow.
 
-        llama-server rejects inputs over its batch/ctx (8192 tokens) with an
-        HTTP 500 'input (N tokens) is too large to process'. MAX_CHARS can't
+        llama-server rejects inputs over its batch/ctx with HTTP 500 errors.
+        Releases have used both 'input (N tokens) is too large to process' and
+        'input (N tokens) is larger than the max context size'. MAX_CHARS can't
         guarantee a token bound — the token/char ratio swings with content, so
         token-dense bodies (big auto-generated HTML tables, base64, CJK) blow
         the ctx even after the char cap. Those used to error, get skipped, and
@@ -274,7 +275,11 @@ in
                     detail = e.read().decode("utf-8", "replace")
                 except Exception:  # noqa: BLE001
                     pass
-                if "too large" in detail and len(t) > 2000:
+                overflow = any(
+                    marker in detail
+                    for marker in ("too large", "larger than the max context size")
+                )
+                if overflow and len(t) > 2000:
                     t = t[: len(t) // 2]
                     continue
                 raise
