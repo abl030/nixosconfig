@@ -267,6 +267,8 @@
       enable = true;
       mirrorHost = "nix-mirror.ablz.au";
       localHost = "nixcache.ablz.au";
+      # On the /nix disk, which is not backed up. Nix leaves this folder alone.
+      mirrorCacheRoot = "/nix/mirror-cache";
       # Limit mirror retention; see docs/wiki/infrastructure/doc1-root-disk.md.
       mirrorRetentionDays = 14;
       nixServeSecretKeyFile = "/var/lib/nixcache/secret.key";
@@ -580,6 +582,17 @@
       device = "containers";
       fsType = "virtiofs";
       options = ["rw" "relatime"];
+    };
+    # The Nix store on its own disk (scsi2 on prom, left out of the nightly VM
+    # backup): it is also the fleet's binary cache and can all be rebuilt. No
+    # noatime: the mirror prune on this disk goes by access time. A restore of
+    # doc1 from backup has to refill this disk before it boots:
+    # docs/wiki/infrastructure/doc1-root-disk.md, "Third disk".
+    "/nix" = {
+      device = "/dev/disk/by-label/nix";
+      fsType = "xfs";
+      options = ["relatime"];
+      neededForBoot = true;
     };
     # Test rigs on their own disk (scsi1, on prom's Test pool): XFS, because its
     # reflinks make a rig reset instant and a new rig almost free.
