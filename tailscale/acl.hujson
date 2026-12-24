@@ -155,6 +155,10 @@
     { "src": ["ipset:trusted-clients"], "dst": ["tag:server", "ipset:trusted-clients", "tag:share", "tag:edge", "ipset:cullen"], "ip": ["*"] },
     { "src": ["ipset:trusted-clients"], "dst": ["192.168.0.0/23", "192.168.2.0/24", "192.168.4.0/23"], "ip": ["*"] },
     { "src": ["ipset:trusted-clients"], "dst": ["192.168.100.128/32", "192.168.100.139/32", "192.168.100.133/32"], "ip": ["tcp:443"] },
+    // Framework + phone only → the Cullen on-site services VM (192.168.100.203),
+    // HTTPS only, for use off site. Every service behind it has its own sign-in.
+    // Deliberately not the whole trusted set and not the whole work subnet.
+    { "src": ["framework", "s-a55"], "dst": ["192.168.100.203/32"], "ip": ["tcp:443"] },
 
     // Clients may use an approved exit node (tower) for full internet egress.
     { "src": ["ipset:trusted-clients"], "dst": ["autogroup:internet"], "ip": ["*"] },
@@ -364,13 +368,13 @@
     { "src": "epimetheus-vm", "proto": "udp", "accept": ["pfsense:53"] },
     { "src": "s-a55", "proto": "udp", "accept": ["pfsense:53"] },
     // client: trusted personal/admin devices get full tailnet + selected route access.
-    { "src": "framework", "proto": "tcp", "accept": ["tag:server:22", "tag:server:443", "tag:server:8080", "framework:22000", "epimetheus:22000", "epimetheus-vm:22000", "s-a55:22000", "tag:share:443", "cullen:443", "192.168.1.1:443", "192.168.1.35:3000", "192.168.2.1:443", "192.168.100.128:443", "192.168.100.139:443", "192.168.100.133:443"], "deny": ["192.168.100.140:443"] },
+    { "src": "framework", "proto": "tcp", "accept": ["tag:server:22", "tag:server:443", "tag:server:8080", "framework:22000", "epimetheus:22000", "epimetheus-vm:22000", "s-a55:22000", "tag:share:443", "cullen:443", "192.168.1.1:443", "192.168.1.35:3000", "192.168.2.1:443", "192.168.100.128:443", "192.168.100.139:443", "192.168.100.133:443", "192.168.100.203:443"], "deny": ["192.168.100.140:443", "192.168.100.203:22", "192.168.100.203:80", "192.168.100.202:443"] },
     { "src": "framework-v6", "proto": "tcp", "accept": ["tag:server:22", "tag:server:443", "tag:server:8080", "framework-v6:22000", "epimetheus-v6:22000", "epimetheus-vm-v6:22000", "s-a55-v6:22000", "tag:share:443"] },
-    { "src": "epimetheus", "proto": "tcp", "accept": ["tag:server:22", "tag:server:443", "tag:server:8080", "framework:22000", "epimetheus:22000", "epimetheus-vm:22000", "s-a55:22000", "tag:share:443", "cullen:443", "192.168.1.1:443", "192.168.1.35:3000", "192.168.2.1:443", "192.168.100.128:443", "192.168.100.139:443", "192.168.100.133:443"], "deny": ["192.168.100.140:443"] },
+    { "src": "epimetheus", "proto": "tcp", "accept": ["tag:server:22", "tag:server:443", "tag:server:8080", "framework:22000", "epimetheus:22000", "epimetheus-vm:22000", "s-a55:22000", "tag:share:443", "cullen:443", "192.168.1.1:443", "192.168.1.35:3000", "192.168.2.1:443", "192.168.100.128:443", "192.168.100.139:443", "192.168.100.133:443"], "deny": ["192.168.100.140:443", "192.168.100.203:443"] },
     { "src": "epimetheus-v6", "proto": "tcp", "accept": ["tag:server:22", "tag:server:443", "tag:server:8080", "framework-v6:22000", "epimetheus-v6:22000", "epimetheus-vm-v6:22000", "s-a55-v6:22000", "tag:share:443"] },
-    { "src": "epimetheus-vm", "proto": "tcp", "accept": ["tag:server:22", "tag:server:443", "tag:server:8080", "framework:22000", "epimetheus:22000", "epimetheus-vm:22000", "s-a55:22000", "tag:share:443", "cullen:443", "192.168.1.1:443", "192.168.1.35:3000", "192.168.2.1:443", "192.168.100.128:443", "192.168.100.139:443", "192.168.100.133:443"], "deny": ["192.168.100.140:443"] },
+    { "src": "epimetheus-vm", "proto": "tcp", "accept": ["tag:server:22", "tag:server:443", "tag:server:8080", "framework:22000", "epimetheus:22000", "epimetheus-vm:22000", "s-a55:22000", "tag:share:443", "cullen:443", "192.168.1.1:443", "192.168.1.35:3000", "192.168.2.1:443", "192.168.100.128:443", "192.168.100.139:443", "192.168.100.133:443"], "deny": ["192.168.100.140:443", "192.168.100.203:443"] },
     { "src": "epimetheus-vm-v6", "proto": "tcp", "accept": ["tag:server:22", "tag:server:443", "tag:server:8080", "framework-v6:22000", "epimetheus-v6:22000", "epimetheus-vm-v6:22000", "s-a55-v6:22000", "tag:share:443"] },
-    { "src": "s-a55", "proto": "tcp", "accept": ["tag:server:22", "tag:server:443", "tag:server:8080", "framework:22000", "epimetheus:22000", "epimetheus-vm:22000", "s-a55:22000", "tag:share:443", "cullen:443", "192.168.1.1:443", "192.168.1.35:3000", "192.168.2.1:443", "192.168.100.128:443", "192.168.100.139:443", "192.168.100.133:443"], "deny": ["192.168.100.140:443"] },
+    { "src": "s-a55", "proto": "tcp", "accept": ["tag:server:22", "tag:server:443", "tag:server:8080", "framework:22000", "epimetheus:22000", "epimetheus-vm:22000", "s-a55:22000", "tag:share:443", "cullen:443", "192.168.1.1:443", "192.168.1.35:3000", "192.168.2.1:443", "192.168.100.128:443", "192.168.100.139:443", "192.168.100.133:443", "192.168.100.203:443"], "deny": ["192.168.100.140:443", "192.168.100.203:22", "192.168.100.203:80", "192.168.100.202:443"] },
     { "src": "s-a55-v6", "proto": "tcp", "accept": ["tag:server:22", "tag:server:443", "tag:server:8080", "framework-v6:22000", "epimetheus-v6:22000", "epimetheus-vm-v6:22000", "s-a55-v6:22000", "tag:share:443"] },
     // server mesh sanity + server → share (Kuma health-checks).
     { "src": "tag:server", "proto": "tcp", "accept": ["tag:server:22", "pfsense:53", "tag:share:80", "tag:share:443"], "deny": ["tag:share:22", "tag:share:81", "tag:share:8080"] },
