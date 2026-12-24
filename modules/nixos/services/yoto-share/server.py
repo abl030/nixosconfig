@@ -281,6 +281,13 @@ def card_zip(book: Book, index: int, scratch: str | None = None):
             for picture in sorted(artwork.glob("*.png")):
                 archive.write(picture, f"{stem}/_artwork/{picture.name}")
                 yield sink.drain()
+            # Ready-made cards keep one 16x16 icon per track in a hidden folder.
+            icons = card[0].source.parent / ".icons"
+            if icons.is_dir() and not icons.is_symlink():
+                for picture in sorted(icons.glob("*.png")):
+                    if picture.is_file() and not picture.is_symlink():
+                        archive.write(picture, f"{stem}/_artwork/icons/{picture.name}")
+                        yield sink.drain()
             archive.close()
             yield sink.drain()
     finally:
@@ -296,6 +303,7 @@ def create_app(library=None, published=None, scratch=None, andys_music=None):
     published = Path(published or os.environ.get("YOTO_SHARE", "/mnt/data/Media/Yoto")).resolve()
     andys_music = andys_music or os.environ.get("YOTO_ANDYS_MUSIC")
     andys_music = Path(andys_music).resolve() if andys_music else None
+    ready_cards = published / "Cards"
     downloads = threading.BoundedSemaphore(2)
     planners = threading.BoundedSemaphore(2)
     catalogue_cache = {}
@@ -306,6 +314,7 @@ def create_app(library=None, published=None, scratch=None, andys_music=None):
         endpoint, download_endpoint = {
             "books": ("books", "download"), "music": ("music", "music_download"),
             "andys": ("andys_music_page", "andys_download"),
+            "cards": ("ready_cards_page", "ready_download"),
         }[section]
         parent_link = None
         if relative:
@@ -313,6 +322,7 @@ def create_app(library=None, published=None, scratch=None, andys_music=None):
             parent_relative = "" if parent == Path(".") else parent.as_posix() + "/"
             parent_name = parent.name or {
                 "books": "Audiobooks", "music": "Music", "andys": "Andy's music",
+                "cards": "Ready-made cards",
             }[section]
             parent_link = (parent_name, url_for(endpoint, relative=parent_relative))
         return render_template("browse.html", title=title, entries=entries,
@@ -321,6 +331,7 @@ def create_app(library=None, published=None, scratch=None, andys_music=None):
                                card_label=prep.card_label, music=music,
                                search_endpoint=endpoint, download_endpoint=download_endpoint,
                                andys_enabled=andys_music is not None,
+                               cards_enabled=ready_cards.is_dir(), section=section,
                                query=request.args.get("q", "")[:100]), status
 
     def search_entries(root, endpoint, query, max_age=60):
@@ -386,6 +397,9 @@ def create_app(library=None, published=None, scratch=None, andys_music=None):
         if andys_music is not None:
             entries.append(("Andy's music", url_for("andys_music_page"),
                             "Search Andy's collection and download an album for Yoto"))
+        if ready_cards.is_dir():
+            entries.insert(0, ("Ready-made cards", url_for("ready_cards_page"),
+                               "Finished playlists with cover art and track icons"))
         return page("Yoto library", entries=entries)
 
     def get_book(relative, root=library, music=False):
@@ -462,6 +476,10 @@ def create_app(library=None, published=None, scratch=None, andys_music=None):
             abort(404)
         return download_card(relative, index, andys_music, music=True)
 
+    @app.get("/ready-cards/<path:relative>/<int:index>.zip")
+    def ready_download(relative, index):
+        return download_card(relative, index, ready_cards, music=True)
+
     # Preserve existing Music links. Never expose
     # source metadata, scripts, sidecars or arbitrary files from the library.
     @app.get("/Music/", defaults={"relative": ""})
@@ -476,6 +494,11 @@ def create_app(library=None, published=None, scratch=None, andys_music=None):
             abort(404)
         return music_page(andys_music, relative, "andys_music_page", "andys")
 
+    @app.get("/Cards/", defaults={"relative": ""})
+    @app.get("/Cards/<path:relative>")
+    def ready_cards_page(relative):
+        return music_page(ready_cards, relative, "ready_cards_page", "cards")
+
     def music_page(root, relative, endpoint, section):
         path = beneath(root, relative)
         if path.is_dir():
@@ -488,12 +511,13 @@ def create_app(library=None, published=None, scratch=None, andys_music=None):
             entries = [(p.name, url_for(endpoint, relative=str(p.relative_to(root))) + ("/" if p.is_dir() else ""), "")
                        for p in items if p.is_dir() or (section == "music" and (
                            is_audio(p) or p.suffix.lower() in {".jpg", ".jpeg", ".png"}))]
-            title = path.name if relative else ("Andy's music" if section == "andys" else "Music")
+            title = path.name if relative else {
+                "andys": "Andy's music", "cards": "Ready-made cards"}.get(section, "Music")
             return page(title, entries=entries, book=book,
                         relative=relative.rstrip("/"), section=section)
         # Andy's section delivers Yoto-compatible ZIPs rather than links to
-        # Opus/FLAC originals that the uploader cannot use.
-        if section == "andys":
+        # Opus/FLAC originals that the uploader cannot use. Cards are ZIPs too.
+        if section != "music":
             abort(404)
         if not path.is_file() or path.suffix.lower() not in AUDIO_EXTS | {".zip", ".jpg", ".jpeg", ".png", ".txt"}:
             abort(404)

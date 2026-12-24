@@ -252,6 +252,33 @@ class LibraryTests(unittest.TestCase):
         with patch.object(yoto.time, "monotonic", return_value=62):
             self.assertIn(b"New Artist", self.client.get("/AndysMusic/?q=new").data)
 
+    def test_ready_made_cards_download_with_icons(self):
+        self.assertNotIn(b"Ready-made cards", self.client.get("/").data)
+        card = self.share / "Cards" / "Story Songs"
+        (card / ".icons").mkdir(parents=True)
+        for n, title in enumerate(("First", "Second"), 1):
+            (card / f"{n:03d} - {title}.m4a").write_bytes(self.audio.read_bytes())
+            (card / ".icons" / f"{n:03d} - {title}.png").write_bytes(b"icon")
+        (card / ".yoto-card.json").write_text("{}")
+        (self.share / "Cards" / ".tmp-unfinished").mkdir()
+        self.assertIn(b"Ready-made cards", self.client.get("/").data)
+        listing = self.client.get("/Cards/").data
+        self.assertIn(b"Story Songs", listing)
+        self.assertNotIn(b"unfinished", listing)
+        self.assertIn(b"Story Songs", self.client.get("/Cards/?q=second").data)
+        self.assertIn(b"Download card", self.client.get("/Cards/Story%20Songs/").data)
+        self.assertEqual(self.client.get("/Cards/Story%20Songs/.yoto-card.json").status_code, 404)
+        sources = sorted(card.glob("*.m4a"))
+        book = yoto.plan_book(card, sources, music=True)
+        response = self.client.get(f"/ready-cards/Story%20Songs/0.zip?v={book.version}")
+        with zipfile.ZipFile(io.BytesIO(response.data)) as archive:
+            self.assertIsNone(archive.testzip())
+            names = archive.namelist()
+        self.assertEqual(sum(n.endswith(".m4a") for n in names), 2)
+        self.assertEqual([n for n in names if "/icons/" in n],
+                         ["Story Songs/_artwork/icons/001 - First.png",
+                          "Story Songs/_artwork/icons/002 - Second.png"])
+
     def test_optional_andys_library_is_hidden_when_unconfigured(self):
         app = yoto.create_app(self.library, self.share, str(self.scratch))
         client = app.test_client()
