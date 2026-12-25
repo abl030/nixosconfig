@@ -1,7 +1,7 @@
 ---
 name: alert-rca
 description: "Use when homelab alerts need RCA. Diagnose read-only."
-version: 1.0.16
+version: 1.0.17
 metadata:
   hermes:
     tags: [homelab, alerting, rca, nixosconfig, pr]
@@ -110,11 +110,14 @@ Apply the same rule to authorization headers, signed URLs, URL query strings, an
 environment dumps: collect only the status, error, timestamps, and progress
 evidence needed for RCA, because tool transcripts are also an output boundary.
 Do not run a raw status or journal probe first and sanitize a later retry—the first
-transcript is already an irreversible disclosure. Do not use a broad keyword
-filter such as `grep -E 'ffmpeg|error'` on package-install or container-startup
-logs: download lines can contain complete signed query strings. Select exact
-service verdict lines with a bounded Python filter, or redact every URL query as
-`?<redacted>` before returning the stream.
+transcript is already an irreversible disclosure. For repetitive per-item failures,
+normalize the causal signature and emit only its count plus first/last timestamps;
+do not select a worker's broad log prefix, because one backlog can flood the
+transcript with thousands of identifiers while hiding the verdict. Do not use a
+broad keyword filter such as `grep -E 'ffmpeg|error'` on package-install or
+container-startup logs: download lines can contain complete signed query strings.
+Select exact service verdict lines with a bounded Python filter, or redact every URL
+query as `?<redacted>` before returning the stream.
 
 **pfSense is the exception:** load the `pfsense` skill before its first probe and
 use its MCP tools exclusively. Never SSH, SCP, or run a shell command against the
@@ -134,9 +137,10 @@ memory-cgroup OOMs, long initial-sync heartbeat gaps,
 IMAP UIDVALIDITY/sync-state failures, boot-time crash notifiers, kernel panics
 with missing or partial kdump, Alloy startup/config failures, MariaDB connection
 stalls, Cratedigger daily unstable gates, upstream-tip canaries, live-world
-integrity failures, repository self-edit sync/ignore-transition failures, HTTP
-timeouts/404/421, Tailscale share peers, GPU device-loss restart bursts, and
-missing Kuma heartbeats), load
+integrity failures, repository self-edit sync/ignore-transition failures,
+heartbeat-backed indexers affected by backend API drift, HTTP timeouts/404/421,
+Tailscale share peers, GPU device-loss restart bursts, and missing Kuma heartbeats),
+load
 [`references/service-failure-recipes.md`](references/service-failure-recipes.md).
 
 ### 4. Check nixosconfig for the relevant config
@@ -305,6 +309,12 @@ FORGEJO_TOKEN_FILE=/run/secrets/forgejo/hermes-token
   --token-file "$FORGEJO_PUSH_TOKEN_FILE" \
   --refspec "fix/<short-description>"
 ```
+
+Allow up to 10 minutes for this command: the repository's pre-push fleet audits are
+part of the push and routinely exceed a short interactive timeout. If the caller
+times out or is interrupted, query the exact remote branch with `git ls-remote
+--heads origin <branch>` before retrying; a completed push must not be repeated
+blindly, while an absent branch is safe to retry through the same boundary.
 
 ### 6. Open a PR via Forgejo API
 
