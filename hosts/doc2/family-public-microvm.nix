@@ -51,8 +51,8 @@
 
   # The publish key's forced command. Three verbs and nothing else:
   #   rsync ...  upload into staging/ (write-only, confined by rrsync)
-  #   activate   hard-link staging/ into a new release and swap current
-  #   status     print the live release
+  #   activate   prune, hard-link staging/ into a new release, swap current
+  #   status     print the live release and the volume's free space
   # Releases are hard-link snapshots: rsync replaces changed files by rename,
   # so a later upload never alters a release already being served.
   # One instance per site; the family.barrett-lennard.com one is what the key
@@ -74,6 +74,9 @@
             echo "served $p: $(curl -s -o /dev/null -w '%{http_code} %{size_download}B' "http://127.0.0.1:${toString port}$p")"
           done
         }
+        space() {
+          echo "volume: $(df -h --output=used,avail,pcent . | tail -n 1)"
+        }
         case "$cmd" in
           "rsync --server "*)
             exec rrsync -wo ${dir}/staging
@@ -83,18 +86,41 @@
               echo "staging has no site (index.html, robots.txt); refusing" >&2
               exit 1
             fi
+            # Make room before copying: a copy takes a directory tree of its
+            # own (87,000 directories by December 2026), and pruning after it
+            # filled the volume. A release newer than the live one is a copy
+            # that never finished. The live release and the one before it stay,
+            # which with the new one leaves two for a quick rollback.
+            live=$(readlink current || true)
+            live=''${live##*/}
+            older=()
+            while IFS= read -r r; do
+              if [[ -n "$live" && "$r" > "$live" ]]; then
+                rm -rf -- "releases/$r"
+              else
+                older+=("$r")
+              fi
+            done < <(find releases -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | sort)
+            while ((''${#older[@]} > 2)); do
+              rm -rf -- "releases/''${older[0]}"
+              older=("''${older[@]:1}")
+            done
             id=$(date -u +%Y%m%dT%H%M%SZ)
-            cp -al staging "releases/$id"
+            if ! cp -al staging "releases/$id"; then
+              rm -rf -- "releases/$id"
+              echo "the copy failed and is removed; still live: $live" >&2
+              exit 1
+            fi
             ln -sfn "releases/$id" current.new
             mv -T current.new current
-            # Keep the live release and two before it for a quick rollback.
-            find releases -mindepth 1 -maxdepth 1 -type d | sort | head -n -3 | xargs -r rm -rf --
             echo "live: $id"
+            space
             served
             ;;
           status)
             readlink current || echo "no release yet"
             ls releases
+            space
             served
             ;;
           *)
@@ -260,7 +286,9 @@ in {
               # /var/lib/microvms/familypub/site.img on doc2's root disk; sparse.
               image = "site.img";
               mountPoint = siteRoot;
-              size = 20480;
+              # The size is read only when the image is first made. To grow one:
+              # stop the guest, truncate -s, e2fsck -f, resize2fs, start.
+              size = 40960;
               fsType = "ext4";
               autoCreate = true;
             }
