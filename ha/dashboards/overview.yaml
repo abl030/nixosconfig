@@ -71,9 +71,10 @@ views:
     features:
     - type: media-player-playback
     - type: media-player-volume-slider
+  # Temporary: back to /now-playing and 90 after 26 Dec 2026.
   - type: custom:rtrfm-now-playing-card
-    url: https://rtrfm.ablz.au/now-playing
-    refresh_seconds: 90
+    url: https://rtrfm.ablz.au/elf/now-playing
+    refresh_seconds: 30
   - type: button
     name: Play RTRFM
     icon: mdi:radio
