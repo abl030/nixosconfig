@@ -1,7 +1,7 @@
 ---
 name: alert-rca
 description: "Use when homelab alerts need RCA. Diagnose read-only."
-version: 1.0.17
+version: 1.0.18
 metadata:
   hermes:
     tags: [homelab, alerting, rca, nixosconfig, pr]
@@ -39,10 +39,14 @@ contains unrelated failures. Key fields:
 
 Extract the hostnames, service names, and repeated error signatures from the
 message. Search recent Hermes sessions for the exact monitor name and distinctive
-error before broad investigation when `session_search` is available. For a
-recently diagnosed repeat, use the prior RCA as a hypothesis, then run only the
-minimum current probes needed to prove whether the same condition persists; do
-not redo broad discovery or invent a new fix merely because another alert fired.
+error before broad investigation when `session_search` is available. For generic
+wrapper alerts such as `systemd unit failed`, search by the full unit name, its
+normalized service/probe display name, the target hostname, and the causal journal
+signature; the wrapper title can hide a repeat of an already diagnosed path-level
+incident. For a recently diagnosed repeat, use the prior RCA as a hypothesis, then
+run only the minimum current probes needed to prove whether the same condition
+persists; do not redo broad discovery or invent a new fix merely because another
+alert fired.
 Report how long the condition has persisted and preserve the prior operator
 disposition or manual action unless current evidence materially changes it. Carry
 forward the disposition, not stale measurements or consumer attribution: remeasure
