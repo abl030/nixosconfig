@@ -1313,10 +1313,11 @@ in {
         };
       };
 
-      healthCheck = {
-        enable = true;
-        onFailureCommand = "${pkgs.systemd}/bin/systemctl restart microvm@slskd.service";
-      };
+      # slskd already reconnects to Soulseek by itself.  Restarting its microVM
+      # here turns a provider-side reconnect into a boot loop: every fast
+      # Cratedigger timer retry reboots slskd before it can finish logging in.
+      # Keep the non-destructive readiness check and skip cycles until recovery.
+      healthCheck.enable = true;
     };
 
     # ---------------------------------------------------------------------
