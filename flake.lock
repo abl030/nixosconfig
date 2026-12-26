@@ -671,11 +671,11 @@
         "nvchad-starter": "nvchad-starter"
       },
       "locked": {
-        "lastModified": 1797204177,
-        "narHash": "sha256-CHsAbATk9ilEc49NdgySnQsXT7ZEa6bEMnuBhohltCU=",
+        "lastModified": 1798297387,
+        "narHash": "sha256-zQafDoiG+ETZGEFLW1jVLxALGjignpJMXz6gjdSgvwU=",
         "owner": "nix-community",
         "repo": "nix4nvchad",
-        "rev": "45380ccc28f94b350dc83820ba67cc04d73bcc94",
+        "rev": "6797913cc86e7d79578736d48c51b8ee9117720d",
         "type": "github"
       },
       "original": {
