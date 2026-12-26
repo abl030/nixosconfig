@@ -230,6 +230,10 @@
   # `Sync Pull` (one-way, server → local), `Create Near` (don't pollute the
   # remote with locally-created folders), `Remove None` + `Expunge None`
   # (server-side deletions never propagate locally — deletion-resistance).
+  # Timeout 180: mbsync is single-threaded and fires expired timers before it
+  # reads waiting replies, so a Maildir call stuck on NFS for longer than the
+  # default 20 s is misreported as a DNS or socket timeout. Tower stalls run to
+  # about 160 s. See docs/wiki/infrastructure/tower-overnight-nfs-stalls.md.
   mkMbsyncRc = name: acct: let
     quotedPatterns =
       lib.concatStringsSep " " (map (p: "\"${p}\"") acct.folderPatterns);
@@ -241,6 +245,7 @@
     PassCmd "${oauth2Helper}/bin/oauth2-helper refresh --provider=${acct.provider}"
     SSLType IMAPS
     PipelineDepth 1
+    Timeout 180
 
     IMAPStore ${name}-remote
     Account ${name}
