@@ -313,6 +313,7 @@
       familyMap.enable = true;
       familyArchive = {
         enable = true;
+        mirror.enable = true;
         publicPreview.enable = true;
         # family.barrett-lennard.com via doc2's familypub guest (#250).
         publicSite = {
@@ -601,6 +602,16 @@
       device = "/dev/disk/by-label/ezy";
       fsType = "xfs";
       options = ["noatime" "nodev" "nosuid" "nofail" "x-systemd.device-timeout=15s"];
+    };
+    # The family-history source archive on its own disk (scsi3, on prom's NVMe
+    # pool, left out of the nightly VM backup: tower gets a copy every night,
+    # homelab.services.familyArchive.mirror). nofail: doc1 boots without it,
+    # and the bare mount point is root's, so nothing lands on the root disk.
+    # docs/wiki/infrastructure/doc1-root-disk.md, "Fourth disk".
+    "/mnt/family-archive" = {
+      device = "/dev/disk/by-label/famarchive";
+      fsType = "xfs";
+      options = ["noatime" "nodev" "nosuid" "noexec" "nofail" "x-systemd.device-timeout=15s"];
     };
   };
 

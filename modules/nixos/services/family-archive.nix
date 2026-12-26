@@ -1,13 +1,15 @@
 # Family-history source archive viewer: the static site `fh build` generates
 # from the catalogue in ~/family-history, plus the archived originals served
-# read-only from the NAS. LAN-only: the archive holds certificates and papers
-# of living people. One copy of each original exists (on the NAS); the site
-# directory only holds HTML and small derivatives, so it is regenerable and
-# not backed up. See docs/wiki/services/family-archive.md.
+# read-only from their own disk. LAN-only: the archive holds certificates and
+# papers of living people. The originals' working copy is that disk; `mirror`
+# copies it to tower every night, which the off-site backup then picks up.
+# The site directory only holds HTML and small derivatives, so it is
+# regenerable and not backed up. See docs/wiki/services/family-archive.md.
 {
   config,
   lib,
   pkgs,
+  utils,
   ...
 }: let
   cfg = config.homelab.services.familyArchive;
@@ -44,6 +46,41 @@
       echo "${tpub.fqdn} is not enabled (homelab.services.familyArchive.tainshSite.enable = false); nothing published" >&2
       exit 3
     '';
+  # The nightly copy of the originals to tower. One way, deletions included,
+  # and what lands is root's and read-only: the copy is never worked from.
+  # It refuses an unmounted or near-empty source, and counts the deletions
+  # in a dry run first: over the limit, nothing is touched (rsync's own
+  # --max-delete deletes up to the limit before it stops).
+  mirrorScript = pkgs.writeShellApplication {
+    name = "family-archive-mirror";
+    runtimeInputs = with pkgs; [rsync openssh coreutils findutils gnugrep util-linux];
+    text = ''
+      src=${cfg.originalsDir}
+      target=${lib.escapeShellArg cfg.mirror.target}
+      limit=${toString cfg.mirror.maxDelete}
+      fail() {
+        echo "FAMILY-ARCHIVE-MIRROR FAIL: $1" >&2
+        exit 1
+      }
+      mountpoint -q ${lib.escapeShellArg cfg.originalsMount} || fail "${cfg.originalsMount} is not mounted"
+      n=$(find "$src" -mindepth 1 -maxdepth 1 -type d -name 'S-*' | wc -l)
+      [ "$n" -ge ${toString cfg.mirror.minFolders} ] || fail "only $n source folders in $src"
+
+      opts=(-rlt -og --chown=root:root "--chmod=D755,F644" --delete -e "ssh -o BatchMode=yes")
+      # 24: a file vanished mid-run (a source removed while it copied).
+      rc=0
+      plan=$(rsync "''${opts[@]}" --dry-run --itemize-changes "$src/" "$target") || rc=$?
+      [ "$rc" -eq 0 ] || [ "$rc" -eq 24 ] || fail "the dry run exited $rc"
+      doomed=$(grep -c '^\*deleting' <<<"$plan" || true)
+      if [ "$doomed" -gt "$limit" ] && [ "''${1:-}" != --allow-deletes ]; then
+        fail "the copy would lose $doomed files (limit $limit); nothing copied. If they are meant: family-archive-mirror --allow-deletes"
+      fi
+      rc=0
+      rsync "''${opts[@]}" --stats "$src/" "$target" || rc=$?
+      [ "$rc" -eq 0 ] || [ "$rc" -eq 24 ] || fail "rsync exited $rc"
+      echo "FAMILY-ARCHIVE-MIRROR OK: $n source folders, $doomed deleted from the copy"
+    '';
+  };
   publishScript = pkgs.writeShellApplication {
     name = "family-public-publish";
     runtimeInputs = with pkgs; [rsync openssh coreutils util-linux curl];
@@ -171,8 +208,56 @@ in {
 
     originalsDir = lib.mkOption {
       type = lib.types.str;
-      default = "/mnt/data/Life/Andy/Genealogy/Archive";
-      description = "The NAS archive: one folder of originals per source ID. Read-only to nginx.";
+      default = "/mnt/family-archive/Archive";
+      description = "The archive: one folder of originals per source ID. Read-only to nginx.";
+    };
+
+    originalsMount = lib.mkOption {
+      type = lib.types.str;
+      default = "/mnt/family-archive";
+      description = ''
+        The mount originalsDir sits on (the host declares it). nginx is
+        ordered after it, never requires it; the mirror refuses to run
+        without it.
+      '';
+    };
+
+    mirror = {
+      enable = lib.mkEnableOption "the nightly one-way copy of the originals to tower";
+
+      target = lib.mkOption {
+        type = lib.types.str;
+        default = "root@192.168.1.2:/mnt/user/data/Life/Andy/Genealogy/Archive/";
+        description = ''
+          rsync destination. Written over SSH with the user's fleet key, not
+          over NFS: 30,000 folders listed through tower's NFS export stalled
+          its other shares.
+        '';
+      };
+
+      user = lib.mkOption {
+        type = lib.types.str;
+        default = "abl030";
+        description = "Who runs it: owns the originals and holds the fleet key tower trusts.";
+      };
+
+      onCalendar = lib.mkOption {
+        type = lib.types.str;
+        default = "*-*-* 01:30:00";
+        description = "When. Before the 03:00 VM backup loads tower's disks and the off-site backup reads the share at 06:00.";
+      };
+
+      maxDelete = lib.mkOption {
+        type = lib.types.int;
+        default = 200;
+        description = "A run that would delete more files than this from the copy deletes and copies nothing.";
+      };
+
+      minFolders = lib.mkOption {
+        type = lib.types.int;
+        default = 20000;
+        description = "The run refuses a source with fewer source folders than this.";
+      };
     };
 
     tilesDir = lib.mkOption {
@@ -359,7 +444,8 @@ in {
     };
     environment.systemPackages =
       lib.optional pub.enable publishScript
-      ++ lib.optional pub.reports.enable reportsScript;
+      ++ lib.optional pub.reports.enable reportsScript
+      ++ lib.optional cfg.mirror.enable mirrorScript;
 
     systemd.tmpfiles.rules =
       [
@@ -369,8 +455,8 @@ in {
       ++ lib.optional cfg.publicPreview.enable "d ${cfg.publicPreview.siteDir} 0755 abl030 users - -"
       ++ lib.optional tpub.enable "d ${tpub.siteDir} 0755 abl030 users - -";
 
-    # Read-only directory binds; "-" keeps nginx starting if the NAS is down
-    # (the Kuma monitor on an original then fails instead).
+    # Read-only directory binds; "-" keeps nginx starting if a source is
+    # missing (the Kuma monitor on an original then fails instead).
     systemd.services.nginx.serviceConfig.BindReadOnlyPaths =
       [
         "-${cfg.siteDir}:${servedSite}"
@@ -380,7 +466,7 @@ in {
       ]
       ++ lib.optional cfg.publicPreview.enable "-${cfg.publicPreview.siteDir}:${servedPublic}";
 
-    # The public preview: only the cleared site, nothing from the NAS. The
+    # The public preview: only the cleared site, none of the originals. The
     # same headers the public host will send, so the preview behaves like it.
     services.nginx.virtualHosts."family-public-preview" = lib.mkIf cfg.publicPreview.enable {
       listen = [
@@ -400,10 +486,38 @@ in {
         '';
       };
     };
-    # Ordering only, never Requires: on a normal boot let the NFS mount land
-    # before nginx builds its namespace so the originals bind isn't skipped;
-    # if tower is down the mount job fails and nginx starts anyway.
-    systemd.services.nginx.after = lib.optional (lib.hasPrefix "/mnt/data/" cfg.originalsDir) "mnt-data.mount";
+    # Ordering only, never Requires: on a normal boot let the originals'
+    # mount land before nginx builds its namespace so their bind isn't
+    # skipped; if the disk is missing nginx starts anyway.
+    systemd.services.nginx.after = ["${utils.escapeSystemdPath cfg.originalsMount}.mount"];
+
+    systemd.services.family-archive-mirror = lib.mkIf cfg.mirror.enable {
+      description = "Copy the family-history originals to tower";
+      after = ["network-online.target"];
+      wants = ["network-online.target"];
+      serviceConfig = {
+        Type = "oneshot";
+        User = cfg.mirror.user;
+        ExecStart = "${mirrorScript}/bin/family-archive-mirror";
+        TimeoutStartSec = "6h";
+        Nice = 10;
+        IOSchedulingClass = "idle";
+        NoNewPrivileges = true;
+        ProtectSystem = "strict";
+        ProtectHome = "read-only";
+        PrivateTmp = true;
+      };
+    };
+
+    systemd.timers.family-archive-mirror = lib.mkIf cfg.mirror.enable {
+      description = "Nightly copy of the family-history originals to tower";
+      wantedBy = ["timers.target"];
+      timerConfig = {
+        OnCalendar = cfg.mirror.onCalendar;
+        Persistent = true;
+        RandomizedDelaySec = "10min";
+      };
+    };
 
     services.nginx.virtualHosts."family-archive-static" = {
       listen = [
@@ -430,7 +544,7 @@ in {
           add_header X-Content-Type-Options nosniff always;
           add_header Referrer-Policy same-origin always;
         '';
-        # Originals, straight from the NAS. Source IDs are S- plus six
+        # Originals, straight from their disk. Source IDs are S- plus six
         # Crockford base32 characters; nothing else under the archive is
         # reachable. Quoted: nginx (and the config formatter) split an
         # unquoted regex at its {6}.
@@ -515,7 +629,24 @@ in {
           name = "Family tainsh site";
           url = "https://${tpub.fqdn}/api/index.json";
         };
-      errorPatterns = [];
+      errorPatterns = lib.optional cfg.mirror.enable {
+        name = "Family archive mirror failed";
+        unit = "family-archive-mirror.service";
+        pattern = "Failed with result|Main process exited, code=exited, status=|FAMILY-ARCHIVE-MIRROR FAIL";
+        severity = "warning";
+        summary = "the nightly copy of the family-history originals to tower failed";
+        threshold = 0;
+        description = ''
+          family-archive-mirror.service on doc1 exited non-zero: the tower
+          copy (and so the off-site backup) is a day or more behind.
+          `journalctl -u family-archive-mirror.service -n 50` says why:
+          the disk not mounted, tower unreachable, or more deletions than
+          ${toString cfg.mirror.maxDelete} in one night (it then copies
+          nothing; check they are meant, then run `family-archive-mirror
+          --allow-deletes` as ${cfg.mirror.user}). Re-run: `sudo systemctl
+          start family-archive-mirror.service`.
+        '';
+      };
     };
   };
 }
