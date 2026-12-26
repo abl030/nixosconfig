@@ -243,6 +243,9 @@ in {
         "/" = {
           proxyPass = lib.mkForce null;
           return = "301 ${cfg.movedTo}$request_uri";
+          # Only redirects, so localProxy's proxy_set_header lines do nothing here,
+          # and without the recommended headers beside them gixy fails the build.
+          extraConfig = lib.mkForce "";
         };
         "= /dashboards/tank-thermal.html" = {
           proxyPass = "http://${cfg.upstreamHost}:${toString cfg.port}";

@@ -89,6 +89,14 @@ let
           internal;
           root               ${rootDir};
           proxy_set_header   Host "${origin.host}";
+          # Setting Host here drops the http-level forwarding headers. That is
+          # wanted (public origins should not see LAN client addresses), so blank
+          # them explicitly: nginx omits empty headers and gixy sees the intent.
+          proxy_set_header   X-Real-IP "";
+          proxy_set_header   X-Forwarded-For "";
+          proxy_set_header   X-Forwarded-Proto "";
+          proxy_set_header   X-Forwarded-Host "";
+          proxy_set_header   X-Forwarded-Server "";
           proxy_ssl_name     ${origin.host};
           proxy_ssl_server_name on;
           proxy_pass         https://${origin.host}${origin.prefix}$request_uri;
