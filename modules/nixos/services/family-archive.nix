@@ -66,7 +66,7 @@
       n=$(find "$src" -mindepth 1 -maxdepth 1 -type d -name 'S-*' | wc -l)
       [ "$n" -ge ${toString cfg.mirror.minFolders} ] || fail "only $n source folders in $src"
 
-      opts=(-rlt -og --chown=root:root "--chmod=D755,F644" --delete -e "ssh -o BatchMode=yes")
+      opts=(-rltp -og --chown=root:root "--chmod=D755,F644" --delete -e "ssh -o BatchMode=yes")
       # 24: a file vanished mid-run (a source removed while it copied).
       rc=0
       plan=$(rsync "''${opts[@]}" --dry-run --itemize-changes "$src/" "$target") || rc=$?
