@@ -1,6 +1,6 @@
 {
-  "epoch": 1798215462,
-  "timestamp": "2026-12-25T16:17:42Z",
+  "epoch": 1798300053,
+  "timestamp": "2026-12-26T15:47:33Z",
   "actor": "nix bot <acme@ablz.au>",
   "host": "proxmox-vm",
   "status": "partial_failure",
