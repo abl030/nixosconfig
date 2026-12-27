@@ -1029,11 +1029,11 @@
     "yt-dlp-src": {
       "flake": false,
       "locked": {
-        "lastModified": 1797968655,
-        "narHash": "sha256-hNnIQ5vJqG0yae9n0wHZsQqxk/+X9rCEq0GVtydjU70=",
+        "lastModified": 1798328374,
+        "narHash": "sha256-PfiH6UaueUOCI6ZCQKmF8QHe3/I60BYiPHFjVqGWS5s=",
         "owner": "yt-dlp",
         "repo": "yt-dlp",
-        "rev": "525b8ebc637f3b8c85172755d6a606bd741b4080",
+        "rev": "526601c4a3910b18638c9def33cb677dfa901317",
         "type": "github"
       },
       "original": {
