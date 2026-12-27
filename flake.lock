@@ -499,11 +499,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1798198005,
-        "narHash": "sha256-t14xMSez8GbHLJc1ZN+X1s1xQcZmaor+Tbjhg5WeeJ0=",
+        "lastModified": 1798301337,
+        "narHash": "sha256-mMkFI51qykggKq8Ad/dP+o3ezpJrFj6h3aGl+RGw6tU=",
         "owner": "NixOS",
         "repo": "nixos-hardware",
-        "rev": "59f3954e7d118fec6b5e002821e36bbf5d246bab",
+        "rev": "c9ac4ad6463f8ad06d145ba850c41260a1048df6",
         "type": "github"
       },
       "original": {
@@ -846,11 +846,11 @@
         "systems": "systems_5"
       },
       "locked": {
-        "lastModified": 1797760855,
-        "narHash": "sha256-SSC3MIplF+aBU1MxF87WZVmNolPAfC3zJ1uSGX0pKBE=",
+        "lastModified": 1798369371,
+        "narHash": "sha256-G25JXSMhw4XQcTREh7YWob7jAt6KvJ2tV8obz+8WPeQ=",
         "owner": "Gerg-L",
         "repo": "spicetify-nix",
-        "rev": "67e42004ace9d2f0b7ced130b0ee7ffd40ea88a9",
+        "rev": "b2b934c6e904ef3dfb7096f5f3be625f5fe579f5",
         "type": "github"
       },
       "original": {
@@ -967,11 +967,11 @@
     "trackerslist": {
       "flake": false,
       "locked": {
-        "lastModified": 1798240176,
-        "narHash": "sha256-Hg5+rKljfSGZEufZjzhnB7wR8EpyEwTez1HAnEqaaAQ=",
+        "lastModified": 1798326565,
+        "narHash": "sha256-j7E4lF1AXAUi4EZovgopI3Fj+OET5JWJDSp6FkgPlxk=",
         "owner": "ngosang",
         "repo": "trackerslist",
-        "rev": "0bc243791fe4d055a64d2fd088a057bc9e790ad6",
+        "rev": "0cfa4273e4680dd1ff69d6ff523c553fb3e975aa",
         "type": "github"
       },
       "original": {
