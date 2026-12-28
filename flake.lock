@@ -78,11 +78,11 @@
     "claude-plugin-compound-engineering": {
       "flake": false,
       "locked": {
-        "lastModified": 1798383329,
-        "narHash": "sha256-QITTvGorghcc9uVAae5gCLMciZS1ndSAtrBwBKJMhD4=",
+        "lastModified": 1798441195,
+        "narHash": "sha256-8PhNrSuqWT7kq5fBfMAKMsVThGahQW1mfzkb3KwcIfc=",
         "owner": "EveryInc",
         "repo": "compound-engineering-plugin",
-        "rev": "3caca6887f0f81651556f5c6479b7c314343cfe7",
+        "rev": "968d5ad445a5f8d4844f3174a0834606cf334373",
         "type": "github"
       },
       "original": {
