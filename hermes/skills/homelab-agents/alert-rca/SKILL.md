@@ -1,7 +1,7 @@
 ---
 name: alert-rca
 description: "Use when homelab alerts need RCA. Diagnose read-only."
-version: 1.0.18
+version: 1.0.20
 metadata:
   hermes:
     tags: [homelab, alerting, rca, nixosconfig, pr]
@@ -43,10 +43,15 @@ error before broad investigation when `session_search` is available. For generic
 wrapper alerts such as `systemd unit failed`, search by the full unit name, its
 normalized service/probe display name, the target hostname, and the causal journal
 signature; the wrapper title can hide a repeat of an already diagnosed path-level
-incident. For a recently diagnosed repeat, use the prior RCA as a hypothesis, then
-run only the minimum current probes needed to prove whether the same condition
-persists; do not redo broad discovery or invent a new fix merely because another
-alert fired.
+incident. Correlate repeats by the exact systemd `InvocationID`, candidate/input
+revision, and retained artifact path when those are available. If a prior RCA for
+that exact execution already completed, do not repeat discovery or reproduction:
+verify that the same invocation is still failed, read the timer's next trigger,
+remeasure current dependent-service health, and send a compact repeat RCA that
+preserves the prior diagnosis and disposition. For any other recently diagnosed
+repeat, use the prior RCA as a hypothesis, then run only the minimum current probes
+needed to prove whether the same condition persists; do not redo broad discovery
+or invent a new fix merely because another alert fired.
 Report how long the condition has persisted and preserve the prior operator
 disposition or manual action unless current evidence materially changes it. Carry
 forward the disposition, not stale measurements or consumer attribution: remeasure
@@ -121,7 +126,11 @@ transcript with thousands of identifiers while hiding the verdict. Do not use a
 broad keyword filter such as `grep -E 'ffmpeg|error'` on package-install or
 container-startup logs: download lines can contain complete signed query strings.
 Select exact service verdict lines with a bounded Python filter, or redact every URL
-query as `?<redacted>` before returning the stream.
+query as `?<redacted>` before returning the stream. When the sanitizer must read a
+pipe, use `python3 -c '...'` or a script file; never write
+`producer | python3 - <<'PY'`, because the here-document replaces Python's stdin,
+leaves the producer unread, and commonly ends the probe with SIGPIPE instead of
+sanitized evidence.
 
 **pfSense is the exception:** load the `pfsense` skill before its first probe and
 use its MCP tools exclusively. Never SSH, SCP, or run a shell command against the
@@ -177,6 +186,9 @@ For other alerts, classify the alert:
   self-healing. No PR needed.
 - **External** — upstream service down, DNS issue, cert expiry. May need
   manual intervention but not a nixosconfig PR.
+- **Actionable** — an application/operator-owned workload policy or manual
+  remediation is required outside nixosconfig. State the exact action and do not
+  open a nixosconfig PR.
 - **Hardware** — disk failure, memory error. Needs physical intervention.
 
 ## PR Workflow (only for config issues)

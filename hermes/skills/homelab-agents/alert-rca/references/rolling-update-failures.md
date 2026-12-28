@@ -9,14 +9,18 @@ python3 - "$artifact/build.log" <<'PY'
 from pathlib import Path
 import re, sys
 lines = Path(sys.argv[1]).read_text(errors="replace").splitlines()
+seen = set()
 for i, line in enumerate(lines):
     match = re.match(r"error: Cannot build '(/nix/store/[^']+\.drv)'\.", line)
     if match and i + 1 < len(lines) and "Reason: builder failed" in lines[i + 1]:
-        print(match.group(1))
+        drv = match.group(1)
+        if drv not in seen:
+            print(drv)
+            seen.add(drv)
 PY
 ```
 
-Run `nix log <drv>` for every extracted root, even when the retained build log includes a short tail; the auto-hold journal and final system errors are transaction evidence, not substitutes for each builder's own log.
+Deduplicate exact derivation paths while preserving first-seen order: Nix can print the same builder failure more than once as separate dependency branches unwind, and counting those lines as independent roots overstates the incident. Run `nix log <drv>` for every unique extracted root, even when the retained build log includes a short tail; the auto-hold journal and final system errors are transaction evidence, not substitutes for each builder's own log. On a later execution that produces the same derivation paths, cached daemon logs can confirm the deterministic failure signatures but cannot prove that the new transaction reached them; use the new artifact and updater journal to prove the current attempt, rollback, and deployment disposition.
 
 Test ownership in this order:
 
