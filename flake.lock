@@ -967,11 +967,11 @@
     "trackerslist": {
       "flake": false,
       "locked": {
-        "lastModified": 1798326565,
-        "narHash": "sha256-j7E4lF1AXAUi4EZovgopI3Fj+OET5JWJDSp6FkgPlxk=",
+        "lastModified": 1798412969,
+        "narHash": "sha256-928I2RFM9RwYKXZo2u23eb3/VBqLUhV6QPxaF1Gmx+Q=",
         "owner": "ngosang",
         "repo": "trackerslist",
-        "rev": "0cfa4273e4680dd1ff69d6ff523c553fb3e975aa",
+        "rev": "c8d588941545164cda8cbd0b17a2292e388d104c",
         "type": "github"
       },
       "original": {
