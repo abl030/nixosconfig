@@ -163,12 +163,15 @@
     else familyCommand;
 
   # The served headers, per location (a nested add_header drops the
-  # parent's). Both sites serve exactly these.
+  # parent's). Both sites serve exactly these. Everything but the map tiles
+  # carries Cache-Tag "site" (Cloudflare strips it), which is what a publish
+  # purges: tile URLs carry a version, so tiles stay at the edge.
   siteLocations = {
     "/" = {
       tryFiles = "$uri $uri/index.html =404";
       extraConfig = ''
         add_header Cache-Control "public, max-age=300, s-maxage=86400" always;
+        add_header Cache-Tag site always;
         add_header X-Content-Type-Options nosniff always;
         add_header Referrer-Policy same-origin always;
       '';
@@ -177,11 +180,23 @@
     "~ ^/(o|images|api/dump)/" = {
       extraConfig = ''
         add_header Cache-Control "public, max-age=86400, s-maxage=2592000" always;
+        add_header Cache-Tag site always;
         add_header X-Content-Type-Options nosniff always;
         add_header Referrer-Policy same-origin always;
         # /o/ may hold saved third-party pages: no scripts, forms or
         # same-origin access, as on the private site.
         add_header Content-Security-Policy "sandbox; default-src 'none'; img-src data: 'self'; style-src 'unsafe-inline' data:; font-src data:; media-src 'self'" always;
+      '';
+    };
+    # Aerial map tiles: small files, a screenful at a time, so they have
+    # their own limits. No "always": a refusal or a missing tile must not be
+    # kept for a month.
+    "~ ^/tiles/[0-9]+/[0-9]+/[0-9]+/[0-9]+\\.webp$" = {
+      extraConfig = ''
+        limit_req zone=tiles burst=600 nodelay;
+        limit_conn tileconn 64;
+        add_header Cache-Control "public, max-age=2592000, s-maxage=2592000";
+        add_header X-Content-Type-Options nosniff always;
       '';
     };
     "~ /\\.".return = "404";
@@ -395,6 +410,8 @@ in {
             }
             limit_req_zone $visitor zone=perip:10m rate=20r/s;
             limit_conn_zone $visitor zone=perconn:10m;
+            limit_req_zone $visitor zone=tiles:10m rate=100r/s;
+            limit_conn_zone $visitor zone=tileconn:10m;
             limit_req_status 429;
             limit_conn_status 429;
             access_log off;

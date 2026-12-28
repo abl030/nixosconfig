@@ -103,7 +103,7 @@
           rsync_extra=()
           purge_token=${config.sops.secrets."family-public/cf-purge".path}
           purge_zone=${pub.cloudflareZoneId}
-          purge_body='{"purge_everything":true}'
+          purge_body='{"tags":["site"]}'
           ;;
         tainsh)
           ${tainshSelect}
@@ -144,9 +144,9 @@
       "''${ssh_cmd[@]}" publish@${pub.host} "''${remote_prefix}activate"
 
       # Cloudflare holds pages a day at the edge and the asset URLs carry no
-      # version, so a new release purges the site (the whole
-      # barrett-lennard.com zone; on ablz.au only the tainsh host). The
-      # tokens can only purge.
+      # version, so a new release purges the site: on barrett-lennard.com
+      # what the guest tags "site", which is all but the versioned map tiles;
+      # on ablz.au the tainsh host. The tokens can only purge.
       echo "purge Cloudflare cache"
       curl -fsS -X POST -H 'Content-Type: application/json' \
         -H @<(printf 'Authorization: Bearer %s\n' "$(cat "$purge_token")") \
