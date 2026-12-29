@@ -29,23 +29,11 @@
   "secrets/hosts/doc2/beancount-deploy-key:data": {
     "todo": "no recipe yet"
   },
-  "secrets/hosts/doc2/book-trials-bootstrap.json:bookkeep": {
-    "recipe": "bookkeep-admin-password"
-  },
   "secrets/hosts/doc2/book-trials-bootstrap.json:chaptarr": {
     "recipe": "chaptarr-admin-password"
   },
   "secrets/hosts/doc2/book-trials-bootstrap.json:readmeabook": {
     "recipe": "readmeabook-admin-password"
-  },
-  "secrets/hosts/doc2/bookkeep.env:BOOKKEEP_SECRET_KEY": {
-    "exempt": "derives bookkeep's Fernet key; rotating it makes stored encrypted fields unreadable"
-  },
-  "secrets/hosts/doc2/bookkeep.env:PGPASSWORD": {
-    "rotated": "by hand 2026-12-06, nixosconfig e918f835; no recipe yet"
-  },
-  "secrets/hosts/doc2/bookkeep.env:POSTGRES_PASSWORD": {
-    "rotated": "by hand 2026-12-06, nixosconfig e918f835; no recipe yet"
   },
   "secrets/hosts/doc2/bookorbit-bootstrap.json:opds_password": {
     "todo": "no recipe yet"

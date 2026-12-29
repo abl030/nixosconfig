@@ -57,6 +57,14 @@ in {
       format = "dotenv";
       mode = "0400";
     };
+    # Operator recovery record for the ReadMeABook and Chaptarr logins, read by
+    # scripts/secret-rotation; never mounted into a container.
+    sops.secrets."book-trials/bootstrap" = {
+      sopsFile = config.homelab.secrets.sopsFile "book-trials-bootstrap.json";
+      format = "json";
+      key = "";
+      mode = "0400";
+    };
     containers.readmeabook-db = db.containerConfig;
     systemd.tmpfiles.rules =
       (map (p: "d ${cfg.dataDir}/${p} 0750 readmeabook readmeabook - -") ["config" "cache" "redis" "downloads"])

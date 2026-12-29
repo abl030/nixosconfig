@@ -1,4 +1,4 @@
-# BookOrbit ebook library and reader over the read-only Calibre files.
+# BookOrbit library and reader over the read-only ebook and audiobook files.
 # Successor to Booklore. See docs/wiki/services/bookorbit.md.
 {
   config,
@@ -9,6 +9,7 @@
   cfg = config.homelab.services.bookorbit;
   image = "ghcr.io/bookorbit/bookorbit:latest";
   existing = "/mnt/data/Media/Books/Calibre LIbrary";
+  audiobooks = "/mnt/data/Media/Books/Audiobooks";
   envSecret = config.sops.secrets.bookorbit-env.path;
   db = import ../lib/mk-pg-container.nix {
     inherit pkgs;
@@ -81,7 +82,7 @@ in {
         LIBRARY_BROWSE_ROOT = "/books";
       };
       # Upstream supports NFS libraries only when mounted read-only.
-      volumes = ["${cfg.dataDir}/data:/data" "/mnt/bookorbit-existing:/books/existing:ro"];
+      volumes = ["${cfg.dataDir}/data:/data" "/mnt/bookorbit-existing:/books/existing:ro" "/mnt/bookorbit-audiobooks:/books/audiobooks:ro"];
       # Run as the app user, not remapped root: virtiofs ignores a remapped
       # root's DAC_OVERRIDE, so the root entrypoint cannot write /data. The
       # entrypoint supports this and then needs no capabilities.
@@ -99,11 +100,11 @@ in {
       after = ["container@bookorbit-db.service"];
       requires = ["container@bookorbit-db.service"];
       restartTriggers = [config.systemd.units."container@bookorbit-db.service".unit envSecret];
-      unitConfig.RequiresMountsFor = [cfg.dataDir "\"${existing}\""];
+      unitConfig.RequiresMountsFor = [cfg.dataDir "\"${existing}\"" audiobooks];
       serviceConfig = {
         TemporaryFileSystem = "/mnt";
         BindPaths = [cfg.dataDir];
-        BindReadOnlyPaths = ["\"${existing}\":/mnt/bookorbit-existing"];
+        BindReadOnlyPaths = ["\"${existing}\":/mnt/bookorbit-existing" "${audiobooks}:/mnt/bookorbit-audiobooks"];
       };
     };
     homelab.podman.containers = [

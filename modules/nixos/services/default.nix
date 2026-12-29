@@ -38,7 +38,6 @@
     ./shelfarr-calibre.nix
     ./chaptarr.nix
     ./bookorbit.nix
-    ./bookkeep.nix
     ./readmeabook.nix
     ./storyteller.nix
     ./atuin.nix

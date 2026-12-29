@@ -7,7 +7,7 @@
       (set ReadMeABook's Prowlarr API key if given, then list indexers through it)
 
 Credentials come only from files and go only into HTTPS request bodies/headers;
-nothing secret is printed. Apps: chaptarr, bookkeep,
+nothing secret is printed. Apps: chaptarr,
 readmeabook, storyteller, shelfarr (check only). chaptarr's change needs CHAPTARR_APIKEY_FILE (API key file).
 docs/wiki/infrastructure/secret-rotation.md
 """
@@ -22,7 +22,6 @@ import urllib.request
 
 URL = {
     "chaptarr": "https://chaptarr.ablz.au",
-    "bookkeep": "https://bookkeep.ablz.au",
     "readmeabook": "https://readmeabook.ablz.au",
     "storyteller": "https://storyteller.ablz.au",
     "shelfarr": "https://shelfarr.ablz.au",
@@ -95,8 +94,7 @@ def login(app, user, pw):
         if code in (400, 401, 403):
             return None
         raise RuntimeError(f"storyteller token HTTP {code}")
-    path = {"bookkeep": "/api/auth/login",
-            "readmeabook": "/api/auth/local/login"}[app]
+    path = {"readmeabook": "/api/auth/local/login"}[app]
     code, _, body = req("POST", base + path, {"username": user, "password": pw})
     if code == 200:
         d = json.loads(body)
@@ -127,10 +125,7 @@ def change(app, user, old, new):
     if not tok:
         raise RuntimeError("old password refused")
     ha = {"Authorization": "Bearer " + tok}
-    if app == "bookkeep":
-        code, _, _ = req("PUT", base + "/api/users/me/password",
-                         {"current_password": old, "new_password": new}, headers=ha)
-    elif app == "storyteller":
+    if app == "storyteller":
         # Storyteller's only password change is a Next.js server action; its
         # PUT /api/v2/user stores the fields it is given, so send the argon2
         # hash made by Storyteller's own argon2 module (STORYTELLER_HASH_FILE).

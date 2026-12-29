@@ -1,7 +1,7 @@
 # shellcheck shell=bash
 # shellcheck disable=SC2154 # $src, $wt, $OLD, $NEW come from scripts/rotate-secret
 # Shared by the doc2 book-trial login recipes (chaptarr,
-# bookkeep, readmeabook). Each value in book-trials-bootstrap.json was
+# readmeabook). Each value in book-trials-bootstrap.json was
 # the app's first-run admin password and is still the live login (checked
 # 2026-12-06); the apps read nothing from sops (the rendered
 # /run/secrets/book-trials/bootstrap is an operator recovery record), so the

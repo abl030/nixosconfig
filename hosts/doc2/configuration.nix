@@ -365,7 +365,6 @@
       # docs/wiki/services/book-platform-exploration.md
       chaptarr.enable = true;
       bookorbit.enable = true;
-      bookkeep.enable = true;
       readmeabook.enable = true;
       storyteller.enable = true;
       # Browse the source audiobook library and stream card ZIPs on demand.

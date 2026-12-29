@@ -16,7 +16,6 @@ def main() -> None:
     app, data_dir, port = sys.argv[1:]
     uid, state, endpoint = {
         "chaptarr": (2021, "/config", "/ping"),
-        "bookkeep": (2023, "/app/data", "/health"),
         "bookorbit": (2027, "/data", "/api/v1/health"),
         "readmeabook": (2024, "/app/config", "/api/health"),
     }[app]
@@ -62,9 +61,9 @@ def main() -> None:
             connection.close()
     else:
         env = dict(line.split("=", 1) for line in pathlib.Path(f"/run/secrets/{app}-env").read_text().splitlines() if "=" in line and not line.startswith("#"))
-        host = {"bookkeep": "10.20.0.25", "bookorbit": "10.20.0.29", "readmeabook": "10.20.0.27"}[app]
+        host = {"bookorbit": "10.20.0.29", "readmeabook": "10.20.0.27"}[app]
         connection = psycopg2.connect(host=host, user=app, password=env["POSTGRES_PASSWORD"], dbname=app, connect_timeout=5, options="-c statement_timeout=10000")
-        table, column = ("app_settings", "key") if app in {"bookkeep", "bookorbit"} else ("configuration", "key")
+        table, column = ("app_settings", "key") if app == "bookorbit" else ("configuration", "key")
         try:
             with connection.cursor() as cursor:
                 cursor.execute(f'SELECT COUNT(*) FROM "{table}"')
