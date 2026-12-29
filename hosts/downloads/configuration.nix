@@ -17,14 +17,15 @@
   scratch = "/srv/downloads";
   servarr = ["192.168.1.4"];
   doc2 = ["192.168.1.35" "192.168.1.36"]; # one host, two NICs
-  # Per importer, only the folders it reads. Radarr and Sonarr copy torrents
-  # (qBittorrent keeps seeding) and move usenet files. Shelfarr copies both;
+  # Per importer, only the folders it reads. Radarr and Sonarr copy torrents that
+  # still seed, but move one that already hit its seed limit, so they need rw
+  # (ro made that move fail and retry forever). Usenet files are moved. Shelfarr copies both;
   # ReadMeABook writes tagging scratch files next to its own downloads.
   exports = [
     {
       path = "torrent";
       hosts = servarr;
-      mode = "ro";
+      mode = "rw";
     }
     {
       path = "usenet";

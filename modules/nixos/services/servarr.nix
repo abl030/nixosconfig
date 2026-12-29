@@ -71,10 +71,11 @@ in {
     # Host admin joins the media group so they can inspect the library without sudo.
     users.users.${hostConfig.user}.extraGroups = [cfg.mediaGroup];
 
-    # Finished downloads live on the downloads VM's NVMe: torrents read-only (the
-    # *arr copy them and qBittorrent keeps seeding), usenet writable (they move it).
+    # Finished downloads live on the downloads VM's NVMe: both writable. The
+    # *arr copy a torrent that still seeds, but move one that reached its seed limit
+    # before import; read-only made that move fail and recopy the file every 90 s.
     homelab.mounts.downloads = {
-      torrent = "ro";
+      torrent = "rw";
       usenet = "rw";
     };
     # Both clients sit behind one gateway address and both report /downloads. The
