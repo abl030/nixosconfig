@@ -1,7 +1,7 @@
 # shellcheck shell=bash
 # shellcheck disable=SC2154 # $src, $wt, $OLD, $NEW come from scripts/rotate-secret
-# Shared by the doc2 book-trial login recipes (chaptarr, booklore, booklore
-# OPDS, bookkeep, readmeabook). Each value in book-trials-bootstrap.json was
+# Shared by the doc2 book-trial login recipes (chaptarr,
+# bookkeep, readmeabook). Each value in book-trials-bootstrap.json was
 # the app's first-run admin password and is still the live login (checked
 # 2026-12-06); the apps read nothing from sops (the rendered
 # /run/secrets/book-trials/bootstrap is an operator recovery record), so the
@@ -44,7 +44,7 @@ new_value() {
   (umask 077 && openssl rand -base64 48 | tr -dc 'A-Za-z0-9' | head -c 40 > "$NEW")
 }
 
-# Extra environment for _book_auth.py change (chaptarr API key, OPDS admin).
+# Extra environment for _book_auth.py change (chaptarr API key).
 _bt_change_env() { :; }
 
 verify() { _bt_verify_change; }
@@ -57,7 +57,7 @@ _bt_verify_change() {
   _bt_change_env || return 1
   r=$(python3 -I "$BT_AUTH" change "$BT_KIND" "$u" "$OLD" "$NEW")
   [ "$r" = changed ] || { echo "$BT_TITLE: password change: $r" >&2; return 1; }
-  # Booklore refused the new login right after the change once (2026-12-06),
+  # One app refused the new login right after the change once (2026-12-06),
   # then accepted it; give the app a moment.
   for _ in 1 2 3 4 5 6; do
     r=$(_bt_check "$u" "$NEW")

@@ -1,4 +1,4 @@
-# Overseerr-like trial paired with Booklore and ABS. See book-platform-exploration.md.
+# Overseerr-like trial paired with ABS. See book-platform-exploration.md.
 {
   config,
   lib,

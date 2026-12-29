@@ -32,10 +32,6 @@
   "secrets/hosts/doc2/book-trials-bootstrap.json:bookkeep": {
     "recipe": "bookkeep-admin-password"
   },
-  "secrets/hosts/doc2/book-trials-bootstrap.json:booklore": {
-    "recipe": "booklore-admin-password",
-    "also": "opds_password: booklore-opds-password"
-  },
   "secrets/hosts/doc2/book-trials-bootstrap.json:chaptarr": {
     "recipe": "chaptarr-admin-password"
   },
@@ -49,12 +45,6 @@
     "rotated": "by hand 2026-12-06, nixosconfig e918f835; no recipe yet"
   },
   "secrets/hosts/doc2/bookkeep.env:POSTGRES_PASSWORD": {
-    "rotated": "by hand 2026-12-06, nixosconfig e918f835; no recipe yet"
-  },
-  "secrets/hosts/doc2/booklore.env:DATABASE_PASSWORD": {
-    "rotated": "by hand 2026-12-06, nixosconfig e918f835; no recipe yet"
-  },
-  "secrets/hosts/doc2/booklore.env:MYSQL_PASSWORD": {
     "rotated": "by hand 2026-12-06, nixosconfig e918f835; no recipe yet"
   },
   "secrets/hosts/doc2/bookorbit-bootstrap.json:opds_password": {

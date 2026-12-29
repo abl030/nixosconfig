@@ -7,11 +7,10 @@
       (set ReadMeABook's Prowlarr API key if given, then list indexers through it)
 
 Credentials come only from files and go only into HTTPS request bodies/headers;
-nothing secret is printed. Apps: chaptarr, booklore, booklore-opds, bookkeep,
+nothing secret is printed. Apps: chaptarr, bookkeep,
 readmeabook, storyteller, shelfarr (check only). chaptarr's change needs CHAPTARR_APIKEY_FILE (API key file).
 docs/wiki/infrastructure/secret-rotation.md
 """
-import base64
 import html
 import json
 import os
@@ -23,8 +22,6 @@ import urllib.request
 
 URL = {
     "chaptarr": "https://chaptarr.ablz.au",
-    "booklore": "https://booklore.ablz.au",
-    "booklore-opds": "https://booklore.ablz.au",
     "bookkeep": "https://bookkeep.ablz.au",
     "readmeabook": "https://readmeabook.ablz.au",
     "storyteller": "https://storyteller.ablz.au",
@@ -75,14 +72,6 @@ def login(app, user, pw):
         if code in (302, 303) and "loginFailed" in loc:
             return None
         raise RuntimeError(f"chaptarr login HTTP {code}")
-    if app == "booklore-opds":
-        tok = base64.b64encode(f"{user}:{pw}".encode()).decode()
-        code, _, _ = req("GET", base + "/api/v1/opds", headers={"Authorization": "Basic " + tok})
-        if code == 200:
-            return True
-        if code == 401:
-            return None
-        raise RuntimeError(f"opds HTTP {code}")
     if app == "shelfarr":
         # Rails form login: session cookie + CSRF token from the login page.
         code, hdr, body = req("GET", base + "/session/new")
@@ -106,7 +95,7 @@ def login(app, user, pw):
         if code in (400, 401, 403):
             return None
         raise RuntimeError(f"storyteller token HTTP {code}")
-    path = {"booklore": "/api/v1/auth/login", "bookkeep": "/api/auth/login",
+    path = {"bookkeep": "/api/auth/login",
             "readmeabook": "/api/auth/local/login"}[app]
     code, _, body = req("POST", base + path, {"username": user, "password": pw})
     if code == 200:
@@ -134,44 +123,11 @@ def change(app, user, old, new):
         if code not in (200, 202):
             raise RuntimeError(f"PUT config/host HTTP {code}")
         return
-    if app == "booklore-opds":
-        admin_user, admin_pw = read(os.environ["BOOKLORE_ADMIN_USER_FILE"]), read(os.environ["BOOKLORE_ADMIN_PASSWORD_FILE"])
-        tok = login("booklore", admin_user, admin_pw)
-        if not tok:
-            raise RuntimeError("booklore admin login refused")
-        ha = {"Authorization": "Bearer " + tok}
-        code, _, body = req("GET", base + "/api/v2/opds-users", headers=ha)
-        if code != 200:
-            raise RuntimeError(f"GET opds-users HTTP {code}")
-        users = [u for u in json.loads(body) if u.get("username") == user]
-        if len(users) != 1:
-            raise RuntimeError(f"{len(users)} OPDS users with that name")
-        u = users[0]
-        sort = u.get("sortOrder")
-        # No password update exists for OPDS users: delete, then recreate with
-        # the same name and sort order; recreate with the old value on failure.
-        code, _, _ = req("DELETE", f"{base}/api/v2/opds-users/{u['id']}", headers=ha)
-        if code not in (200, 204):
-            raise RuntimeError(f"DELETE opds user HTTP {code}")
-        body = {"username": user, "password": new}
-        if sort:
-            body["sortOrder"] = sort
-        code, _, _ = req("POST", base + "/api/v2/opds-users", body, headers=ha)
-        if code not in (200, 201):
-            body["password"] = old
-            code2, _, _ = req("POST", base + "/api/v2/opds-users", body, headers=ha)
-            raise RuntimeError(f"recreate OPDS user HTTP {code}; restored old: HTTP {code2}")
-        return
     tok = login(app, user, old)
     if not tok:
         raise RuntimeError("old password refused")
     ha = {"Authorization": "Bearer " + tok}
-    if app == "booklore":
-        body = {"currentPassword": old, "newPassword": new}
-        code, _, _ = req("PUT", base + "/api/v1/users/change-password", body, headers=ha)
-        if code == 405:
-            code, _, _ = req("POST", base + "/api/v1/users/change-password", body, headers=ha)
-    elif app == "bookkeep":
+    if app == "bookkeep":
         code, _, _ = req("PUT", base + "/api/users/me/password",
                          {"current_password": old, "new_password": new}, headers=ha)
     elif app == "storyteller":
@@ -216,31 +172,6 @@ def rmab_prowlarr(admin_user, admin_pw, key_file):
         raise RuntimeError(f"RMAB -> Prowlarr indexers HTTP {code}")
 
 
-def bookkeep_server(admin_user, admin_pw, booklore_user, new_file):
-    """Bookkeep's stored Booklore login: optionally set its password from
-    new_file (which clears Bookkeep's cached tokens), then make Bookkeep
-    authenticate to Booklore afresh by listing that server's books."""
-    base = URL["bookkeep"]
-    tok = login("bookkeep", admin_user, admin_pw)
-    if not tok:
-        raise RuntimeError("bookkeep admin login refused")
-    ha = {"Authorization": "Bearer " + tok}
-    code, _, body = req("GET", base + "/api/booklore/", headers=ha)
-    if code != 200:
-        raise RuntimeError(f"GET booklore servers HTTP {code}")
-    servers = [s for s in json.loads(body) if s.get("username") == booklore_user]
-    if len(servers) != 1:
-        raise RuntimeError(f"{len(servers)} bookkeep Booklore servers use that account")
-    sid = servers[0]["id"]
-    if new_file:
-        code, _, _ = req("PUT", f"{base}/api/booklore/{sid}", {"password": read(new_file)}, headers=ha)
-        if code != 200:
-            raise RuntimeError(f"PUT booklore server HTTP {code}")
-    code, _, _ = req("GET", f"{base}/api/booklore/{sid}/books", headers=ha)
-    if code != 200:
-        raise RuntimeError(f"bookkeep -> Booklore books HTTP {code}")
-
-
 def main():
     action, app = sys.argv[1], sys.argv[2]
     user = read(sys.argv[3])
@@ -252,9 +183,6 @@ def main():
             print("changed")
         elif action == "rmab-prowlarr":
             rmab_prowlarr(user, read(sys.argv[4]), sys.argv[5] if len(sys.argv) > 5 else None)
-            print("ok")
-        elif action == "bookkeep-server":
-            bookkeep_server(user, read(sys.argv[4]), read(sys.argv[5]), sys.argv[6] if len(sys.argv) > 6 else None)
             print("ok")
         else:
             sys.exit("usage: _book_auth.py check|change ...")

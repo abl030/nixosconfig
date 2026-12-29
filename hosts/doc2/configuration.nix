@@ -364,7 +364,6 @@
       # Parallel LAN-only evaluations; production Shelfarr remains available.
       # docs/wiki/services/book-platform-exploration.md
       chaptarr.enable = true;
-      booklore.enable = true;
       bookorbit.enable = true;
       bookkeep.enable = true;
       readmeabook.enable = true;
