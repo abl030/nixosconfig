@@ -172,7 +172,7 @@ curl -sG 'https://loki.ablz.au/loki/api/v1/query_range' \
 #   {host="doc2", unit="grafana.service"} |~ "fromAlert=true"
 ```
 
-Pings with no Loki trail (Kuma flaps → `https://kuma.ablz.au`; Domain-Monitor app 3
+Pings with no Loki trail (Kuma flaps → `https://status.ablz.au`; Domain-Monitor app 3
 → `dig` / `openssl s_client`; Proxmox app 1; Tower app 2; KopiaMum app 5) are exactly
 what `gotify-triage` is for — Loki won't have them.
 
@@ -201,7 +201,7 @@ For everything else, cross-reference with Loki / journalctl to find the actual r
 
 Common cross-reference patterns:
 - App 7 (claude) titled `[critical|warning] <service> ...` → alert-bridge rule, defined in `modules/nixos/services/alert-bridge.nix`. Query Loki for the service's unit log in the ±5 min window around the ping.
-- App 4 (Uptime-Kuma) → query Loki for the matching service over Tailscale / nginx access logs; check `https://kuma.ablz.au` for the monitor's down/up timing if needed.
+- App 4 (Uptime-Kuma) → query Loki for the matching service over Tailscale / nginx access logs; check `https://status.ablz.au` for the monitor's down/up timing if needed.
 - App 3 (Domain-Monitor) → DNS / cert expiry; check the domain in question with `dig` / `openssl s_client`.
 - App 7 titled `rolling flake update failed` → already covered by Step 1 query C; don't double-report.
 - App 7 titled `nixos-upgrade failed on <host>` → already covered by Step 1 query A; don't double-report.
@@ -431,6 +431,7 @@ stream). doc1 itself: `sudo fleet-update`. See CLAUDE.md deploy rules — never
 - **`delivered to Hermes RCA` in the diagnose journal line** (normal since 2026-09-09) → no `**Classification**` block will appear in Loki for that host. The diagnosis is Hermes' Gotify RCA and, when mechanical, a Forgejo PR (Step 1c). Only the fallback path (Hermes webhook down) prints a local claude verdict to the journal; the same holds for the rolling summary lines.
 - **`claude triage unavailable`** appears in the Loki output → the host has not been bootstrapped (no `~/.claude.json` for the service user yet), or the claude OAuth token expired, or the network was down at triage time. The raw log tail is included instead. Tell the user the host needs a one-time `sudo -u <user> --login claude` bootstrap if the message has fired more than once.
 - **No Loki results for a host that you know failed** → the diagnose unit itself failed to start. Query `{host="<h>"} |~ "nixos-upgrade-diagnose"` to find the systemd-level error.
+- **An RCA calls a build failure "transient"** → compare the failed `.drv` paths across the last few `/var/lib/rolling-flake-update/failures/*-core/build.log`. The same derivation failing on several nights is not transient, even when the log shows a DNS or download error: a build that downloads inside the Nix sandbox always fails that way (llama-cpp's shaderc fetch, 2026-12-25 to 28).
 - **rolling-flake-update fires `transient` repeatedly** → flake-update is rate-limited or hitting upstream throttling. Check the actual `rolling_flake_update.sh` output, not just claude's summary.
 - **`epimetheus` and `framework` are usually asleep overnight.** SSH timeouts to those hosts during morning triage are expected — they suspend after idle and don't run the nightly timer until they're woken. If a host hasn't shipped journal lines since yesterday evening, treat it as "didn't run" rather than "failed silently". Don't block triage on reaching them; use Loki labels (`host="<h>"`) to confirm whether they ingested anything overnight before chasing SSH. **To wake epi for a manual rebuild or live debug, send a WOL packet from doc1 directly — `wakeonlan 18:c0:4d:65:86:e8` works fine from any LAN host (no need to hop through caddy). Give it ~20s, then SSH in.**
 - **Persistent timer catchup race.** When a sleeping host wakes after missing its scheduled nightly window, `Persistent=true` fires `nixos-upgrade.timer` immediately on resume. The "wait for DNS" gate (`autoupdate/update.nix`) passes as soon as resolv.conf has servers — typically within seconds — but outbound to `api.github.com` can still time out (curl 28 / "Timeout was reached") if the upstream link / Tailscale / DERP hasn't fully reconverged. Classify as **transient**; will succeed on next run once the host has been up for a while. Don't chase a fix for the GitHub fetch — the problem is the timer firing too eagerly post-resume, not the fetcher.
