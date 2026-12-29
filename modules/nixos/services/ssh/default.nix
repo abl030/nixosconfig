@@ -128,6 +128,10 @@ in {
         # base.nix via logind StopIdleSessionSec.)
         LoginGraceTime = 30;
 
+        # SSH-level compression has known cryptographic weaknesses and upstream is
+        # removing it (OpenSSH 10.7 notes). rsync -z and the like are unaffected.
+        Compression = false;
+
         # Cipher / KEX / MAC pin — ssh-audit "hardened" set, every entry verified
         # present in `ssh -Q` on the fleet's OpenSSH 10.3 (one flake.lock ⇒ no
         # cross-host version skew, so sshd can't fail to start on an unknown
@@ -136,14 +140,7 @@ in {
         # MaxAuthTries is deliberately left at the default 6: with password auth
         # off the brute-force win is marginal, and a lower cap breaks multi-key
         # ssh-agents (each offered key counts as one attempt).
-        KexAlgorithms = [
-          "mlkem768x25519-sha256"
-          "sntrup761x25519-sha512@openssh.com"
-          "curve25519-sha256"
-          "curve25519-sha256@libssh.org"
-          "diffie-hellman-group16-sha512"
-          "diffie-hellman-group18-sha512"
-        ];
+        KexAlgorithms = import ../../../../nix/lib/ssh-server-kex.nix;
         Ciphers = [
           "chacha20-poly1305@openssh.com"
           "aes256-gcm@openssh.com"

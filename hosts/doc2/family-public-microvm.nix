@@ -379,6 +379,8 @@ in {
             AllowTcpForwarding = false;
             AllowAgentForwarding = false;
             X11Forwarding = false;
+            Compression = false;
+            KexAlgorithms = import ../../nix/lib/ssh-server-kex.nix;
           };
         };
         systemd.services.sshd.unitConfig.RequiresMountsFor = [siteRoot];
