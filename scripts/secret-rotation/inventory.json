@@ -57,6 +57,30 @@
   "secrets/hosts/doc2/booklore.env:MYSQL_PASSWORD": {
     "rotated": "by hand 2026-12-06, nixosconfig e918f835; no recipe yet"
   },
+  "secrets/hosts/doc2/bookorbit-bootstrap.json:opds_password": {
+    "todo": "no recipe yet"
+  },
+  "secrets/hosts/doc2/bookorbit-bootstrap.json:opds_username": {
+    "config": "not a secret (identifier, path, URL or setting kept alongside secrets)"
+  },
+  "secrets/hosts/doc2/bookorbit-bootstrap.json:password": {
+    "todo": "no recipe yet"
+  },
+  "secrets/hosts/doc2/bookorbit-bootstrap.json:username": {
+    "config": "not a secret (identifier, path, URL or setting kept alongside secrets)"
+  },
+  "secrets/hosts/doc2/bookorbit.env:JWT_SECRET": {
+    "todo": "no recipe yet"
+  },
+  "secrets/hosts/doc2/bookorbit.env:MIGRATION_ENCRYPTION_KEY": {
+    "exempt": "encrypts stored migration-source credentials; rotating it makes them unreadable"
+  },
+  "secrets/hosts/doc2/bookorbit.env:POSTGRES_PASSWORD": {
+    "todo": "no recipe yet"
+  },
+  "secrets/hosts/doc2/bookorbit.env:SETUP_BOOTSTRAP_TOKEN": {
+    "exempt": "first-run setup token; inert once an admin account exists"
+  },
   "secrets/hosts/doc2/cratedigger-pgpass.env:PGPASSWORD": {
     "rotated": "by hand 2026-12-06, nixosconfig e918f835; no recipe yet"
   },

@@ -19,6 +19,7 @@ def main() -> None:
         "chaptarr": (2021, "/config", "/ping"),
         "booklore": (2022, "/app/data", "/api/v1/healthcheck"),
         "bookkeep": (2023, "/app/data", "/health"),
+        "bookorbit": (2027, "/data", "/api/v1/health"),
         "readmeabook": (2024, "/app/config", "/api/health"),
     }[app]
     # Numeric --user alone leaves podman exec in GID 0. Match the real app group.
@@ -67,9 +68,9 @@ def main() -> None:
             connection = pymysql.connect(host="10.20.0.23", user=app, password=env["MYSQL_PASSWORD"], database=app, connect_timeout=5, read_timeout=10, write_timeout=10)
             table, column = "book", "id"
         else:
-            host = "10.20.0.25" if app == "bookkeep" else "10.20.0.27"
+            host = {"bookkeep": "10.20.0.25", "bookorbit": "10.20.0.29", "readmeabook": "10.20.0.27"}[app]
             connection = psycopg2.connect(host=host, user=app, password=env["POSTGRES_PASSWORD"], dbname=app, connect_timeout=5, options="-c statement_timeout=10000")
-            table, column = ("app_settings", "key") if app == "bookkeep" else ("configuration", "key")
+            table, column = ("app_settings", "key") if app in {"bookkeep", "bookorbit"} else ("configuration", "key")
         try:
             with connection.cursor() as cursor:
                 quote = "`" if app == "booklore" else '"'

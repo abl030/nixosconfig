@@ -365,6 +365,7 @@
       # docs/wiki/services/book-platform-exploration.md
       chaptarr.enable = true;
       booklore.enable = true;
+      bookorbit.enable = true;
       bookkeep.enable = true;
       readmeabook.enable = true;
       storyteller.enable = true;
