@@ -78,11 +78,11 @@
     "claude-plugin-compound-engineering": {
       "flake": false,
       "locked": {
-        "lastModified": 1798441195,
-        "narHash": "sha256-8PhNrSuqWT7kq5fBfMAKMsVThGahQW1mfzkb3KwcIfc=",
+        "lastModified": 1798556324,
+        "narHash": "sha256-BwfWOz3/nh5vU2rnNSXzDmyDhd0fObkQWH59C5ZpYks=",
         "owner": "EveryInc",
         "repo": "compound-engineering-plugin",
-        "rev": "968d5ad445a5f8d4844f3174a0834606cf334373",
+        "rev": "c2ed37e2708861806af4aa684bea635c818ef8dc",
         "type": "github"
       },
       "original": {
@@ -94,11 +94,11 @@
     "claude-plugin-ha-skills": {
       "flake": false,
       "locked": {
-        "lastModified": 1798319524,
-        "narHash": "sha256-DgUbKQWKXG60cC4s1SA3xJb3lzIjEkf0mT+30SUgMDY=",
+        "lastModified": 1798490959,
+        "narHash": "sha256-ji9wBNegMRnn33CmcDpLFXQ8T6NsnB5U7ohtpd9itqw=",
         "owner": "homeassistant-ai",
         "repo": "skills",
-        "rev": "8ef001ece48c9cddc79fe037a31bdf8233ec5afc",
+        "rev": "50a5a0aaf387febdba5dd00fc30180d9cc66e1bc",
         "type": "github"
       },
       "original": {
