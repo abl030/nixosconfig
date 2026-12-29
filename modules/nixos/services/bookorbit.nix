@@ -44,13 +44,6 @@ in {
   };
   config = lib.mkIf cfg.enable {
     users.groups.bookorbit.gid = 2027;
-    # Userns remap (#140): container root -> host 700000+, so the root-run
-    # entrypoint never holds host root; the app UID/GID pass through 1:1.
-    homelab.podman.userns.bookorbit = {
-      base = 700000;
-      uids = [config.users.users.bookorbit.uid];
-      gids = [config.users.groups.bookorbit.gid];
-    };
     users.users.bookorbit = {
       isSystemUser = true;
       uid = 2027;
@@ -80,8 +73,6 @@ in {
       ports = ["127.0.0.1:${toString cfg.port}:3000"];
       environmentFiles = [envSecret];
       environment = {
-        PUID = "2027";
-        PGID = "2027";
         TZ = "Australia/Perth";
         APP_URL = "https://${cfg.fqdn}";
         POSTGRES_HOST = db.dbHost;
@@ -91,16 +82,13 @@ in {
       };
       # Upstream supports NFS libraries only when mounted read-only.
       volumes = ["${cfg.dataDir}/data:/data" "/mnt/bookorbit-existing:/books/existing:ro"];
-      # Same capabilities as the upstream compose file: the entrypoint fixes
-      # /data ownership, then drops to PUID with su-exec.
+      # Run as the app user, not remapped root: virtiofs ignores a remapped
+      # root's DAC_OVERRIDE, so the root entrypoint cannot write /data. The
+      # entrypoint supports this and then needs no capabilities.
       extraOptions =
         config.homelab.podman.hardenOptions
         ++ [
-          "--cap-add=CHOWN"
-          "--cap-add=DAC_OVERRIDE"
-          "--cap-add=FOWNER"
-          "--cap-add=SETGID"
-          "--cap-add=SETUID"
+          "--user=2027:2027"
           "--read-only"
           "--tmpfs=/tmp"
           "--memory=2g"
@@ -153,7 +141,7 @@ in {
         {
           name = "BookOrbit migration failure";
           unit = "podman-bookorbit.service";
-          pattern = "scripts/migrate\\.js|is not writable by UID:GID";
+          pattern = "scripts/migrate\\.js|is not writable by|cannot create /";
           severity = "critical";
           summary = "BookOrbit failed database migration or startup";
           threshold = 0;
