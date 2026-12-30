@@ -3,11 +3,24 @@
   pkgs,
   config,
   ...
-}: {
+}: let
+  # Folder on the unbacked disk -> the path everything already uses. Symlinks
+  # into one mount, not a bind mount each: fh and the publisher hard-link
+  # between these folders, and link() fails across mounts even on one disk.
+  agentScratch = "/mnt/agent-scratch";
+  scratchLinks = {
+    family-map = "/var/lib/family-map";
+    riverslea-map = "/var/lib/riverslea-map";
+    public-site = "/var/lib/family-archive/public-site";
+    tainsh-site = "/var/lib/family-archive/tainsh-site";
+    fh-cache = "/home/abl030/.cache/fh";
+  };
+in {
   imports = [
     ./hardware-configuration.nix
     ./forgejo-push.nix
     ./hermes-gateway.nix
+    ./hermes-rca-failure-watch.nix
     ./hermes-self-edits.nix
     ./agent-browser.nix
     ./cullen-shares.nix
@@ -310,11 +323,18 @@
         enable = true;
         movedTo = "https://carbon.cullenwines.com.au";
       };
-      familyMap.enable = true;
+      familyMap = {
+        enable = true;
+        tilesDir = "${agentScratch}/family-map/tiles";
+      };
       familyArchive = {
         enable = true;
         mirror.enable = true;
-        publicPreview.enable = true;
+        tilesDir = "${agentScratch}/family-map/tiles";
+        publicPreview = {
+          enable = true;
+          siteDir = "${agentScratch}/public-site";
+        };
         # family.barrett-lennard.com via doc2's familypub guest (#250).
         publicSite = {
           enable = true;
@@ -324,9 +344,15 @@
         # tainsh.ablz.au (Rosie Tainsh's family): live since 2026-11-08, open
         # (no Cloudflare Access), indexable, no LAN preview. Its own site, never
         # on family.barrett-lennard.com; docs/wiki/services/family-public-site.md.
-        tainshSite.enable = true;
+        tainshSite = {
+          enable = true;
+          siteDir = "${agentScratch}/tainsh-site";
+        };
       };
-      riversleaMap.enable = true;
+      riversleaMap = {
+        enable = true;
+        tilesDir = "${agentScratch}/riverslea-map/tiles";
+      };
       mrnews.enable = true;
 
       # Immich moved to doc2 (2026-02-25)
@@ -613,11 +639,28 @@
       fsType = "xfs";
       options = ["noatime" "nodev" "nosuid" "noexec" "nofail" "x-systemd.device-timeout=15s"];
     };
+    # Rebuildable map tiles, imagery and caches on their own disk (scsi4, on
+    # prom's Test pool, left out of the nightly VM backup): about 225 GB and 15
+    # million files that were re-sent to the backup server after every imagery
+    # run. The originals are on tower. Every old path is a symlink (scratchLinks).
+    # docs/wiki/infrastructure/doc1-root-disk.md, "Fifth disk".
+    ${agentScratch} = {
+      device = "/dev/disk/by-label/agentscratch";
+      fsType = "xfs";
+      options = ["noatime" "nodev" "nosuid" "nofail" "x-systemd.device-timeout=15s"];
+    };
   };
 
-  systemd.tmpfiles.rules = [
-    "d /mnt/virtio 0755 root root - -"
-  ];
+  systemd.tmpfiles.rules =
+    [
+      "d /mnt/virtio 0755 root root - -"
+    ]
+    # L, never L+: L leaves an existing folder alone, L+ would delete it.
+    ++ lib.mapAttrsToList (name: path: "L ${path} - abl030 users - ${agentScratch}/${name}") scratchLinks;
+
+  # nofail mounts are not ordered before nginx, and nginx keeps whatever folder
+  # it found at start. Wants, not Requires: without the disk only the maps go.
+  systemd.services.nginx.unitConfig.WantsMountsFor = [agentScratch];
 
   system.stateVersion = "24.05";
 }

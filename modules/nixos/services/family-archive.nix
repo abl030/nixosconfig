@@ -452,8 +452,8 @@ in {
         "d /var/lib/family-archive 0755 abl030 users - -"
         "d ${cfg.siteDir} 0755 abl030 users - -"
       ]
-      ++ lib.optional cfg.publicPreview.enable "d ${cfg.publicPreview.siteDir} 0755 abl030 users - -"
-      ++ lib.optional tpub.enable "d ${tpub.siteDir} 0755 abl030 users - -";
+      ++ lib.optional (cfg.publicPreview.enable && lib.hasPrefix "/var/lib/family-archive/" cfg.publicPreview.siteDir) "d ${cfg.publicPreview.siteDir} 0755 abl030 users - -"
+      ++ lib.optional (tpub.enable && lib.hasPrefix "/var/lib/family-archive/" tpub.siteDir) "d ${tpub.siteDir} 0755 abl030 users - -";
 
     # Read-only directory binds; "-" keeps nginx starting if a source is
     # missing (the Kuma monitor on an original then fails instead).

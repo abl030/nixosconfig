@@ -51,7 +51,9 @@ in {
   config = lib.mkIf cfg.enable {
     # Local tile cache, written by the project's tools/build_tiles.py (runs as
     # abl030) and read by nginx.
-    systemd.tmpfiles.rules = [
+    # A host that puts tilesDir elsewhere owns that folder: creating it here
+    # would hide a missing disk.
+    systemd.tmpfiles.rules = lib.optionals (lib.hasPrefix "/var/lib/riverslea-map/" cfg.tilesDir) [
       "d /var/lib/riverslea-map 0755 abl030 users - -"
       "d ${cfg.tilesDir} 0755 abl030 users - -"
     ];
