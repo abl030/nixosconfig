@@ -119,12 +119,6 @@ in {
       lfs.enable = true;
       database.type = "sqlite3";
 
-      dump = {
-        enable = true;
-        interval = "daily";
-        backupDir = dumpDir;
-      };
-
       settings = {
         server = {
           DOMAIN = "git.ablz.au";
@@ -235,20 +229,38 @@ in {
           };
         };
 
-        # Dump only fires when NFS is up — stale handle would crash it otherwise.
+        # NixOS removed services.forgejo.dump. Keep the former unit contract
+        # locally so backups continue to run on both the old and new nixpkgs.
+        # These inherited values match the old upstream dump unit; the wrapper,
+        # signing credential, pruning, and mount sandbox are repository policy.
         forgejo-dump = {
-          after = ["mnt-data.mount"];
+          description = "forgejo dump";
+          after = [
+            "forgejo.service"
+            "mnt-data.mount"
+          ];
           requires = ["mnt-data.mount"];
+          path = [config.services.forgejo.package];
           unitConfig.RequiresMountsFor = [cfg.dataDir dumpDir];
-          # systemd credential directories are private to each unit. The shared
-          # app.ini points at forgejo.service's credential directory, which a
-          # sibling dump unit cannot traverse. The dump wrapper makes a private
-          # runtime copy, applies Forgejo's environment-to-ini helper, and passes
-          # that exact config to `forgejo dump`. Merely exporting the variable is
-          # insufficient: Forgejo does not consume it without the helper.
-          environment.FORGEJO__REPOSITORY_0x2E_SIGNING__SIGNING_KEY = dumpSigningCredential;
+          environment = {
+            USER = config.services.forgejo.user;
+            HOME = config.services.forgejo.stateDir;
+            FORGEJO_WORK_DIR = config.services.forgejo.stateDir;
+            FORGEJO_CUSTOM = config.services.forgejo.customDir;
+            # systemd credential directories are private to each unit. The shared
+            # app.ini points at forgejo.service's credential directory, which a
+            # sibling dump unit cannot traverse. The dump wrapper makes a private
+            # runtime copy, applies Forgejo's environment-to-ini helper, and passes
+            # that exact config to `forgejo dump`. Merely exporting the variable is
+            # insufficient: Forgejo does not consume it without the helper.
+            FORGEJO__REPOSITORY_0x2E_SIGNING__SIGNING_KEY = dumpSigningCredential;
+          };
           serviceConfig = {
-            ExecStart = lib.mkForce "${dumpCommand}/bin/forgejo-dump-with-private-config";
+            Type = "oneshot";
+            User = config.services.forgejo.user;
+            Group = config.services.forgejo.group;
+            WorkingDirectory = dumpDir;
+            ExecStart = "${dumpCommand}/bin/forgejo-dump-with-private-config";
             ExecStartPost = "${dumpPrune}/bin/forgejo-dump-prune";
             LoadCredential = [
               "repository-signing-key.pub:${mergeSigningPublicKey}"
@@ -260,6 +272,13 @@ in {
             BindPaths = [cfg.dataDir dumpDir];
           };
         };
+      };
+
+      timers.forgejo-dump = {
+        description = "Forgejo dump timer";
+        partOf = ["forgejo-dump.service"];
+        wantedBy = ["timers.target"];
+        timerConfig.OnCalendar = "daily";
       };
     };
 
