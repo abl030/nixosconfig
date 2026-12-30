@@ -588,36 +588,37 @@
   # final LogQL query string is well-formed.
   logqlEscape = s: builtins.replaceStrings ["\\" "\""] ["\\\\" "\\\""] s;
 
-  errorPatternAlerts = map (ep: let
-    slug = errorPatternSlug ep.name;
-    selector = errorPatternSelector ep;
-    pattern = logqlEscape ep.pattern;
-    desc =
-      (
-        if ep.description == ""
-        then ""
-        else ep.description + "\n\n"
-      )
-      + ''
-        Query in Grafana Explore (Loki):
-          ${selector} |~ "${pattern}"
-      '';
-  in
-    mkLokiAlert {
-      uid = "homelab-err-${slug}";
-      title = ep.name;
-      inherit (ep) severity;
-      inherit (ep) summary;
-      description = desc;
-      logql =
-        if ep.recoveryPattern == null
-        then ''sum(count_over_time(${selector} |~ "${pattern}" [${ep.window}]))''
-        else ''sum(sum by (host, unit) (count_over_time(${selector} |~ "${pattern}" [${ep.window}])) unless sum by (host, unit) (count_over_time(${selector} |~ "${logqlEscape ep.recoveryPattern}" [${ep.window}]) > 0)) or vector(0)'';
-      lokiLines = ''${selector} |~ "${pattern}"'';
-      inherit (ep) threshold;
-      inherit (ep) forDuration;
-    })
-  config.homelab.monitoring.errorPatterns;
+  errorPatternAlerts =
+    map (ep: let
+      slug = errorPatternSlug ep.name;
+      selector = errorPatternSelector ep;
+      pattern = logqlEscape ep.pattern;
+      desc =
+        (
+          if ep.description == ""
+          then ""
+          else ep.description + "\n\n"
+        )
+        + ''
+          Query in Grafana Explore (Loki):
+            ${selector} |~ "${pattern}"
+        '';
+    in
+      mkLokiAlert {
+        uid = "homelab-err-${slug}";
+        title = ep.name;
+        inherit (ep) severity;
+        inherit (ep) summary;
+        description = desc;
+        logql =
+          if ep.recoveryPattern == null
+          then ''sum(count_over_time(${selector} |~ "${pattern}" [${ep.window}]))''
+          else ''sum(sum by (host, unit) (count_over_time(${selector} |~ "${pattern}" [${ep.window}])) unless sum by (host, unit) (count_over_time(${selector} |~ "${logqlEscape ep.recoveryPattern}" [${ep.window}]) > 0)) or vector(0)'';
+        lokiLines = ''${selector} |~ "${pattern}"'';
+        inherit (ep) threshold;
+        inherit (ep) forDuration;
+      })
+    config.homelab.monitoring.errorPatterns;
 
   # Log alerts for services on other hosts. Grafana builds errorPattern rules
   # from doc2's config only, so a `homelab.monitoring.errorPatterns` entry in a
@@ -878,28 +879,29 @@
   restartLoopSelector =
     unitSelector
     + lib.optionalString (cfg.unitHealthAlert.restartBudgets != {}) ", name!~`${budgetedUnitsRegex}`";
-  restartBudgetAlerts = lib.mapAttrsToList (bname: b:
-    mkMimirAlert {
-      uid = "homelab-unit-restart-${bname}";
-      title = "systemd unit restart-looping (${bname})";
-      expr = ''sum by (host, name) (increase(node_systemd_service_restart_total{host!~`${cfg.unitHealthAlert.excludeHostsRegex}`, name=~`${b.unitsRegex}`}[1h])) > ${toString b.restartsPerHour}'';
-      forDuration = "10m";
-      annotations = {
-        summary = "{{ $labels.host }}: {{ $labels.name }} restarted {{ $value | printf \"%.0f\" }} times in the last hour (budget ${toString b.restartsPerHour})";
-        description = ''
-          {{ $labels.name }} on {{ $labels.host }} restarted more than
-          ${toString b.restartsPerHour} times in an hour. Occasional restarts
-          of this unit are expected and do not page: ${b.reason}
-          This many means it keeps failing. Look at
-          `journalctl -u {{ $labels.name }} -e` on the host.
-        '';
-      };
-      labels = {
-        severity = "warning";
-        category = "systemd";
-      };
-    })
-  cfg.unitHealthAlert.restartBudgets;
+  restartBudgetAlerts =
+    lib.mapAttrsToList (bname: b:
+      mkMimirAlert {
+        uid = "homelab-unit-restart-${bname}";
+        title = "systemd unit restart-looping (${bname})";
+        expr = ''sum by (host, name) (increase(node_systemd_service_restart_total{host!~`${cfg.unitHealthAlert.excludeHostsRegex}`, name=~`${b.unitsRegex}`}[1h])) > ${toString b.restartsPerHour}'';
+        forDuration = "10m";
+        annotations = {
+          summary = "{{ $labels.host }}: {{ $labels.name }} restarted {{ $value | printf \"%.0f\" }} times in the last hour (budget ${toString b.restartsPerHour})";
+          description = ''
+            {{ $labels.name }} on {{ $labels.host }} restarted more than
+            ${toString b.restartsPerHour} times in an hour. Occasional restarts
+            of this unit are expected and do not page: ${b.reason}
+            This many means it keeps failing. Look at
+            `journalctl -u {{ $labels.name }} -e` on the host.
+          '';
+        };
+        labels = {
+          severity = "warning";
+          category = "systemd";
+        };
+      })
+    cfg.unitHealthAlert.restartBudgets;
   unitHealthAlerts =
     lib.optionals cfg.unitHealthAlert.enable [
       (mkMimirAlert {
@@ -1141,18 +1143,39 @@
             # Percent used per filesystem. Using avail rather than (size -
             # free) because ext4/xfs reserve ~5% for root and avail
             # accounts for that — matches what `df` shows.
+            #
+            # Tower's shares are mounted over NFS by most hosts, and its own
+            # exporter does not report the array, so they are collapsed to one
+            # series per share, labelled host=tower. Per-mount alerts sent
+            # about 80 pings in a day for one full array (2026-12-31).
             expr = ''
               100 * (1 - (
                 node_filesystem_avail_bytes{
                   fstype!~"${cfg.diskPressureAlert.fstypeExcludeRegex}",
-                  mountpoint!~"${cfg.diskPressureAlert.mountpointExcludeRegex}"
+                  mountpoint!~"${cfg.diskPressureAlert.mountpointExcludeRegex}",
+                  device!~"192\\.168\\.1\\.2:/mnt/user/.+"
                 }
                 /
                 node_filesystem_size_bytes{
                   fstype!~"${cfg.diskPressureAlert.fstypeExcludeRegex}",
-                  mountpoint!~"${cfg.diskPressureAlert.mountpointExcludeRegex}"
+                  mountpoint!~"${cfg.diskPressureAlert.mountpointExcludeRegex}",
+                  device!~"192\\.168\\.1\\.2:/mnt/user/.+"
                 }
               ))
+              or
+              max by (host, mountpoint, fstype) (
+                label_replace(
+                  label_replace(
+                    100 * (1 - (
+                      node_filesystem_avail_bytes{device=~"192\\.168\\.1\\.2:/mnt/user/.+"}
+                      /
+                      node_filesystem_size_bytes{device=~"192\\.168\\.1\\.2:/mnt/user/.+"}
+                    )),
+                    "mountpoint", "/mnt/user/$1", "device", "192\\.168\\.1\\.2:/mnt/user/([^/]+).*"
+                  ),
+                  "host", "tower", "", ""
+                )
+              )
             '';
             instant = true;
             intervalMs = 60000;
@@ -1690,6 +1713,13 @@
             receiver = "Gotify";
             object_matchers = [["category" "=" "systemd"]];
             group_by = ["alertname" "host" "name"];
+          }
+          {
+            # Same reason: one group per filesystem, so a change in one does
+            # not re-send every other full filesystem.
+            receiver = "Gotify";
+            object_matchers = [["category" "=" "disk"]];
+            group_by = ["alertname" "host" "mountpoint"];
           }
         ];
       }
