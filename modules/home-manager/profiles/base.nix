@@ -16,7 +16,15 @@
   # the snapshot comes out empty and the agent gets a vanilla, predictable shell.
   # The user's interactive zsh is untouched (this only sets SHELL for `claude`).
   # See docs/wiki/claude-code/clean-bash-shell-snapshot.md.
+  #
+  # TMPDIR: on a host with a scratch disk, agent commands write temp files there
+  # and not on the root disk, which goes to the backup server every night. Set
+  # here, not in settings.json, so Claude's own sockets stay in /tmp and a host
+  # without the disk is unaffected.
   claude-clean-bash = pkgs.writeShellScriptBin "claude-clean-bash" ''
+    if [ -z "''${TMPDIR:-}" ] && [ -w /mnt/agent-scratch/tmp ]; then
+      export TMPDIR=/mnt/agent-scratch/tmp
+    fi
     exec ${pkgs.bashInteractive}/bin/bash --norc --noprofile "$@"
   '';
 

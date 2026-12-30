@@ -14,6 +14,10 @@
     public-site = "/var/lib/family-archive/public-site";
     tainsh-site = "/var/lib/family-archive/tainsh-site";
     fh-cache = "/home/abl030/.cache/fh";
+    # Agent session scratch: rewritten all day, worth nothing in a backup.
+    claude-jobs = "/home/abl030/.claude/jobs";
+    claude-cullen-jobs = "/home/abl030/.claude-cullen/jobs";
+    "tmp/fh-1000" = "/tmp/fh-1000";
   };
 in {
   imports = [
@@ -654,6 +658,8 @@ in {
   systemd.tmpfiles.rules =
     [
       "d /mnt/virtio 0755 root root - -"
+      # Agents' TMPDIR (claude-clean-bash); emptied like /tmp.
+      "d ${agentScratch}/tmp 1777 root root 10d -"
     ]
     # L, never L+: L leaves an existing folder alone, L+ would delete it.
     ++ lib.mapAttrsToList (name: path: "L ${path} - abl030 users - ${agentScratch}/${name}") scratchLinks;
