@@ -582,7 +582,7 @@
   alias: Zigbee watchdog (restart chip)
   description: 'Restarts the SLZB-06P7 Zigbee chip (button.slzb_06p7_zigbee_restart;
     chip only, never core restart) when (a) no Zigbee2MQTT telemetry sensor has reported
-    for 60 min while the bridge has been online for 5 min (silent chip hang) or (b) the Z2M bridge
+    for 60 min while the bridge has been online for 5 min, held for 1 min (silent chip hang) or (b) the Z2M bridge
     has been off/unavailable for 10 min. Max one automatic restart per 2 h. Notifies
     via Gotify, waits 5 min for data to resume, then reports recovered or needs-a-hand.
     Background: 2026-12-04/05 chip hangs; docs at nixosconfig wiki zigbee notes.'
@@ -597,6 +597,8 @@
       and b.state == ''on'' and (now() - b.last_changed).total_seconds() > 300 and zs
       | count > 0 and (as_timestamp(now()) - (zs | map(attribute=''last_reported'')
       | map(''as_timestamp'') | max)) > 3600 }}'
+    for:
+      minutes: 1
   - platform: state
     id: bridge_off
     entity_id: binary_sensor.zigbee2mqtt_bridge_connection_state
