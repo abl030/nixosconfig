@@ -296,12 +296,13 @@
           onlySSL = true;
           locations."/" = {
             proxyPass = "${upstreamScheme}://${entry.upstreamHost}:${toString entry.port}";
+            # services.nginx.recommendedProxySettings already supplies
+            # X-Forwarded-Proto from $scheme; do not duplicate that header here.
             extraConfig = ''
               ${maxBodySizeConfig}
               ${proxyTimeoutConfig}
               ${websocketConfig}
               ${upstreamTlsConfig}
-              proxy_set_header X-Forwarded-Proto https;
               proxy_set_header X-Forwarded-Port 443;
               proxy_redirect http://$host/ https://$host/;
               proxy_redirect http:// https://;
