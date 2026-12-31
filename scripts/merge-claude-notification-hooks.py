@@ -61,7 +61,7 @@ def merge_settings(settings: dict[str, Any], command: str) -> dict[str, Any]:
         return (
             len(argv) == 2
             and argv[0].endswith("/bin/ai-gotify-notify")
-            and argv[1] in {"claude-notification", "claude-request"}
+            and argv[1] in {"claude-notification", "claude-request", "claude-bash-reply"}
         )
 
     for event in ("UserPromptSubmit", "Stop"):
@@ -88,8 +88,15 @@ def merge_settings(settings: dict[str, Any], command: str) -> dict[str, Any]:
         "timeout": 15,
         "async": True,
     }
+    # Synchronous, because an async hook's decision is ignored.
+    reply = {
+        "type": "command",
+        "command": f"{shlex.split(command)[0]} claude-bash-reply",
+        "timeout": 15,
+    }
     hooks["PermissionRequest"] = hooks.get("PermissionRequest", []) + [
-        {"hooks": [handler]}
+        {"matcher": "Bash", "hooks": [reply]},
+        {"hooks": [handler]},
     ]
     hooks["Elicitation"] = hooks.get("Elicitation", []) + [
         {"hooks": [handler]}
@@ -179,6 +186,10 @@ def self_test() -> None:
     assert merged["hooks"]["Notification"][-1]["matcher"] == "agent_needs_input"
     assert merged["hooks"]["PermissionRequest"][-1]["hooks"][0]["command"] == command
     assert merged["hooks"]["Elicitation"][-1]["hooks"][0]["command"] == command
+    reply = merged["hooks"]["PermissionRequest"][-2]
+    assert reply["matcher"] == "Bash"
+    assert reply["hooks"][0]["command"] == "/nix/store/new/bin/ai-gotify-notify claude-bash-reply"
+    assert "async" not in reply["hooks"][0]
     assert merge_settings(merged, command) == merged
 
     for malformed in (

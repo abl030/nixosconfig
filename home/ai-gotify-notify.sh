@@ -7,7 +7,7 @@ agent="${2:-AI agent}"
 payload=""
 
 case "$mode" in
-  claude-request|codex-permission)
+  claude-request|claude-bash-reply|codex-permission)
     # Hook payloads are small JSON objects. Bound consumption so a malformed or
     # hostile producer cannot make the notifier buffer unbounded input.
     payload="$(dd bs=65536 count=1 2>/dev/null)"
@@ -20,6 +20,24 @@ esac
 json_field() {
   printf '%s' "$payload" | jq -r "$1 // empty" 2>/dev/null
 }
+
+# A Bash prompt in an unattended mode would leave the agent waiting for hours.
+# claude-bash-reply (a synchronous PermissionRequest hook) refuses it with advice
+# instead, so the agent rewrites the command or carries on without it. It never
+# approves anything. Manual modes, questions, plans and MCP requests still ask.
+answered_by_hook() {
+  [ "$(json_field '.hook_event_name')" = "PermissionRequest" ] &&
+    [ "$(json_field '.tool_name')" = "Bash" ] &&
+    case "$(json_field '.permission_mode')" in auto | bypassPermissions) true ;; *) false ;; esac
+}
+
+if [ "$mode" = "claude-bash-reply" ]; then
+  answered_by_hook || exit 0
+  # shellcheck disable=SC2016 # the shell syntax below is advice, not expansion
+  jq -nc --arg message 'The command was NOT run: it needed a human approval, and nobody is asked for those in this mode. Do it a safer way and keep working. If the cause was rm on a variable or relative path, use a literal absolute path, or "${VAR:?}"/* so an empty variable stops the command, and run it as its own call without cd. Do not disguise the same command to get past the check. If only a person can decide it, leave it out, finish everything else, and give the exact command and reason in your final report.' \
+    '{hookSpecificOutput: {hookEventName: "PermissionRequest", decision: {behavior: "deny", message: $message}}}'
+  exit 0
+fi
 
 cwd="$(json_field '.cwd')"
 [ -n "$cwd" ] || cwd="$PWD"
@@ -42,6 +60,7 @@ case "$mode" in
     printf -v message '%s is blocked on a decision or information from you.\nProject: %s' "$agent" "$project"
     ;;
   claude-request)
+    answered_by_hook && exit 0
     agent="Claude"
     kind="input"
     title="🤖 Claude needs input — $project"
