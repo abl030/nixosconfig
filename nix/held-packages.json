@@ -1,24 +1,8 @@
 {
-  "hermes-agent": {
-    "kind": "input",
-    "rev": "4fe25e12eb9f4c744966dd3de5a05246cf098601",
-    "since": "2026-11-16",
-    "added_by": "rolling-flake-update",
-    "reason": "auto: input hermes-agent (hermes-agent-0.0.0) failed to build on nixpkgs 5d2b81a7a3be3e2f832879028e4d60abbf58e9a0",
-    "tracking": "nousresearch/hermes-agent#154275 (fix PR #152542)"
-  },
   "zotero": {
     "since": "2026-12-31",
     "added_by": "hand",
     "reason": "Building it needs a file only web.archive.org serves (firefox-onecrl), which rate-limits us (429). The held copy is the same version, 10.0.10. The nightly release test may refuse it anyway because of its insecure Firefox ESR 140 runtime; then release by hand.",
-    "tracking": ""
-  },
-  "mrnews": {
-    "kind": "input",
-    "rev": "1e69be93f90631933f1b6cb823bc985c152d2575",
-    "since": "2026-12-31",
-    "added_by": "rolling-flake-update",
-    "reason": "auto: input mrnews (mrnews-0.1.0) failed to build on nixpkgs c844c734907996d0ba3628f9b4815934b41e6248",
     "tracking": ""
   }
 }

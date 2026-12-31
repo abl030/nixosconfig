@@ -73,7 +73,7 @@
 
     mrnews = {
       url = "git+https://git.ablz.au/abl030/mrnews";
-      inputs.nixpkgs.url = "github:NixOS/nixpkgs/1e69be93f90631933f1b6cb823bc985c152d2575"; # NIXPKGS-OWN-OK: mrnews — auto input hold by rolling-flake-update; released once it builds on our nixpkgs
+      inputs.nixpkgs.follows = "nixpkgs";
     };
 
     #NVCHAD is best chad.
@@ -196,7 +196,7 @@
     # only; no Hermes gateway service or Telegram integration is enabled here.
     hermes-agent = {
       url = "github:nousresearch/hermes-agent";
-      inputs.nixpkgs.url = "github:NixOS/nixpkgs/4fe25e12eb9f4c744966dd3de5a05246cf098601"; # NIXPKGS-OWN-OK: hermes-agent — auto input hold by rolling-flake-update; released once it builds on our nixpkgs
+      inputs.nixpkgs.follows = "nixpkgs";
       inputs.flake-parts.follows = "flake-parts";
     };
 

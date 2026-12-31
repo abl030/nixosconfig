@@ -114,9 +114,21 @@
           fi
         '';
       };
+
+      # Upstream always adds a backported fix to patchelf, but nixpkgs' 0.19.3
+      # already contains it, so the patch is refused and nothing builds
+      # (nousresearch/hermes-agent#154275, fix PR #152542). Hand its tool
+      # packages a patchelf that ignores the extra patch. Delete this once
+      # upstream makes the patch conditional.
+      hermesPkgs = inputs.hermes-agent.inputs.nixpkgs.legacyPackages.${final.stdenv.hostPlatform.system};
+      stockPatchelf = hermesPkgs.patchelf // {overrideAttrs = _: hermesPkgs.patchelf;};
+      hermesPmPackages = final.lib.filterAttrs (_: final.lib.isDerivation) (
+        hermesPkgs.callPackage "${inputs.hermes-agent}/nix/pm-packages.nix" {patchelf = stockPatchelf;}
+      );
     in {
       hermes-agent =
         (inputs.hermes-agent.packages.${final.stdenv.hostPlatform.system}.default.override {
+          pmPackages = hermesPmPackages;
           extraPythonPackages = final.lib.optional needsLegacyStateStoreSupplement legacyStateStoreModules;
         }).overrideAttrs
         (old: {

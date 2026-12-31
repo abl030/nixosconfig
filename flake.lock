@@ -322,7 +322,9 @@
           "flake-parts"
         ],
         "home-manager": "home-manager",
-        "nixpkgs": "nixpkgs",
+        "nixpkgs": [
+          "nixpkgs"
+        ],
         "pyproject-build-systems": "pyproject-build-systems",
         "pyproject-nix": "pyproject-nix",
         "uv2nix": "uv2nix"
@@ -439,15 +441,17 @@
     },
     "mrnews": {
       "inputs": {
-        "nixpkgs": "nixpkgs_2",
+        "nixpkgs": [
+          "nixpkgs"
+        ],
         "papermod": "papermod"
       },
       "locked": {
-        "lastModified": 1792020841,
-        "narHash": "sha256-fNlLUB1tU5KAx04agmUqKDD/mh2zX2SzN0pCj6XtnZs=",
+        "lastModified": 1798685206,
+        "narHash": "sha256-62DpBT5xP1g6yEFYhgEgt+9jasDxz73kpJtERgUVz4g=",
         "ref": "refs/heads/master",
-        "rev": "3042dbfe0d169abf77213e065739f9adc21fa32f",
-        "revCount": 39,
+        "rev": "111f5723d22b0fa343980c13a1294ec05788e619",
+        "revCount": 40,
         "type": "git",
         "url": "https://git.ablz.au/abl030/mrnews"
       },
@@ -535,17 +539,17 @@
     },
     "nixpkgs": {
       "locked": {
-        "lastModified": 1793977579,
-        "narHash": "sha256-WrSODdZFVIs/Hh2NzC0bY+ROByi0bATg8WfePX8dPj8=",
+        "lastModified": 1798613536,
+        "narHash": "sha256-rI7bDbY2rfK1YowuoHYtnbwXe7WD2nwa+HBCUgoArbw=",
         "owner": "NixOS",
         "repo": "nixpkgs",
-        "rev": "4fe25e12eb9f4c744966dd3de5a05246cf098601",
+        "rev": "c844c734907996d0ba3628f9b4815934b41e6248",
         "type": "github"
       },
       "original": {
         "owner": "NixOS",
+        "ref": "nixpkgs-unstable",
         "repo": "nixpkgs",
-        "rev": "4fe25e12eb9f4c744966dd3de5a05246cf098601",
         "type": "github"
       }
     },
@@ -612,38 +616,6 @@
         "type": "github"
       }
     },
-    "nixpkgs_2": {
-      "locked": {
-        "lastModified": 1797493581,
-        "narHash": "sha256-HMxPvn+E8xe2pPmMSAfY5wTMsLiTMo8adcwFCTZ0T9A=",
-        "owner": "NixOS",
-        "repo": "nixpkgs",
-        "rev": "1e69be93f90631933f1b6cb823bc985c152d2575",
-        "type": "github"
-      },
-      "original": {
-        "owner": "NixOS",
-        "repo": "nixpkgs",
-        "rev": "1e69be93f90631933f1b6cb823bc985c152d2575",
-        "type": "github"
-      }
-    },
-    "nixpkgs_3": {
-      "locked": {
-        "lastModified": 1798613536,
-        "narHash": "sha256-rI7bDbY2rfK1YowuoHYtnbwXe7WD2nwa+HBCUgoArbw=",
-        "owner": "NixOS",
-        "repo": "nixpkgs",
-        "rev": "c844c734907996d0ba3628f9b4815934b41e6248",
-        "type": "github"
-      },
-      "original": {
-        "owner": "NixOS",
-        "ref": "nixpkgs-unstable",
-        "repo": "nixpkgs",
-        "type": "github"
-      }
-    },
     "ntopng-exporter-src": {
       "flake": false,
       "locked": {
@@ -701,11 +673,11 @@
     "papermod": {
       "flake": false,
       "locked": {
-        "lastModified": 1785693552,
-        "narHash": "sha256-KMnp97r0EDF7R47LpeSBkEyo+Ls6KO73esK/S8TurIo=",
+        "lastModified": 1797774352,
+        "narHash": "sha256-385ByvsWH43sp8oPTxELSyHued94IwQAzd//73BwpDo=",
         "owner": "adityatelange",
         "repo": "hugo-PaperMod",
-        "rev": "d3768854d00ad003b0a8dbdba254ce9224377a01",
+        "rev": "2ede2cdb9cdbfffdf2419a40d238bc80dd87c227",
         "type": "github"
       },
       "original": {
@@ -803,7 +775,7 @@
         "musicbrainz-docker": "musicbrainz-docker",
         "nixos-hardware": "nixos-hardware",
         "nixos-wsl": "nixos-wsl",
-        "nixpkgs": "nixpkgs_3",
+        "nixpkgs": "nixpkgs",
         "nixpkgs-held": "nixpkgs-held",
         "ntopng-exporter-src": "ntopng-exporter-src",
         "nvchad4nix": "nvchad4nix",
