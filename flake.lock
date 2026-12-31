@@ -328,11 +328,11 @@
         "uv2nix": "uv2nix"
       },
       "locked": {
-        "lastModified": 1798680147,
-        "narHash": "sha256-z5PojF3r7lhesC10qGkq7E/OXZGUQhchTg0aKJWMY98=",
+        "lastModified": 1798682183,
+        "narHash": "sha256-JA5mfl8PTXA9MfRp2iSrT5sNF5jWjEoSXqI4aTuxEso=",
         "owner": "nousresearch",
         "repo": "hermes-agent",
-        "rev": "e35bb164094032b5095d1c895ab854c3c1928516",
+        "rev": "169251999ef6ab0aa2ef53350c69c9ce71f66235",
         "type": "github"
       },
       "original": {
