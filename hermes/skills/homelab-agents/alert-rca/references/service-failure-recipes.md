@@ -93,6 +93,13 @@ All probes remain read-only.
 5. Confirm the exact CLI flags against the deployed binary with `alloy run --help`. For any generated-HCL fix, parse the Nix file, dry-build the affected host, build and inspect the generated systemd unit and HCL, run `systemd-analyze verify` on the unit, and validate the generated config with the same Alloy binary and stability flags. This checks Nix rendering, component references, CLI spelling, and Alloy's parser rather than assuming evaluation or a one-line source edit is sufficient.
 6. Check whether the unit comes from a fleet-shared module and whether the same package revision reached sibling hosts. One host's silence alert may be only the first visible symptom of a shared restart-loop regression; keep the code fix at the shared invariant while reporting only runtime states actually verified.
 
+## WebDAV credential-format failure with NFS watchdog alerts
+
+1. For `webdav.service` restart loops accompanied by `NFS path /mnt/data healthy but service is failed, recovering`, read the application journal before blaming storage. The watchdog retries failed services even when its stat probe succeeds; verify the actual served directory as well as the mount root.
+2. When WebDAV 6.0.0 reports `password must be a {bcrypt} hash, which 'webdav bcrypt' generates`, check the deployed credential's format without printing it: emit only whether `WEBDAV_PASSWORD` is present and starts with `{bcrypt}`. Resolve the environment-file path from the service configuration; doc2 uses `/run/secrets/webdav/env`.
+3. Resolve the configured listener before probing: doc2's `modules/nixos/services/webdav.nix` sets `127.0.0.1:9090`, not the binary's default port `6065`. Use the deployed generated configuration if it differs from source.
+4. Treat a confirmed credential-format mismatch as an actionable secret migration: prescribe generating a bcrypt hash of the existing password with the deployed binary's `webdav bcrypt` command and updating encrypted `secrets/hosts/doc2/webdav.env`, followed by normal operator deployment. Do not run the migration, expose the password/hash, weaken authentication, or open a speculative code-only PR during read-only RCA.
+
 ## .NET named-mutex startup failure
 
 1. When an HTTP backend in a VM or container times out while its parent supervisor remains active, inspect the guest's serial/journal output and probe the backend directly. An active VM process proves only that the guest booted; a daemon can exit during application initialization while the parent unit stays healthy.
@@ -195,6 +202,11 @@ All probes remain read-only.
 3. Read the deployed binary's `--version` and `--help`, the generated unit's exact `ExecStart`, and recent package/config history. Prefer the binary's documented host-allowlist option over guessing an environment variable from the framework underneath it; correlate the first failure with activation when a new release introduced the check.
 4. Fix the application boundary with the exact public hostname. Do not allow `*` or rewrite the proxy's Host header to localhost merely to clear the alert, because either defeats or sidesteps DNS-rebinding protection. Define the hostname once and reuse it for the application allowlist, reverse-proxy vhost, and monitor target so they cannot drift.
 5. Verify source format/parse, evaluate the exact command, run the affected-host dry-build and full closure build, inspect the realized unit for the allowlist argument, and run `systemd-analyze verify`. Report the monitor as awaiting merge/deployment until the running unit contains the option; an active process or successful localhost request is not recovery evidence.
+
+## HTTP 500 after a reverse-proxied redirect
+
+1. Follow redirects when reproducing a Kuma HTTP failure: `curl -sS -L --max-time 10 -o /dev/null -w '%{http_code} %{url_effective}' <url>`. Audiobookshelf can return 307 at `/` but fail with 500 at `/audiobookshelf/login`; the initial redirect is not recovery evidence. Compare the public URL and the deployed direct backend from the monitor executor.
+2. For Audiobookshelf `ERR_INVALID_URL`, retain the bounded `path`, `input`, and `base` journal fields. A base such as `https, https://audiobook.ablz.au` points to a malformed forwarded scheme; inspect generated nginx configuration for duplicate `X-Forwarded-Proto` directives, including those supplied by NixOS recommended proxy settings. Prove the header mechanism with read-only backend GETs before selecting a fix; do not infer the exact generated configuration from the source's explicit header alone.
 
 ## HTTP 404
 
