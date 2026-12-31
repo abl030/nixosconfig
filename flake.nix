@@ -73,7 +73,7 @@
 
     mrnews = {
       url = "git+https://git.ablz.au/abl030/mrnews";
-      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.nixpkgs.url = "github:NixOS/nixpkgs/1e69be93f90631933f1b6cb823bc985c152d2575"; # NIXPKGS-OWN-OK: mrnews — auto input hold by rolling-flake-update; released once it builds on our nixpkgs
     };
 
     #NVCHAD is best chad.
