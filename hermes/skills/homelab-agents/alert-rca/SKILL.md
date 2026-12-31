@@ -173,7 +173,9 @@ For every rolling update alert—including failures outside an input group where
 no build artifact exists—load
 [`references/rolling-update-failures.md`](references/rolling-update-failures.md)
 and follow its build-versus-deploy split, ownership tests, and operational labels
-before classifying the incident or proposing a PR.
+before classifying the incident or proposing a PR. In the final report, state each
+failing package/input, its classification, and the exact local action (or explicitly
+none) once; keep candidate-build failure separate from deployed runtime health.
 
 ### 6. Determine root cause
 
@@ -475,7 +477,7 @@ RCA: <alertname>
 Root cause: <one-liner>
 Classification: transient/external/hardware/upstream/actionable
 Action: <what self-healed, what manual step is needed, or the verified landed fix>
-No PR needed. [For actionable incidents, state that the fix is already deployed.]
+No PR needed. [For actionable incidents, name the owning repository/manual action and whether it is pending. Say "already deployed" only after verifying deployment.]
 ```
 
 For a mixed batch, send one compact Gotify message with one line per independent
