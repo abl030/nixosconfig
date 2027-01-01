@@ -24,6 +24,8 @@ in {
         users = [
           {
             username = "{env}WEBDAV_USERNAME";
+            # webdav 6 refuses plain text: the secret is "{bcrypt}" followed by
+            # the output of `webdav bcrypt` (which omits that prefix).
             password = "{env}WEBDAV_PASSWORD";
           }
         ];
