@@ -177,8 +177,18 @@ in {
       "$SETTINGS" "${aiGotifyNotify}/bin/ai-gotify-notify claude-request"
   '');
 
+  # opencode: a third coding client beside Claude Code and Codex. Only the
+  # package and the phone-ping plugin are managed. opencode.jsonc, sign-ins and
+  # sessions stay opencode's own: no provider, model, sharing or permission
+  # limits (operator decision 2027-01-02). docs/wiki/claude-code/opencode.md
+  xdg.configFile = lib.mkIf (hostname == "proxmox-vm") {
+    "opencode/plugins/gotify/index.ts".text =
+      lib.replaceStrings ["@notify@"] ["${aiGotifyNotify}/bin/ai-gotify-notify"]
+      (builtins.readFile ../opencode-gotify.ts);
+  };
+
   home.packages =
-    (lib.optional (hostname == "proxmox-vm") aiGotifyNotify)
+    (lib.optionals (hostname == "proxmox-vm") [aiGotifyNotify pkgs.opencode])
     ++ [
       pkgs.yt-dlp
       pkgs.deno

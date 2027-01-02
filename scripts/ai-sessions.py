@@ -1,4 +1,4 @@
-"""ai-sessions: keep and search the text of Claude Code and Codex sessions.
+"""ai-sessions: keep and search the text of Claude Code, Codex and opencode sessions.
 
 Claude Code transcripts (<config dir>/projects/<project>/*.jsonl) and Codex
 rollouts (~/.codex/sessions/YYYY/MM/DD/rollout-*.jsonl) are bulky (screenshots,
@@ -10,7 +10,9 @@ projects they look at, so today's sessions are always included.
 
 Codex rollouts are kept from the first run of this tool on a host onward (the
 moment is recorded in ~/.local/state/ai-sessions/codex-since); older ones are
-left to the retention job.
+left to the retention job. opencode keeps its sessions in one SQLite database
+(~/.local/share/opencode/opencode.db); they are read from there, account
+`opencode`, under their id without the `ses_`.
 
 Usage:
   ai-sessions projects
@@ -102,6 +104,7 @@ CODEX_INJECTED = ("<environment_context>", "# AGENTS.md instructions", "<user_in
                   "<user_shell_command>", "<skill>", "<permissions", "<collaboration_mode>", "<subagent_notification>")
 CODEX_TYPED = ("cli", "vscode")  # session sources where a person types the prompts
 CODEX_SEEN: dict = {}  # one scan of the rollouts per run
+OPENCODE_SEEN: dict = {}  # likewise for the opencode database
 
 
 def die(msg) -> NoReturn:
@@ -179,6 +182,51 @@ def codex_rollouts(home):
     return by_project
 
 
+def opencode_homes():
+    """(account, path) for the opencode data directory, if this host has one."""
+    home = os.path.join(os.environ.get("XDG_DATA_HOME") or os.path.join(HOME, ".local/share"), "opencode")
+    return [("opencode", home)] if os.path.isfile(os.path.join(home, "opencode.db")) else []
+
+
+def opencode_db(home):
+    db = sqlite3.connect("file:%s?mode=ro" % os.path.join(home, "opencode.db"), uri=True, timeout=30)
+    db.row_factory = sqlite3.Row
+    return contextlib.closing(db)
+
+
+def opencode_sessions(home):
+    """{project: [(session, agent, source)]}; a subagent's session goes under the one a person opened."""
+    if home in OPENCODE_SEEN:
+        return OPENCODE_SEEN[home]
+    by_project = OPENCODE_SEEN.setdefault(home, {})
+    try:
+        with opencode_db(home) as db:
+            rows = {row["id"]: row for row in db.execute("select id, parent_id, directory from session_v2 order by time_created")}
+    except sqlite3.Error as err:
+        print("ai-sessions: cannot read the opencode sessions: %s" % err, file=sys.stderr)
+        return by_project
+    for sid in rows:
+        root, seen = sid, set()
+        while rows[root]["parent_id"] in rows and root not in seen:
+            seen.add(root)
+            root = rows[root]["parent_id"]
+        by_project.setdefault(encode(rows[root]["directory"]), []).append(
+            (root.removeprefix("ses_"), "" if root == sid else sid.removeprefix("ses_"), os.path.join(home, "opencode.db") + "#" + sid))
+    return by_project
+
+
+def modified_ns(account, src):
+    """When a transcript last changed."""
+    if account != "opencode":
+        return os.stat(src).st_mtime_ns
+    path, sid = src.rsplit("#", 1)
+    with opencode_db(os.path.dirname(path)) as db:
+        latest = db.execute("""select max(t) from (select time_updated t from session_v2 where id = ?1
+          union all select max(time_updated) from session_message where session_id = ?1
+          union all select max(time_updated) from session_part where session_id = ?1)""", (sid,)).fetchone()[0]
+    return int(latest or 0) * 1_000_000
+
+
 def short(project):
     home = encode(HOME)
     if project == home:
@@ -198,6 +246,9 @@ def all_projects():
                 seen[(account, project)] = os.path.join(root, project)
     for account, home in codex_homes():
         for project in codex_rollouts(home):
+            seen[(account, project)] = home
+    for account, home in opencode_homes():
+        for project in opencode_sessions(home):
             seen[(account, project)] = home
     if os.path.isdir(ARCHIVE):
         for account in os.listdir(ARCHIVE):
@@ -248,6 +299,9 @@ def live_files(account, project, projdir):
     if account == "codex":
         for session, path in codex_rollouts(projdir).get(project, ()):
             yield session, "", path
+        return
+    if account == "opencode":
+        yield from opencode_sessions(projdir).get(project, ())
         return
     for name in sorted(os.listdir(projdir)):
         path = os.path.join(projdir, name)
@@ -381,6 +435,67 @@ def extract_codex(path):
     meta["start"] = min(stamps) if stamps else None
     meta["end"] = max(stamps) if stamps else None
     return meta, events
+
+
+def opencode_text(content):
+    """Text of opencode content blocks; files and images become a tag."""
+    if isinstance(content, str):
+        return content
+    out = []
+    for block in content if isinstance(content, list) else []:
+        text = block.get("text") if isinstance(block, dict) else None
+        if isinstance(text, str):
+            out.append(text)
+        elif isinstance(block, dict):
+            out.append("[%s]" % (block.get("name") or block.get("mime") or block.get("type")))
+    return "\n".join(out)
+
+
+def extract_opencode(src):
+    """Read one opencode session from its database; return (meta, events)."""
+    def stamp(ms):
+        return datetime.datetime.fromtimestamp(ms / 1000, datetime.timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z")
+
+    path, sid = src.rsplit("#", 1)
+    events: list = []
+    with opencode_db(os.path.dirname(path)) as db:
+        row = db.execute("select parent_id, directory, title, version from session_v2 where id = ?", (sid,)).fetchone()
+        parts: dict = {}
+        for part in db.execute("select message_id, data, time_created from session_part where session_id = ? order by message_id, ordinal", (sid,)):
+            parts.setdefault(part["message_id"], []).append((part["time_created"], json.loads(part["data"])))
+        messages = db.execute("select id, type, time_created, data from session_message where session_id = ? order by seq", (sid,)).fetchall()
+    for msg in messages:
+        kind, data, when = msg["type"], json.loads(msg["data"]), msg["time_created"]
+        text = opencode_text(data.get("text") or data.get("summary"))
+        if kind == "user":
+            files = opencode_text([dict(f, text=None) for f in data.get("files") or [] if isinstance(f, dict)])
+            push(events, stamp(when), "task" if row["parent_id"] else "user", "\n".join(x for x in (text, files) if x))
+        elif kind == "compaction":
+            push(events, stamp(when), "summary", text or "[context compacted]")
+        elif kind != "assistant":
+            push(events, stamp(when), "notice" if kind == "synthetic" else "meta", text)
+        inline = [(when, part) for part in data.get("content") or [] if isinstance(part, dict)] if kind == "assistant" else []
+        for made, part in parts.get(msg["id"]) or inline:
+            what = part.get("type")
+            if what == "text":
+                push(events, stamp(made), "assistant", part.get("text"))
+            elif what == "reasoning":
+                push(events, stamp(made), "thinking", part.get("text"))
+            elif what == "tool":
+                state, name, times = part.get("state") or {}, part.get("name"), part.get("time") or {}
+                given = state.get("input")
+                push(events, stamp(made), "tool_call", given if isinstance(given, str) else json.dumps(given, ensure_ascii=False), name)
+                error = state.get("error")
+                result = [opencode_text(state.get("content"))]
+                if error:
+                    result.append("[error] %s" % (error.get("message") if isinstance(error, dict) else error))
+                push(events, stamp(times.get("completed") or made), "tool_result", "\n".join(x for x in result if x), name)
+        if data.get("error"):
+            error = data["error"]
+            push(events, stamp(when), "notice", "[error] %s" % (error.get("message") if isinstance(error, dict) else error))
+    stamps = [e["ts"] for e in events]
+    return {"title": row["title"], "cwd": row["directory"], "version": row["version"],
+            "start": min(stamps, default=None), "end": max(stamps, default=None)}, events
 
 
 def user_role(rec, text):
@@ -525,13 +640,18 @@ def archive_projects(projects, dry=False):
             stats["seen"] += 1
             dst = archive_path(account, project, session, agent)
             try:
-                stat = os.stat(src)
+                changed = modified_ns(account, src)
                 try:
-                    if os.stat(dst).st_mtime_ns == stat.st_mtime_ns:
+                    if os.stat(dst).st_mtime_ns == changed:
                         continue
                 except OSError:
                     pass
-                meta, events = extract_codex(src) if account == "codex" else extract(src, sidechain=bool(agent))
+                if account == "opencode":
+                    meta, events = extract_opencode(src)
+                elif account == "codex":
+                    meta, events = extract_codex(src)
+                else:
+                    meta, events = extract(src, sidechain=bool(agent))
                 if not events:
                     continue
                 old = read_header(dst)
@@ -549,7 +669,7 @@ def archive_projects(projects, dry=False):
                     gz.write((json.dumps(header, ensure_ascii=False) + "\n").encode())
                     for event in events:
                         gz.write((json.dumps(event, ensure_ascii=False) + "\n").encode())
-                os.utime(tmp, ns=(stat.st_mtime_ns, stat.st_mtime_ns))
+                os.utime(tmp, ns=(changed, changed))
                 os.replace(tmp, dst)
                 stats["bytes"] += os.path.getsize(dst)
             except OSError as err:
@@ -557,6 +677,9 @@ def archive_projects(projects, dry=False):
                     raise
                 stats["failed"] += 1
                 print("ai-sessions: skipped one transcript: %s" % err.strerror, file=sys.stderr)
+            except (sqlite3.Error, ValueError) as err:
+                stats["failed"] += 1
+                print("ai-sessions: skipped one transcript: %s" % err, file=sys.stderr)
     return stats
 
 
@@ -822,12 +945,14 @@ def thread(row_session, row_agent):
 
 def find_session(prefix):
     """The (account, project, live_dir, session) a session id or prefix belongs to."""
-    prefix = prefix.split("/")[0]
+    prefix = prefix.split("/")[0].removeprefix("ses_")
     hits = {}
     for account, project, live in all_projects():
         names = []
         if account == "codex" and live:
             names += [session for session, _ in codex_rollouts(live).get(project, ())]
+        elif account == "opencode" and live:
+            names += [session for session, _, _ in opencode_sessions(live).get(project, ())]
         elif live and os.path.isdir(live):
             names += [n[:-6] for n in os.listdir(live) if n.endswith(".jsonl")]
         adir = os.path.join(ARCHIVE, account, project)
@@ -1263,7 +1388,7 @@ def cmd_schema(_args):
 Archive: %s/<account>/<project>/<session>[.<agent>].jsonl.gz
 
 sessions  one row per transcript thread (agent = '' is the main conversation;
-          account is claude, claude-<name> or codex)
+          account is claude, claude-<name>, codex or opencode)
   id, account, repo (the name `projects` and `list` print), project (the
   directory name on disk, worktrees apart), session, agent, cwd, title,
   started, ended, n_events, n_user (messages a person typed), first_prompt,
