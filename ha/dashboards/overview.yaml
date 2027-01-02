@@ -71,10 +71,9 @@ views:
     features:
     - type: media-player-playback
     - type: media-player-volume-slider
-  # Temporary: back to /now-playing and 90 after 26 Dec 2026.
   - type: custom:rtrfm-now-playing-card
-    url: https://rtrfm.ablz.au/elf/now-playing
-    refresh_seconds: 30
+    url: https://rtrfm.ablz.au/now-playing
+    refresh_seconds: 90
   - type: button
     name: Play RTRFM
     icon: mdi:radio
@@ -85,14 +84,3 @@ views:
         entity_id: media_player.kitchen
         media_content_id: https://live.rtrfm.com.au/stream1
         media_content_type: audio/mp3
-  # Temporary: Christmas station, remove after 26 Dec 2026.
-  - type: button
-    name: Play Elf Radio
-    icon: mdi:pine-tree
-    tap_action:
-      action: perform-action
-      perform_action: media_player.play_media
-      data:
-        entity_id: media_player.kitchen
-        media_content_id: https://playerservices.streamtheworld.com/api/livestream-redirect/ARN_IHRT1AAC.aac
-        media_content_type: audio/aac

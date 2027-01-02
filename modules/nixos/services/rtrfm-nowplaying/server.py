@@ -7,7 +7,6 @@ discovers the current show name via Airnet API.
 Endpoints:
   GET /              → JSON: {artist, title, show, state, source, last_updated}
   GET /now-playing   → same as /
-  GET /elf/now-playing → same shape, for Elf Radio (temporary, Christmas 2026)
   GET /tracklist     → current show's tracks
   GET /tracklist?date=2026-03-14          → all shows/tracks for that date
   GET /tracklist?show=The+Rounds          → specific show (all time)
@@ -36,8 +35,6 @@ from urllib.request import Request, urlopen
 from urllib.error import URLError
 
 STREAM_URL = "https://live.rtrfm.com.au/stream1"
-# Temporary (Christmas 2026): a second station, no show discovery or tracklist.
-ELF_STREAM_URL = "https://playerservices.streamtheworld.com/api/livestream-redirect/ARN_IHRT1AAC.aac"
 CAPTURE_SECONDS = 15
 POLL_INTERVAL = 30  # seconds between fingerprint attempts
 
@@ -185,11 +182,11 @@ class TracklistStore:
 class NowPlaying:
     """Thread-safe store for current track + show."""
 
-    def __init__(self, show="RTRFM 92.1"):
+    def __init__(self):
         self._lock = threading.Lock()
         self._artist = ""
         self._title = ""
-        self._show = show
+        self._show = "RTRFM 92.1"
         self._show_end = None
         self._last_updated = None
         self._source = "startup"
@@ -240,20 +237,19 @@ class NowPlaying:
 
 
 now_playing = NowPlaying()
-elf_playing = NowPlaying("Elf Radio")
 tracklist_store = None  # initialized in main()
 
 
 # -- Fingerprinting --
 
-def fingerprint(stream_url=STREAM_URL):
+def fingerprint():
     with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as tmp:
         wav_path = tmp.name
     try:
         result = subprocess.run(
             [
                 "ffmpeg", "-y",
-                "-i", stream_url,
+                "-i", STREAM_URL,
                 "-t", str(CAPTURE_SECONDS),
                 "-ac", "1", "-ar", "16000",
                 "-f", "wav", wav_path,
@@ -318,17 +314,6 @@ def fingerprint_loop():
         time.sleep(POLL_INTERVAL)
 
 
-def elf_loop():
-    while True:
-        try:
-            match = fingerprint(ELF_STREAM_URL)
-            if match:
-                elf_playing.update_track(match["artist"], match["title"])
-        except Exception:
-            log.exception("Error in Elf Radio loop")
-        time.sleep(POLL_INTERVAL)
-
-
 def show_discovery_loop():
     log.info("Show discovery loop started (every %ds)", SHOW_POLL_INTERVAL)
     while True:
@@ -361,8 +346,6 @@ class Handler(BaseHTTPRequestHandler):
             self._respond(200, {"status": "ok"})
         elif path in ("/", "/now-playing"):
             self._respond(200, now_playing.get())
-        elif path == "/elf/now-playing":
-            self._respond(200, elf_playing.get())
         elif path == "/tracklist":
             date = params.get("date", [None])[0]
             show = params.get("show", [None])[0]
@@ -417,7 +400,6 @@ def main():
 
     # Background threads
     threading.Thread(target=fingerprint_loop, daemon=True).start()
-    threading.Thread(target=elf_loop, daemon=True).start()
     threading.Thread(target=show_discovery_loop, daemon=True).start()
 
     server = HTTPServer(("127.0.0.1", port), Handler)
