@@ -182,7 +182,8 @@ in {
   # sessions stay opencode's own: no provider, model, sharing or permission
   # limits (operator decision 2027-01-02). docs/wiki/claude-code/opencode.md
   xdg.configFile = lib.mkIf (hostname == "proxmox-vm") {
-    "opencode/plugins/gotify/index.ts".text =
+    # A single file: opencode skips <dir>/index.ts when it is a symlink.
+    "opencode/plugins/gotify.ts".text =
       lib.replaceStrings ["@notify@"] ["${aiGotifyNotify}/bin/ai-gotify-notify"]
       (builtins.readFile ../opencode-gotify.ts);
   };
