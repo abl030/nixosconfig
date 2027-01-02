@@ -71,6 +71,10 @@ All probes remain read-only.
 5. Fix the data-layout invariant rather than special-casing one record number: pass a glob such as `"$pstore/$id"/*/dmesg.txt`, use `grep -h` when multiple files may match, and explicitly tolerate no optional fault marker with `|| true`. Apply the same non-fatal rule to every optional summary extraction in that notifier, because an artifact can be valid without matching the preferred marker set.
 6. Verify the source with `nix-instantiate --parse`, run the affected host dry-build, realize the notifier derivation so `writeShellApplication` runs its shell checks, inspect the generated executable for the rendered glob and error handling, and run a read-only fixture against both a non-`001` record and a file with no marker. Never describe a dry-build plan as a completed system build.
 
+## Unexpected reboot: preserve previous-boot evidence
+
+For reboot alerts, inspect `journalctl --list-boots --no-pager`, then query the previous boot separately with `journalctl -b -1 --since "<window-start>" -o json --no-pager` through the bounded sanitizer. Keep its causal matches and final records in separate bounded buffers. Do not append current-boot kernel logs into the same tail buffer: verbose amdgpu initialization can evict every previous-boot shutdown record. Narrow around the first shutdown timestamp to recover `systemd-logind` messages such as `The system will power off now!`, then check whether PID 1 reached `poweroff.target`. These establish an orderly requested shutdown, not who requested it or maintenance approval; a changed kernel version alone does not prove planned maintenance.
+
 ## Kernel panic with missing or partial kdump
 
 1. Reconstruct the crash from all independent channels before assigning ownership: the guest's pstore tree, the hypervisor-owned serial log, host-side recovery artifacts, and hypervisor VM stop/start journal. Align guest uptime with wall-clock lifecycle events; a later manual power cycle can make firmware output look like an automatic panic reboot.
