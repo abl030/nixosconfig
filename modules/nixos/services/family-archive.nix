@@ -222,6 +222,22 @@ in {
       '';
     };
 
+    nightly = {
+      enable = lib.mkEnableOption "the nightly full build and publish of the viewer and the public sites";
+
+      onCalendar = lib.mkOption {
+        type = lib.types.str;
+        default = "*-*-* 04:30:00";
+        description = "When to run it: after the originals' mirror and the nightly system update.";
+      };
+
+      script = lib.mkOption {
+        type = lib.types.str;
+        default = "/home/abl030/family-history/bin/fh-nightly";
+        description = "Fast-forwards the main checkout to master, then builds and publishes.";
+      };
+    };
+
     mirror = {
       enable = lib.mkEnableOption "the nightly one-way copy of the originals to tower";
 
@@ -516,6 +532,38 @@ in {
         OnCalendar = cfg.mirror.onCalendar;
         Persistent = true;
         RandomizedDelaySec = "10min";
+      };
+    };
+
+    # The only scheduled publisher: sessions build just the pages they
+    # changed. Runs as the checkout's owner, who holds the publish key and the
+    # caches. Start it by hand to publish now. A failure stays failed until the
+    # next run, so the fleet's unit-health alert (alerting.nix) reports it.
+    systemd.services.family-site-nightly = lib.mkIf cfg.nightly.enable {
+      description = "Build the family-history viewer in full and publish the public sites";
+      after = ["network-online.target"];
+      wants = ["network-online.target"];
+      unitConfig.RequiresMountsFor = [cfg.originalsMount];
+      # A system switch must not cut a publish short.
+      restartIfChanged = false;
+      path = ["/run/current-system/sw"];
+      serviceConfig = {
+        Type = "oneshot";
+        User = "abl030";
+        ExecStart = cfg.nightly.script;
+        TimeoutStartSec = "2h";
+        Nice = 10;
+        IOSchedulingClass = "idle";
+        NoNewPrivileges = true;
+      };
+    };
+
+    systemd.timers.family-site-nightly = lib.mkIf cfg.nightly.enable {
+      description = "Nightly build and publish of the family-history sites";
+      wantedBy = ["timers.target"];
+      timerConfig = {
+        OnCalendar = cfg.nightly.onCalendar;
+        Persistent = true;
       };
     };
 

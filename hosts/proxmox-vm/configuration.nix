@@ -334,6 +334,7 @@ in {
       familyArchive = {
         enable = true;
         mirror.enable = true;
+        nightly.enable = true;
         tilesDir = "${agentScratch}/family-map/tiles";
         publicPreview = {
           enable = true;
